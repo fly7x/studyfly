@@ -60,7 +60,11 @@ document.addEventListener('DOMContentLoaded', () => {
     { code: 'WPH', name: 'Physics', board: 'Edexcel IAL', boardKey: 'edexcel' },
     { code: 'WCH', name: 'Chemistry', board: 'Edexcel IAL', boardKey: 'edexcel' },
     { code: 'WBI', name: 'Biology', board: 'Edexcel IAL', boardKey: 'edexcel' },
-    { code: 'WMA', name: 'Mathematics', board: 'Edexcel IAL', boardKey: 'edexcel' }
+    { code: 'WMA', name: 'Mathematics', board: 'Edexcel IAL', boardKey: 'edexcel' },
+    { code: '9201', name: 'Chemistry', board: 'Oxford AQA IGCSE', boardKey: 'oxford-aqa' },
+    { code: '9202', name: 'Biology', board: 'Oxford AQA IGCSE', boardKey: 'oxford-aqa' },
+    { code: '9203', name: 'Physics', board: 'Oxford AQA IGCSE', boardKey: 'oxford-aqa' },
+    { code: '9260', name: 'Mathematics', board: 'Oxford AQA IGCSE', boardKey: 'oxford-aqa' }
   ];
 
   if (input && results) {
