@@ -126,11 +126,14 @@ import {
           groups.slice(0, 12).forEach(group => {
             const qp = group.items.find(i => i.resourceType === "qp");
             const ms = group.items.find(i => i.resourceType === "ms");
+            const viewCode = encodeURIComponent(`${code}/${group.component}`);
+            const viewTitle = encodeURIComponent(`${subjectMeta.name} · Paper ${group.component}`);
 
             html += `<div class="paper-row">
               <span class="session">${group.component}</span>
               <span class="label">Paper ${group.component}</span>
-              <div class="paper-actions">`;
+              <div class="paper-actions">
+              <a href="/viewer.html?code=${viewCode}&title=${viewTitle}" class="badge" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text)" title="Open in StudyFly and upload PDF">Open</a>`;
 
             if (qp) {
               if (qp.availability === AVAILABILITY.external && qp.url) {
@@ -163,8 +166,8 @@ import {
     });
 
     html += `<p style="color:var(--text-muted);font-size:0.8rem;margin-top:24px;line-height:1.5">
+      Use <strong>Open</strong> to view and annotate inside StudyFly (upload your PDF).
       Links marked “External” open a public archive in a new tab. StudyFly does not host past papers.
-      Full official papers are available to registered Cambridge schools via the School Support Hub.
     </p>`;
 
     container.innerHTML = html;
