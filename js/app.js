@@ -1,3 +1,7 @@
+function escapeHtml(str) {
+  return String(str ?? "").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const searchBtn = document.getElementById('search-btn');
   const overlay = document.getElementById('search-overlay');
@@ -80,8 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       results.innerHTML = matches.map(s =>
         `<a href="/subject.html?code=${encodeURIComponent(s.code)}" class="search-result">
-          <strong>${s.code}</strong> — ${s.name}
-          <span style="color:var(--text-muted);font-size:0.8rem">${s.board}</span>
+          <strong>${escapeHtml(s.code)}</strong> — ${escapeHtml(s.name)}
+          <span style="color:var(--text-muted);font-size:0.8rem">${escapeHtml(s.board)}</span>
         </a>`
       ).join('');
     });
@@ -95,7 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Board filter pills
   const pills = document.querySelectorAll('.pill[data-board]');
   const cards = document.querySelectorAll('.board-card[data-board]');
 
