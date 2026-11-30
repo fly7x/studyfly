@@ -2,61 +2,114 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Annotate · Study Fly</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪽</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <title>Viewer · Study Fly</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322d3ee' stroke-width='2'><path d='M12 19V5M5 12l7-7 7 7'/></svg>" />
   <link rel="stylesheet" href="/css/styles.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
+  <style>
+    .viewer-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .viewer-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      background: var(--bg-elevated); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 52px;
+    }
+    .viewer-title { flex: 1; font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewer-body {
+      flex: 1; overflow-y: auto; background: #0e0f12; position: relative;
+      -webkit-overflow-scrolling: touch;
+    }
+    .pdf-pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 80px; gap: 16px; }
+    .pdf-page {
+      position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.45);
+      background: #fff;
+    }
+    .pdf-page canvas { display: block; max-width: 100%; height: auto; }
+    .viewer-toolbar {
+      display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+      background: var(--bg-elevated); border-top: 1px solid var(--border);
+      overflow-x: auto; flex-shrink: 0; -webkit-overflow-scrolling: touch;
+    }
+    .viewer-toolbar .tool-btn, .viewer-toolbar button {
+      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-card); display: grid; place-items: center; flex-shrink: 0;
+      font-size: 0.75rem; font-weight: 600; color: var(--text);
+    }
+    .viewer-toolbar .tool-btn:hover, .viewer-toolbar button:hover { border-color: var(--accent); }
+    .viewer-toolbar .page-info {
+      font-size: 0.8rem; color: var(--text-muted); padding: 0 8px; white-space: nowrap;
+    }
+    .status-panel {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center;
+      background: var(--bg); z-index: 10;
+    }
+    .status-panel.hidden { display: none; }
+    .status-panel h2 { font-size: 1.15rem; font-weight: 700; }
+    .status-panel p { color: var(--text-muted); font-size: 0.9rem; max-width: 320px; line-height: 1.5; }
+    .status-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+    .btn {
+      height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 600; font-size: 0.85rem;
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body class="viewer-page">
   <div class="viewer-header">
-    <button class="icon-btn" onclick="history.back()" style="width:36px;height:36px">←</button>
-    <div class="viewer-title" id="paper-title">9702/42/M/J/23</div>
-    <div class="stylus-status" id="stylus-status">✒️ Stylus detected · Palm ignored</div>
-    <button class="icon-btn menu-btn" id="menu-btn" style="width:36px;height:36px">⋯</button>
+    <button class="icon-btn" id="btn-back" aria-label="Back" style="width:36px;height:36px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="viewer-title" id="paper-title">Open a paper</div>
+    <button class="icon-btn" id="btn-upload" aria-label="Upload PDF" title="Upload your own PDF" style="width:36px;height:36px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </button>
   </div>
 
-  <div class="viewer-canvas-wrap" id="canvas-wrap">
-    <canvas id="pdf-canvas"></canvas>
-    <canvas id="draw-canvas"></canvas>
-    <div id="stickies"></div>
+  <div class="viewer-body" id="viewer-body">
+    <div class="status-panel" id="status-empty">
+      <h2>No paper loaded</h2>
+      <p>Upload a PDF from your device, or open a paper that has a verified public source.</p>
+      <div class="status-actions">
+        <button class="btn btn-primary" id="btn-upload-main">Upload PDF</button>
+        <a class="btn btn-ghost" href="/" id="btn-browse">Browse subjects</a>
+      </div>
+    </div>
+
+    <div class="status-panel hidden" id="status-loading">
+      <div class="spinner"></div>
+      <p>Loading paper…</p>
+    </div>
+
+    <div class="status-panel hidden" id="status-error">
+      <h2>Could not load this paper</h2>
+      <p id="error-message">The file is missing, blocked, or not a valid PDF.</p>
+      <div class="status-actions">
+        <button class="btn btn-primary" id="btn-retry">Try again</button>
+        <button class="btn btn-ghost" id="btn-upload-error">Upload PDF instead</button>
+        <a class="btn btn-ghost" id="btn-external" href="#" target="_blank" rel="noopener" style="display:none">Open externally ↗</a>
+      </div>
+    </div>
+
+    <div class="pdf-pages" id="pdf-pages"></div>
   </div>
 
-  <div class="toolbar" id="toolbar">
-    <button class="tool-btn active" data-tool="pen" title="Pen">✒️</button>
-    <button class="tool-btn" data-tool="highlighter" title="Highlighter">🖍</button>
-    <button class="tool-btn" data-tool="eraser" title="Eraser">🧽</button>
-    <button class="tool-btn" data-tool="ruler" title="Ruler / straight line">📏</button>
-    <button class="tool-btn" data-tool="grid" title="Toggle grid">⊞</button>
-    <button class="tool-btn" data-tool="sticky" title="Sticky note">📌</button>
-    <button class="tool-btn" data-tool="clear" title="Clear page drawings">🗑</button>
+  <div class="viewer-toolbar" id="toolbar">
+    <button id="btn-prev" title="Previous page" aria-label="Previous page">‹</button>
+    <span class="page-info" id="page-info">– / –</span>
+    <button id="btn-next" title="Next page" aria-label="Next page">›</button>
+    <button id="btn-zoom-out" title="Zoom out">−</button>
+    <button id="btn-zoom-in" title="Zoom in">+</button>
+    <button id="btn-fit" title="Fit to width">Fit</button>
+    <button id="btn-fullscreen" title="Full screen">⛶</button>
   </div>
 
-  <!-- Menu dropdown -->
-  <div id="menu-panel" class="menu-panel hidden" style="position:fixed;top:56px;right:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:8px;z-index:60;min-width:180px;box-shadow:0 8px 32px rgba(0,0,0,0.4)">
-    <button class="menu-item" id="save-notes">💾 Save notes</button>
-    <button class="menu-item" id="wipe-notes">🧹 Wipe all notes</button>
-    <button class="menu-item" id="open-annotated">📄 Open PDF with notes</button>
-    <button class="menu-item" id="export-json">↓ Export notes JSON</button>
-  </div>
-
-  <style>
-    .menu-item {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 10px 14px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 0.9rem;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .menu-item:hover { background: rgba(34,211,238,0.12); }
-    .hidden { display: none !important; }
-  </style>
+  <input type="file" id="file-input" accept="application/pdf" hidden />
 
   <script src="/js/theme.js"></script>
   <script type="module" src="/js/viewer.js"></script>
