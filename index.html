@@ -2,134 +2,153 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Study Fly — Past Papers</title>
-  <meta name="description" content="Clean past papers for Cambridge, Edexcel and more. Annotate with stylus." />
+  <meta name="description" content="Past papers for Cambridge, Edexcel and Oxford AQA. Clean, fast, annotate with stylus." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322d3ee' stroke-width='2'><path d='M12 19V5M5 12l7-7 7 7'/></svg>" />
   <link rel="stylesheet" href="/css/styles.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
-<body>
-  <header class="header">
-    <div class="header-inner">
-      <a href="/" class="logo">
+<body class="has-bottom-nav">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a href="/" class="logo" style="margin-bottom: 24px;">
         <span class="logo-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </span>
         <span class="logo-text">study<span>fly</span></span>
       </a>
-      <div class="header-actions">
-        <button class="icon-btn" id="search-btn" aria-label="Search">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        </button>
-        <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">
-          <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg class="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
+      <nav>
+        <a href="/" class="nav-item active" style="flex-direction:row;gap:10px;padding:10px 12px;border-radius:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>Papers</span>
+        </a>
+      </nav>
+    </aside>
 
-  <div id="search-overlay" class="search-overlay">
-    <div class="search-box">
-      <input type="text" id="global-search" placeholder="Type a code like 9702 or 4PH1…" autocomplete="off" />
-      <p class="search-hint">Press Enter or pick a result</p>
-      <div id="search-results"></div>
+    <div class="main-area">
+      <header class="header">
+        <div class="header-inner">
+          <a href="/" class="logo">
+            <span class="logo-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </span>
+            <span class="logo-text">study<span>fly</span></span>
+          </a>
+          <div class="header-actions">
+            <button class="icon-btn" id="search-btn" aria-label="Search papers">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+            <button class="icon-btn" id="theme-toggle" aria-label="Toggle colour theme">
+              <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div id="search-overlay" class="search-overlay" role="dialog" aria-label="Search">
+        <div class="search-box">
+          <input type="search" id="global-search" placeholder="Search subject, code or paper…" autocomplete="off" />
+          <p class="search-hint">Try 9702, Physics, 4PH1 or 0625/42/M/J/23</p>
+          <div id="search-results" class="search-results"></div>
+        </div>
+        <button class="close-search" id="close-search" aria-label="Close search">✕</button>
+      </div>
+
+      <main class="content">
+        <div class="pill-row" role="tablist" aria-label="Filter by board">
+          <button class="pill active" data-board="all">All</button>
+          <button class="pill" data-board="caie">Cambridge</button>
+          <button class="pill" data-board="edexcel">Edexcel</button>
+          <button class="pill" data-board="oxford-aqa">Oxford AQA</button>
+        </div>
+
+        <div class="board-card" data-board="caie">
+          <div class="board-header">
+            <h2>AS & A Level</h2>
+            <span class="code-badge">9702</span>
+            <p class="meta">Cambridge International</p>
+          </div>
+          <div class="subject-list">
+            <a href="/subject.html?code=9709" class="subject-row"><span>Mathematics</span><span class="code">9709</span></a>
+            <a href="/subject.html?code=9701" class="subject-row"><span>Chemistry</span><span class="code">9701</span></a>
+            <a href="/subject.html?code=9702" class="subject-row"><span>Physics</span><span class="code">9702</span></a>
+            <a href="/subject.html?code=9700" class="subject-row"><span>Biology</span><span class="code">9700</span></a>
+            <a href="/subject.html?code=9695" class="subject-row"><span>Literature in English</span><span class="code">9695</span></a>
+          </div>
+        </div>
+
+        <div class="board-card" data-board="caie">
+          <div class="board-header">
+            <h2>IGCSE / O Level</h2>
+            <span class="code-badge">0625</span>
+            <p class="meta">Cambridge International</p>
+          </div>
+          <div class="subject-list">
+            <a href="/subject.html?code=0580" class="subject-row"><span>Mathematics</span><span class="code">0580</span></a>
+            <a href="/subject.html?code=0620" class="subject-row"><span>Chemistry</span><span class="code">0620</span></a>
+            <a href="/subject.html?code=0625" class="subject-row"><span>Physics</span><span class="code">0625</span></a>
+            <a href="/subject.html?code=0610" class="subject-row"><span>Biology</span><span class="code">0610</span></a>
+            <a href="/subject.html?code=0500" class="subject-row"><span>First Language English</span><span class="code">0500</span></a>
+          </div>
+        </div>
+
+        <div class="board-card" data-board="edexcel">
+          <div class="board-header">
+            <h2>International GCSE</h2>
+            <span class="code-badge">4PH1</span>
+            <p class="meta">Pearson Edexcel</p>
+          </div>
+          <div class="subject-list">
+            <a href="/subject.html?code=4MA1" class="subject-row"><span>Mathematics A</span><span class="code">4MA1</span></a>
+            <a href="/subject.html?code=4CH1" class="subject-row"><span>Chemistry</span><span class="code">4CH1</span></a>
+            <a href="/subject.html?code=4PH1" class="subject-row"><span>Physics</span><span class="code">4PH1</span></a>
+            <a href="/subject.html?code=4BI1" class="subject-row"><span>Biology</span><span class="code">4BI1</span></a>
+            <a href="/subject.html?code=4EA1" class="subject-row"><span>English Language A</span><span class="code">4EA1</span></a>
+          </div>
+        </div>
+
+        <div class="board-card" data-board="edexcel">
+          <div class="board-header">
+            <h2>International A Level</h2>
+            <span class="code-badge">WPH</span>
+            <p class="meta">Pearson Edexcel</p>
+          </div>
+          <div class="subject-list">
+            <a href="/subject.html?code=WMA" class="subject-row"><span>Mathematics</span><span class="code">WMA</span></a>
+            <a href="/subject.html?code=WCH" class="subject-row"><span>Chemistry</span><span class="code">WCH</span></a>
+            <a href="/subject.html?code=WPH" class="subject-row"><span>Physics</span><span class="code">WPH</span></a>
+            <a href="/subject.html?code=WBI" class="subject-row"><span>Biology</span><span class="code">WBI</span></a>
+          </div>
+        </div>
+
+        <div class="lesson-card">
+          <p class="eyebrow">Quick reference</p>
+          <h2>How to read a paper code</h2>
+          <p>The string on the cover is the full address of a paper.</p>
+          <div class="code-example">
+            <span class="seg y">0625</span><span>/</span>
+            <span class="seg p">42</span><span>/</span>
+            <span class="seg b">M</span><span>/</span>
+            <span class="seg g">J</span><span>/</span>
+            <span class="seg y">23</span>
+          </div>
+          <ul class="code-legend">
+            <li><strong>0625</strong> — Syllabus (IGCSE Physics). Codes starting with 9 are A Level.</li>
+            <li><strong>42</strong> — Paper 4, variant 2</li>
+            <li><strong>M/J</strong> — May/June · O/N = Oct/Nov · F/M = Feb/March</li>
+            <li><strong>23</strong> — Year 2023</li>
+          </ul>
+          <button class="try-btn" id="try-code">Try 0625/42/M/J/23</button>
+        </div>
+      </main>
     </div>
-    <button class="close-search" id="close-search">✕</button>
   </div>
 
-  <main class="main">
-    <div class="pill-row">
-      <button class="pill active">All</button>
-      <button class="pill">Cambridge</button>
-      <button class="pill">Edexcel</button>
-      <button class="pill">Oxford AQA</button>
-    </div>
-
-    <div class="board-card">
-      <div class="board-header">
-        <h2>AS & A Level</h2>
-        <span class="code-badge">9702</span>
-        <p class="meta">Cambridge International · 110+ subjects</p>
-      </div>
-      <div class="subject-list">
-        <a href="/subject.html?code=9709" class="subject-row"><span>Mathematics</span><span class="code">9709</span></a>
-        <a href="/subject.html?code=9701" class="subject-row"><span>Chemistry</span><span class="code">9701</span></a>
-        <a href="/subject.html?code=9702" class="subject-row"><span>Physics</span><span class="code">9702</span></a>
-        <a href="/subject.html?code=9700" class="subject-row"><span>Biology</span><span class="code">9700</span></a>
-        <a href="/subject.html?code=9695" class="subject-row"><span>Literature in English</span><span class="code">9695</span></a>
-      </div>
-    </div>
-
-    <div class="board-card">
-      <div class="board-header">
-        <h2>IGCSE / O Level</h2>
-        <span class="code-badge">0625</span>
-        <p class="meta">Cambridge International · 100+ subjects</p>
-      </div>
-      <div class="subject-list">
-        <a href="/subject.html?code=0580" class="subject-row"><span>Mathematics</span><span class="code">0580</span></a>
-        <a href="/subject.html?code=0620" class="subject-row"><span>Chemistry</span><span class="code">0620</span></a>
-        <a href="/subject.html?code=0625" class="subject-row"><span>Physics</span><span class="code">0625</span></a>
-        <a href="/subject.html?code=0610" class="subject-row"><span>Biology</span><span class="code">0610</span></a>
-        <a href="/subject.html?code=0500" class="subject-row"><span>First Language English</span><span class="code">0500</span></a>
-      </div>
-    </div>
-
-    <div class="board-card">
-      <div class="board-header">
-        <h2>International GCSE</h2>
-        <span class="code-badge">4PH1</span>
-        <p class="meta">Pearson Edexcel · 45 subjects</p>
-      </div>
-      <div class="subject-list">
-        <a href="/subject.html?code=4MA1" class="subject-row"><span>Mathematics A</span><span class="code">4MA1</span></a>
-        <a href="/subject.html?code=4CH1" class="subject-row"><span>Chemistry</span><span class="code">4CH1</span></a>
-        <a href="/subject.html?code=4PH1" class="subject-row"><span>Physics</span><span class="code">4PH1</span></a>
-        <a href="/subject.html?code=4BI1" class="subject-row"><span>Biology</span><span class="code">4BI1</span></a>
-        <a href="/subject.html?code=4EA1" class="subject-row"><span>English Language A</span><span class="code">4EA1</span></a>
-      </div>
-    </div>
-
-    <div class="board-card">
-      <div class="board-header">
-        <h2>International A Level</h2>
-        <span class="code-badge">WPH</span>
-        <p class="meta">Pearson Edexcel · 19 subjects</p>
-      </div>
-      <div class="subject-list">
-        <a href="/subject.html?code=WMA" class="subject-row"><span>Mathematics</span><span class="code">WMA</span></a>
-        <a href="/subject.html?code=WCH" class="subject-row"><span>Chemistry</span><span class="code">WCH</span></a>
-        <a href="/subject.html?code=WPH" class="subject-row"><span>Physics</span><span class="code">WPH</span></a>
-        <a href="/subject.html?code=WBI" class="subject-row"><span>Biology</span><span class="code">WBI</span></a>
-      </div>
-    </div>
-
-    <div class="lesson-card">
-      <p class="eyebrow">A SHORT LESSON</p>
-      <h2>How to read a paper code</h2>
-      <p>That string on the cover is the full address of a paper.</p>
-      <div class="code-example">
-        <span class="seg y">0625</span><span>/</span>
-        <span class="seg p">42</span><span>/</span>
-        <span class="seg b">M</span><span>/</span>
-        <span class="seg g">J</span><span>/</span>
-        <span class="seg y">23</span>
-      </div>
-      <ul class="code-legend">
-        <li><strong>0625</strong> — Syllabus (IGCSE Physics). Codes starting 9 are A Level.</li>
-        <li><strong>42</strong> — Paper 4, variant 2</li>
-        <li><strong>M/J</strong> — May/June · O/N = Oct/Nov · F/M = Feb/March</li>
-        <li><strong>23</strong> — Year 2023</li>
-      </ul>
-      <button class="try-btn" id="try-code">Try 0625/42/M/J/23</button>
-    </div>
-  </main>
-
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" aria-label="Primary">
     <a href="/" class="nav-item active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       <span>Papers</span>
     </a>
   </nav>
