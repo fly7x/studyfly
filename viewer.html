@@ -11,33 +11,33 @@
     .viewer-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
     .viewer-header {
       display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-      background: var(--bg-elevated); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 52px;
+      background: var(--bg-elevated); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 48px;
     }
     .viewer-title { flex: 1; font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .viewer-body {
       flex: 1; overflow-y: auto; background: #0e0f12; position: relative;
       -webkit-overflow-scrolling: touch;
     }
-    .pdf-pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 80px; gap: 16px; }
-    .pdf-page {
-      position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.45);
-      background: #fff;
-    }
+    .pdf-pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 100px; gap: 16px; }
+    .pdf-page { position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.45); background: #fff; }
     .pdf-page canvas { display: block; max-width: 100%; height: auto; }
-    .viewer-toolbar {
-      display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    .draw-canvas { cursor: crosshair; }
+    .viewer-toolbar, .ann-toolbar {
+      display: flex; align-items: center; gap: 4px; padding: 6px 10px;
       background: var(--bg-elevated); border-top: 1px solid var(--border);
       overflow-x: auto; flex-shrink: 0; -webkit-overflow-scrolling: touch;
     }
-    .viewer-toolbar .tool-btn, .viewer-toolbar button {
-      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    .ann-toolbar { border-top: none; border-bottom: 1px solid var(--border-subtle); gap: 3px; }
+    .viewer-toolbar button, .ann-toolbar button {
+      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
       background: var(--bg-card); display: grid; place-items: center; flex-shrink: 0;
-      font-size: 0.75rem; font-weight: 600; color: var(--text);
+      font-size: 0.7rem; font-weight: 600; color: var(--text); padding: 0;
     }
-    .viewer-toolbar .tool-btn:hover, .viewer-toolbar button:hover { border-color: var(--accent); }
-    .viewer-toolbar .page-info {
-      font-size: 0.8rem; color: var(--text-muted); padding: 0 8px; white-space: nowrap;
+    .viewer-toolbar button:hover, .ann-toolbar button:hover { border-color: var(--accent); }
+    .ann-toolbar button.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
     }
+    .page-info { font-size: 0.75rem; color: var(--text-muted); padding: 0 6px; white-space: nowrap; }
     .status-panel {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center;
@@ -58,6 +58,26 @@
       border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .color-swatch {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; flex-shrink: 0;
+    }
+    .color-swatch.active { border-color: var(--text); }
+    .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+    .sticky-note {
+      position: absolute; min-width: 120px; max-width: 200px; z-index: 5;
+      background: #fef08a; color: #18181b; border-radius: 4px;
+      box-shadow: 2px 3px 10px rgba(0,0,0,0.25); padding: 6px 8px 8px;
+      font-size: 0.8rem; cursor: move;
+    }
+    .sticky-note textarea {
+      width: 100%; min-height: 48px; border: none; background: transparent;
+      resize: vertical; font-family: inherit; font-size: inherit; outline: none; color: inherit;
+    }
+    .sticky-del {
+      position: absolute; top: 2px; right: 4px; width: 18px; height: 18px;
+      border: none; background: transparent; font-size: 14px; cursor: pointer; color: #78716c;
+    }
+    #stroke-width { width: 64px; accent-color: var(--accent); }
   </style>
 </head>
 <body class="viewer-page">
@@ -66,26 +86,49 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
     </button>
     <div class="viewer-title" id="paper-title">Open a paper</div>
-    <button class="icon-btn" id="btn-upload" aria-label="Upload PDF" title="Upload your own PDF" style="width:36px;height:36px">
+    <button class="icon-btn" id="btn-upload" aria-label="Upload PDF" title="Upload PDF" style="width:36px;height:36px">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
     </button>
+  </div>
+
+  <div class="ann-toolbar" id="ann-toolbar" role="toolbar" aria-label="Annotation tools">
+    <button data-tool="pen" class="active" title="Pen (P)">✎</button>
+    <button data-tool="highlighter" title="Highlighter (H)">🖍</button>
+    <button data-tool="eraser" title="Eraser (E)">⌫</button>
+    <span class="tool-sep"></span>
+    <button data-tool="line" title="Straight line (L)">╱</button>
+    <button data-tool="arrow" title="Arrow">→</button>
+    <button data-tool="rect" title="Rectangle">▭</button>
+    <button data-tool="circle" title="Circle / compass">○</button>
+    <span class="tool-sep"></span>
+    <button data-tool="text" title="Text">T</button>
+    <button data-tool="sticky" title="Sticky note">📌</button>
+    <span class="tool-sep"></span>
+    <button data-tool="undo" title="Undo (Ctrl+Z)">↶</button>
+    <button data-tool="redo" title="Redo">↷</button>
+    <button data-tool="clear" title="Clear page">🗑</button>
+    <span class="tool-sep"></span>
+    <button data-color="#22d3ee" class="color-swatch active" style="background:#22d3ee" title="Cyan"></button>
+    <button data-color="#f87171" class="color-swatch" style="background:#f87171" title="Red"></button>
+    <button data-color="#34d399" class="color-swatch" style="background:#34d399" title="Green"></button>
+    <button data-color="#fbbf24" class="color-swatch" style="background:#fbbf24" title="Yellow"></button>
+    <button data-color="#18181b" class="color-swatch" style="background:#18181b" title="Black"></button>
+    <input type="range" id="stroke-width" min="1" max="8" step="0.5" value="2.5" title="Stroke width" />
   </div>
 
   <div class="viewer-body" id="viewer-body">
     <div class="status-panel" id="status-empty">
       <h2>No paper loaded</h2>
-      <p>Upload a PDF from your device, or open a paper that has a verified public source.</p>
+      <p>Upload a PDF from your device to view and annotate it.</p>
       <div class="status-actions">
         <button class="btn btn-primary" id="btn-upload-main">Upload PDF</button>
-        <a class="btn btn-ghost" href="/" id="btn-browse">Browse subjects</a>
+        <a class="btn btn-ghost" href="/">Browse subjects</a>
       </div>
     </div>
-
     <div class="status-panel hidden" id="status-loading">
       <div class="spinner"></div>
       <p>Loading paper…</p>
     </div>
-
     <div class="status-panel hidden" id="status-error">
       <h2>Could not load this paper</h2>
       <p id="error-message">The file is missing, blocked, or not a valid PDF.</p>
@@ -95,14 +138,13 @@
         <a class="btn btn-ghost" id="btn-external" href="#" target="_blank" rel="noopener" style="display:none">Open externally ↗</a>
       </div>
     </div>
-
     <div class="pdf-pages" id="pdf-pages"></div>
   </div>
 
   <div class="viewer-toolbar" id="toolbar">
-    <button id="btn-prev" title="Previous page" aria-label="Previous page">‹</button>
+    <button id="btn-prev" title="Previous page">‹</button>
     <span class="page-info" id="page-info">– / –</span>
-    <button id="btn-next" title="Next page" aria-label="Next page">›</button>
+    <button id="btn-next" title="Next page">›</button>
     <button id="btn-zoom-out" title="Zoom out">−</button>
     <button id="btn-zoom-in" title="Zoom in">+</button>
     <button id="btn-fit" title="Fit to width">Fit</button>
