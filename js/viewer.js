@@ -1,10 +1,9 @@
 /**
- * StudyFly Viewer + Annotation Engine (Stage 6 + 7)
- * Multi-page PDF + annotation toolkit. Coordinates in PDF page space.
- * Persistence: versioned localStorage keyed by paper identity.
+ * StudyFly Viewer + Annotation Engine (Stages 6–7.1)
  */
-
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
+import { placeInstrument, renderInstruments } from "./instruments.js";
+
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
 
@@ -35,23 +34,11 @@ const els = {
   fileInput: document.getElementById("file-input")
 };
 
-let pdfDoc = null;
-let currentPage = 1;
-let totalPages = 0;
-let scale = 1.15;
-let fitMode = false;
-let lastSource = null;
-let renderToken = 0;
-let paperKey = "untitled";
-
-let tool = "pen";
-let color = "#22d3ee";
-let strokeWidth = 2.5;
-let isDrawing = false;
-let startPt = null;
-let currentStroke = null;
-let history = [];
-let historyIndex = -1;
+let pdfDoc = null, currentPage = 1, totalPages = 0, scale = 1.15, fitMode = false;
+let lastSource = null, renderToken = 0, paperKey = "untitled";
+let tool = "pen", color = "#22d3ee", strokeWidth = 2.5, rulerUnit = "px";
+let isDrawing = false, startPt = null, currentStroke = null;
+let history = [], historyIndex = -1;
 const pageData = new Map();
 
 function showStatus(which) {
@@ -60,22 +47,20 @@ function showStatus(which) {
   els.statusError?.classList.toggle("hidden", which !== "error");
   if (which === "empty" || which === "error" || which === "loading") els.pages.innerHTML = "";
 }
-
 function setTitle(text) {
   els.title.textContent = text || "Open a paper";
   document.title = text ? `${text} · Study Fly` : "Viewer · Study Fly";
 }
-
 function storageKey() { return STORAGE_PREFIX + paperKey; }
 
 function saveAnnotations() {
   try {
     const payload = { v: STORAGE_VERSION, paperKey, pages: {} };
     pageData.forEach((data, page) => {
-      payload.pages[page] = { strokes: data.strokes, notes: data.notes };
+      payload.pages[page] = { strokes: data.strokes, notes: data.notes, instruments: data.instruments || [] };
     });
     localStorage.setItem(storageKey(), JSON.stringify(payload));
-  } catch (e) { console.warn("Annotation save failed", e); }
+  } catch (e) { console.warn(e); }
 }
 
 function loadAnnotations() {
@@ -86,12 +71,13 @@ function loadAnnotations() {
     if (payload.v !== STORAGE_VERSION) return;
     Object.entries(payload.pages || {}).forEach(([page, data]) => {
       const p = parseInt(page, 10);
-      if (!pageData.has(p)) pageData.set(p, { strokes: [], notes: [], pdfW: 0, pdfH: 0 });
+      if (!pageData.has(p)) pageData.set(p, { strokes: [], notes: [], instruments: [], pdfW: 0, pdfH: 0 });
       const pd = pageData.get(p);
       pd.strokes = data.strokes || [];
       pd.notes = data.notes || [];
+      pd.instruments = data.instruments || [];
     });
-  } catch (e) { console.warn("Annotation load failed", e); }
+  } catch (e) { console.warn(e); }
 }
 
 function pushHistory(page, before, after) {
@@ -101,6 +87,10 @@ function pushHistory(page, before, after) {
   if (history.length > 80) { history.shift(); historyIndex--; }
 }
 
+function snapshot(pd) {
+  return { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes), instruments: structuredClone(pd.instruments || []) };
+}
+
 function undo() {
   if (historyIndex < 0) return;
   const h = history[historyIndex];
@@ -108,7 +98,9 @@ function undo() {
   if (pd) {
     pd.strokes = structuredClone(h.before.strokes);
     pd.notes = structuredClone(h.before.notes);
+    pd.instruments = structuredClone(h.before.instruments || []);
     redrawPage(h.page);
+    renderInstruments(pageData, h.page, instrumentOpts());
     saveAnnotations();
   }
   historyIndex--;
@@ -122,38 +114,54 @@ function redo() {
   if (pd) {
     pd.strokes = structuredClone(h.after.strokes);
     pd.notes = structuredClone(h.after.notes);
+    pd.instruments = structuredClone(h.after.instruments || []);
     redrawPage(h.page);
+    renderInstruments(pageData, h.page, instrumentOpts());
     saveAnnotations();
   }
+}
+
+function instrumentOpts() {
+  return {
+    unit: rulerUnit,
+    onChange: () => saveAnnotations(),
+    onCommitCircle: (pageNum, inst) => {
+      const pd = pageData.get(pageNum);
+      if (!pd) return;
+      const before = snapshot(pd);
+      pd.strokes.push({
+        tool: "circle", type: "circle", color, width: strokeWidth,
+        points: [{ x: inst.x, y: inst.y }, { x: inst.x + inst.radius, y: inst.y }]
+      });
+      pd.instruments = (pd.instruments || []).filter(i => i.id !== inst.id);
+      pushHistory(pageNum, before, snapshot(pd));
+      redrawPage(pageNum);
+      renderInstruments(pageData, pageNum, instrumentOpts());
+      saveAnnotations();
+    }
+  };
 }
 
 function clientToPage(pageNum, clientX, clientY) {
   const pd = pageData.get(pageNum);
   if (!pd?.drawCanvas) return null;
   const rect = pd.drawCanvas.getBoundingClientRect();
-  return {
-    x: ((clientX - rect.left) / rect.width) * pd.pdfW,
-    y: ((clientY - rect.top) / rect.height) * pd.pdfH
-  };
+  return { x: ((clientX - rect.left) / rect.width) * pd.pdfW, y: ((clientY - rect.top) / rect.height) * pd.pdfH };
 }
 
 function redrawPage(pageNum) {
   const pd = pageData.get(pageNum);
   if (!pd?.drawCtx) return;
-  const ctx = pd.drawCtx;
-  const canvas = pd.drawCanvas;
+  const ctx = pd.drawCtx, canvas = pd.drawCanvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const sx = canvas.width / pd.pdfW;
-  const sy = canvas.height / pd.pdfH;
-  ctx.setTransform(sx, 0, 0, sy, 0, 0);
+  ctx.setTransform(canvas.width / pd.pdfW, 0, 0, canvas.height / pd.pdfH, 0, 0);
 
   pd.strokes.forEach(stroke => {
-    if (!stroke.points || stroke.points.length < 1) return;
+    if (!stroke.points?.length) return;
     ctx.beginPath();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-
     if (stroke.tool === "eraser") {
       ctx.globalCompositeOperation = "destination-out";
       ctx.lineWidth = stroke.width * 3;
@@ -169,12 +177,9 @@ function redrawPage(pageNum) {
       ctx.lineWidth = stroke.width;
       ctx.globalAlpha = 1;
     }
-
-    if (stroke.type === "line" || stroke.type === "arrow" || stroke.type === "ruler") {
+    if (stroke.type === "line" || stroke.type === "arrow") {
       const a = stroke.points[0], b = stroke.points[stroke.points.length - 1];
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       if (stroke.type === "arrow") {
         const ang = Math.atan2(b.y - a.y, b.x - a.x);
         const head = 12 * (stroke.width / 2);
@@ -190,12 +195,10 @@ function redrawPage(pageNum) {
       ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     } else if (stroke.type === "circle") {
       const a = stroke.points[0], b = stroke.points[stroke.points.length - 1];
-      const r = Math.hypot(b.x - a.x, b.y - a.y);
       ctx.beginPath();
-      ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+      ctx.arc(a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y), 0, Math.PI * 2);
       ctx.stroke();
     } else if (stroke.type === "text" && stroke.text) {
-      ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = stroke.color;
       ctx.font = `${Math.max(12, stroke.width * 6)}px Inter, sans-serif`;
       ctx.fillText(stroke.text, stroke.points[0].x, stroke.points[0].y);
@@ -207,7 +210,6 @@ function redrawPage(pageNum) {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   });
-
   renderNotes(pageNum);
 }
 
@@ -220,49 +222,39 @@ function renderNotes(pageNum) {
     el.className = "sticky-note";
     el.style.left = (note.x / pd.pdfW * 100) + "%";
     el.style.top = (note.y / pd.pdfH * 100) + "%";
-
     const ta = document.createElement("textarea");
     ta.value = note.text || "";
     ta.placeholder = "Note…";
     ta.addEventListener("change", () => {
-      const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+      const before = snapshot(pd);
       note.text = ta.value;
-      pushHistory(pageNum, before, { strokes: pd.strokes, notes: pd.notes });
+      pushHistory(pageNum, before, snapshot(pd));
       saveAnnotations();
     });
     ta.addEventListener("pointerdown", e => e.stopPropagation());
-
     const del = document.createElement("button");
-    del.type = "button";
-    del.className = "sticky-del";
-    del.textContent = "×";
+    del.type = "button"; del.className = "sticky-del"; del.textContent = "×";
     del.addEventListener("click", (e) => {
       e.stopPropagation();
-      const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+      const before = snapshot(pd);
       pd.notes.splice(idx, 1);
-      pushHistory(pageNum, before, { strokes: pd.strokes, notes: pd.notes });
+      pushHistory(pageNum, before, snapshot(pd));
       redrawPage(pageNum);
       saveAnnotations();
     });
-
-    el.appendChild(del);
-    el.appendChild(ta);
-    pd.wrap.appendChild(el);
-
+    el.appendChild(del); el.appendChild(ta); pd.wrap.appendChild(el);
     let drag = null;
     el.addEventListener("pointerdown", (e) => {
       if (e.target === ta || e.target === del) return;
-      e.preventDefault();
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       drag = { ox: e.clientX, oy: e.clientY, nx: note.x, ny: note.y };
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener("pointermove", (e) => {
       if (!drag) return;
-      const dx = ((e.clientX - drag.ox) / pd.drawCanvas.getBoundingClientRect().width) * pd.pdfW;
-      const dy = ((e.clientY - drag.oy) / pd.drawCanvas.getBoundingClientRect().height) * pd.pdfH;
-      note.x = Math.max(0, Math.min(pd.pdfW - 40, drag.nx + dx));
-      note.y = Math.max(0, Math.min(pd.pdfH - 40, drag.ny + dy));
+      const rect = pd.drawCanvas.getBoundingClientRect();
+      note.x = Math.max(0, Math.min(pd.pdfW - 40, drag.nx + ((e.clientX - drag.ox) / rect.width) * pd.pdfW));
+      note.y = Math.max(0, Math.min(pd.pdfH - 40, drag.ny + ((e.clientY - drag.oy) / rect.height) * pd.pdfH));
       el.style.left = (note.x / pd.pdfW * 100) + "%";
       el.style.top = (note.y / pd.pdfH * 100) + "%";
     });
@@ -281,36 +273,29 @@ function bindPageEvents(pageNum) {
     if (!pt) return;
 
     if (tool === "sticky") {
-      const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+      const before = snapshot(pd);
       pd.notes.push({ x: pt.x, y: pt.y, text: "" });
-      pushHistory(pageNum, before, { strokes: pd.strokes, notes: pd.notes });
-      redrawPage(pageNum);
-      saveAnnotations();
-      return;
+      pushHistory(pageNum, before, snapshot(pd));
+      redrawPage(pageNum); saveAnnotations(); return;
     }
-
     if (tool === "text") {
       const text = prompt("Enter text:");
       if (text) {
-        const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+        const before = snapshot(pd);
         pd.strokes.push({ tool: "text", type: "text", color, width: strokeWidth, points: [pt], text: String(text).slice(0, 500) });
-        pushHistory(pageNum, before, { strokes: pd.strokes, notes: pd.notes });
-        redrawPage(pageNum);
-        saveAnnotations();
+        pushHistory(pageNum, before, snapshot(pd));
+        redrawPage(pageNum); saveAnnotations();
       }
       return;
     }
+    if (tool === "ruler" || tool === "protractor" || tool === "compass") return;
 
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    isDrawing = true;
-    startPt = pt;
+    isDrawing = true; startPt = pt;
     currentStroke = {
-      tool,
-      type: ["line", "rect", "circle", "arrow", "ruler"].includes(tool) ? tool : "path",
-      color: tool === "eraser" ? "#000" : color,
-      width: strokeWidth,
-      points: [pt]
+      tool, type: ["line", "rect", "circle", "arrow"].includes(tool) ? tool : "path",
+      color: tool === "eraser" ? "#000" : color, width: strokeWidth, points: [pt]
     };
   });
 
@@ -321,46 +306,33 @@ function bindPageEvents(pageNum) {
     if (!pt) return;
     if (currentStroke.type === "path") currentStroke.points.push(pt);
     else currentStroke.points = [startPt, pt];
-    pd.strokes.push(currentStroke);
-    redrawPage(pageNum);
-    pd.strokes.pop();
+    pd.strokes.push(currentStroke); redrawPage(pageNum); pd.strokes.pop();
   });
 
   const endDraw = (e) => {
     if (!isDrawing || !currentStroke) return;
     isDrawing = false;
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-    const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+    const before = snapshot(pd);
     if (currentStroke.type === "path" && currentStroke.points.length < 2) { currentStroke = null; return; }
     pd.strokes.push(currentStroke);
-    pushHistory(pageNum, before, { strokes: pd.strokes, notes: pd.notes });
-    currentStroke = null;
-    redrawPage(pageNum);
-    saveAnnotations();
+    pushHistory(pageNum, before, snapshot(pd));
+    currentStroke = null; redrawPage(pageNum); saveAnnotations();
   };
-
   canvas.addEventListener("pointerup", endDraw);
   canvas.addEventListener("pointercancel", endDraw);
 }
 
 async function loadFromUrl(url, title = "Paper") {
-  lastSource = { type: "url", value: url, title, externalUrl: url };
+  lastSource = { type: "url", value: url, title };
   paperKey = "url:" + btoa(unescape(encodeURIComponent(url))).slice(0, 48);
-  setTitle(title);
-  showStatus("loading");
+  setTitle(title); showStatus("loading");
   try {
     pdfDoc = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
-    totalPages = pdfDoc.numPages;
-    currentPage = 1;
-    pageData.clear();
-    loadAnnotations();
-    await renderAllPages();
-    showStatus(null);
-    updatePageInfo();
+    totalPages = pdfDoc.numPages; currentPage = 1; pageData.clear();
+    loadAnnotations(); await renderAllPages(); showStatus(null); updatePageInfo();
   } catch (err) {
-    console.warn("PDF URL load failed:", err);
-    pdfDoc = null;
-    showStatus("error");
+    pdfDoc = null; showStatus("error");
     els.errorMessage.textContent = "This source blocked loading or the file is missing.";
     if (url) { els.btnExternal.href = url; els.btnExternal.style.display = "inline-flex"; }
   }
@@ -369,22 +341,14 @@ async function loadFromUrl(url, title = "Paper") {
 async function loadFromFile(file) {
   lastSource = { type: "file", value: file, title: file.name };
   paperKey = "file:" + file.name + ":" + file.size;
-  setTitle(file.name.replace(/\.pdf$/i, ""));
-  showStatus("loading");
+  setTitle(file.name.replace(/\.pdf$/i, "")); showStatus("loading");
   try {
     const buffer = await file.arrayBuffer();
     pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
-    totalPages = pdfDoc.numPages;
-    currentPage = 1;
-    pageData.clear();
-    loadAnnotations();
-    await renderAllPages();
-    showStatus(null);
-    updatePageInfo();
+    totalPages = pdfDoc.numPages; currentPage = 1; pageData.clear();
+    loadAnnotations(); await renderAllPages(); showStatus(null); updatePageInfo();
   } catch (err) {
-    console.warn("Local PDF load failed:", err);
-    pdfDoc = null;
-    showStatus("error");
+    pdfDoc = null; showStatus("error");
     els.errorMessage.textContent = "That file is not a valid PDF.";
     els.btnExternal.style.display = "none";
   }
@@ -400,19 +364,14 @@ async function renderAllPages() {
     const vp = page1.getViewport({ scale: 1 });
     renderScale = Math.min(els.body.clientWidth - 32, 900) / vp.width;
   }
-
   for (let i = 1; i <= totalPages; i++) {
     if (token !== renderToken) return;
     const page = await pdfDoc.getPage(i);
     const viewport = page.getViewport({ scale: renderScale });
-    const pdfW = viewport.width / renderScale;
-    const pdfH = viewport.height / renderScale;
-
+    const pdfW = viewport.width / renderScale, pdfH = viewport.height / renderScale;
     const wrap = document.createElement("div");
-    wrap.className = "pdf-page";
-    wrap.dataset.page = i;
-    wrap.style.position = "relative";
-    wrap.style.width = viewport.width + "px";
+    wrap.className = "pdf-page"; wrap.dataset.page = i;
+    wrap.style.position = "relative"; wrap.style.width = viewport.width + "px";
 
     const pdfCanvas = document.createElement("canvas");
     const dpr = window.devicePixelRatio || 1;
@@ -426,49 +385,45 @@ async function renderAllPages() {
     await page.render({ canvasContext: pdfCtx, viewport }).promise;
 
     const drawCanvas = document.createElement("canvas");
-    drawCanvas.width = pdfCanvas.width;
-    drawCanvas.height = pdfCanvas.height;
-    drawCanvas.style.width = pdfCanvas.style.width;
-    drawCanvas.style.height = pdfCanvas.style.height;
-    drawCanvas.style.position = "absolute";
-    drawCanvas.style.left = "0";
-    drawCanvas.style.top = "0";
-    drawCanvas.style.touchAction = "none";
-    drawCanvas.className = "draw-canvas";
+    drawCanvas.width = pdfCanvas.width; drawCanvas.height = pdfCanvas.height;
+    drawCanvas.style.width = pdfCanvas.style.width; drawCanvas.style.height = pdfCanvas.style.height;
+    drawCanvas.style.position = "absolute"; drawCanvas.style.left = "0"; drawCanvas.style.top = "0";
+    drawCanvas.style.touchAction = "none"; drawCanvas.className = "draw-canvas";
 
-    wrap.appendChild(pdfCanvas);
-    wrap.appendChild(drawCanvas);
-    els.pages.appendChild(wrap);
+    wrap.appendChild(pdfCanvas); wrap.appendChild(drawCanvas); els.pages.appendChild(wrap);
 
-    if (!pageData.has(i)) pageData.set(i, { strokes: [], notes: [], pdfW, pdfH });
+    if (!pageData.has(i)) pageData.set(i, { strokes: [], notes: [], instruments: [], pdfW, pdfH });
     const pd = pageData.get(i);
     pd.pdfW = pdfW; pd.pdfH = pdfH;
-    pd.drawCanvas = drawCanvas;
-    pd.drawCtx = drawCanvas.getContext("2d");
-    pd.wrap = wrap;
-    pd.scale = renderScale;
+    pd.drawCanvas = drawCanvas; pd.drawCtx = drawCanvas.getContext("2d");
+    pd.wrap = wrap; pd.scale = renderScale;
+    if (!pd.instruments) pd.instruments = [];
 
-    bindPageEvents(i);
-    redrawPage(i);
+    bindPageEvents(i); redrawPage(i);
+    renderInstruments(pageData, i, instrumentOpts());
   }
 }
 
 function updatePageInfo() {
   if (els.pageInfo) els.pageInfo.textContent = pdfDoc ? `${currentPage} / ${totalPages}` : "– / –";
 }
-
 function scrollToPage(n) {
   const el = els.pages.querySelector(`[data-page="${n}"]`);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  currentPage = n;
-  updatePageInfo();
+  currentPage = n; updatePageInfo();
 }
 
 function setTool(t) {
   tool = t;
-  document.querySelectorAll("[data-tool]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tool === t);
-  });
+  document.querySelectorAll("[data-tool]").forEach(btn => btn.classList.toggle("active", btn.dataset.tool === t));
+  if (t === "ruler" || t === "protractor" || t === "compass") {
+    const pd = pageData.get(currentPage);
+    if (!pd) return;
+    const before = snapshot(pd);
+    placeInstrument(pageData, currentPage, t, instrumentOpts());
+    pushHistory(currentPage, before, snapshot(pd));
+    saveAnnotations();
+  }
 }
 
 function wireToolbar() {
@@ -479,14 +434,11 @@ function wireToolbar() {
       if (t === "redo") { redo(); return; }
       if (t === "clear") {
         const pd = pageData.get(currentPage);
-        if (!pd) return;
-        if (!confirm("Clear all annotations on this page?")) return;
-        const before = { strokes: structuredClone(pd.strokes), notes: structuredClone(pd.notes) };
+        if (!pd || !confirm("Clear all annotations on this page?")) return;
+        const before = snapshot(pd);
         pd.strokes = []; pd.notes = [];
-        pushHistory(currentPage, before, { strokes: [], notes: [] });
-        redrawPage(currentPage);
-        saveAnnotations();
-        return;
+        pushHistory(currentPage, before, snapshot(pd));
+        redrawPage(currentPage); saveAnnotations(); return;
       }
       setTool(t);
     });
@@ -499,6 +451,8 @@ function wireToolbar() {
   });
   const widthSlider = document.getElementById("stroke-width");
   if (widthSlider) widthSlider.addEventListener("input", () => { strokeWidth = parseFloat(widthSlider.value) || 2.5; });
+  const unitSel = document.getElementById("unit-select");
+  if (unitSel) unitSel.addEventListener("change", () => { rulerUnit = unitSel.value; });
 }
 
 els.btnBack?.addEventListener("click", () => history.back());
@@ -536,13 +490,10 @@ els.body?.addEventListener("scroll", () => {
   const mid = els.body.scrollTop + els.body.clientHeight / 3;
   for (const p of pages) {
     if (p.offsetTop <= mid && p.offsetTop + p.offsetHeight > mid) {
-      currentPage = parseInt(p.dataset.page, 10);
-      updatePageInfo();
-      break;
+      currentPage = parseInt(p.dataset.page, 10); updatePageInfo(); break;
     }
   }
 });
-
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
   if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
@@ -554,7 +505,6 @@ document.addEventListener("keydown", (e) => {
 });
 
 wireToolbar();
-
 (function init() {
   const params = new URLSearchParams(window.location.search);
   const url = params.get("url");
@@ -562,9 +512,7 @@ wireToolbar();
   const code = params.get("code");
   if (url) loadFromUrl(url, title || code || "Paper");
   else if (code) {
-    paperKey = "code:" + code;
-    setTitle(code);
-    showStatus("empty");
+    paperKey = "code:" + code; setTitle(code); showStatus("empty");
     const h2 = els.statusEmpty?.querySelector("h2");
     const p = els.statusEmpty?.querySelector("p");
     if (h2) h2.textContent = code;
