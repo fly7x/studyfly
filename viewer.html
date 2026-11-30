@@ -15,7 +15,7 @@
     .pdf-pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 100px; gap: 16px; }
     .pdf-page { position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.45); background: #fff; }
     .pdf-page canvas { display: block; max-width: 100%; height: auto; }
-    .draw-canvas { cursor: crosshair; }
+    .draw-canvas { cursor: crosshair; touch-action: none; }
     .viewer-toolbar, .ann-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--bg-elevated); border-top: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
     .ann-toolbar { border-top: none; border-bottom: 1px solid var(--border-subtle); gap: 3px; }
     .viewer-toolbar button, .ann-toolbar button { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card); display: grid; place-items: center; flex-shrink: 0; font-size: 0.7rem; font-weight: 600; color: var(--text); padding: 0; }
@@ -31,6 +31,7 @@
     .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
     .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--border); } }
     .color-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; flex-shrink: 0; }
     .color-swatch.active { border-color: var(--text); }
     .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
@@ -47,9 +48,12 @@
     .instrument-compass { cursor: grab; }
     .instrument-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab; transform: translate(-50%, -50%); }
     .instrument-readout { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: #18181b; color: #fff; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .sr-only:focus { position: static; width: auto; height: auto; clip: auto; background: var(--bg-elevated); padding: 8px; z-index: 100; }
   </style>
 </head>
 <body class="viewer-page">
+  <a class="sr-only" href="#viewer-body">Skip to paper</a>
   <div class="viewer-header">
     <button class="icon-btn" id="btn-back" aria-label="Back" style="width:36px;height:36px">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -61,40 +65,40 @@
   </div>
 
   <div class="ann-toolbar" id="ann-toolbar" role="toolbar" aria-label="Annotation tools">
-    <button data-tool="pen" class="active" title="Pen (P)">✎</button>
-    <button data-tool="highlighter" title="Highlighter (H)">🖍</button>
-    <button data-tool="eraser" title="Eraser (E)">⌫</button>
-    <span class="tool-sep"></span>
-    <button data-tool="line" title="Straight line (L)">╱</button>
-    <button data-tool="arrow" title="Arrow">→</button>
-    <button data-tool="rect" title="Rectangle">▭</button>
-    <button data-tool="circle" title="Circle">○</button>
-    <button data-tool="ruler" title="Ruler">📏</button>
-    <button data-tool="protractor" title="Protractor">∠</button>
-    <button data-tool="compass" title="Compass">◎</button>
-    <span class="tool-sep"></span>
-    <button data-tool="text" title="Text">T</button>
-    <button data-tool="sticky" title="Sticky note">📌</button>
-    <span class="tool-sep"></span>
-    <button data-tool="undo" title="Undo (Ctrl+Z)">↶</button>
-    <button data-tool="redo" title="Redo">↷</button>
-    <button data-tool="clear" title="Clear page">🗑</button>
-    <span class="tool-sep"></span>
-    <button data-color="#22d3ee" class="color-swatch active" style="background:#22d3ee" title="Cyan"></button>
-    <button data-color="#f87171" class="color-swatch" style="background:#f87171" title="Red"></button>
-    <button data-color="#34d399" class="color-swatch" style="background:#34d399" title="Green"></button>
-    <button data-color="#fbbf24" class="color-swatch" style="background:#fbbf24" title="Yellow"></button>
-    <button data-color="#18181b" class="color-swatch" style="background:#18181b" title="Black"></button>
-    <input type="range" id="stroke-width" min="1" max="8" step="0.5" value="2.5" title="Stroke width" />
-    <select id="unit-select" class="unit-select" title="Ruler units">
+    <button data-tool="pen" class="active" title="Pen (P)" aria-label="Pen">✎</button>
+    <button data-tool="highlighter" title="Highlighter (H)" aria-label="Highlighter">🖍</button>
+    <button data-tool="eraser" title="Eraser (E)" aria-label="Eraser">⌫</button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button data-tool="line" title="Straight line (L)" aria-label="Straight line">╱</button>
+    <button data-tool="arrow" title="Arrow" aria-label="Arrow">→</button>
+    <button data-tool="rect" title="Rectangle" aria-label="Rectangle">▭</button>
+    <button data-tool="circle" title="Circle" aria-label="Circle">○</button>
+    <button data-tool="ruler" title="Ruler" aria-label="Ruler">📏</button>
+    <button data-tool="protractor" title="Protractor" aria-label="Protractor">∠</button>
+    <button data-tool="compass" title="Compass" aria-label="Compass">◎</button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button data-tool="text" title="Text" aria-label="Text">T</button>
+    <button data-tool="sticky" title="Sticky note" aria-label="Sticky note">📌</button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button data-tool="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button data-tool="redo" title="Redo" aria-label="Redo">↷</button>
+    <button data-tool="clear" title="Clear page" aria-label="Clear page annotations">🗑</button>
+    <span class="tool-sep" aria-hidden="true"></span>
+    <button data-color="#22d3ee" class="color-swatch active" style="background:#22d3ee" title="Cyan" aria-label="Colour cyan"></button>
+    <button data-color="#f87171" class="color-swatch" style="background:#f87171" title="Red" aria-label="Colour red"></button>
+    <button data-color="#34d399" class="color-swatch" style="background:#34d399" title="Green" aria-label="Colour green"></button>
+    <button data-color="#fbbf24" class="color-swatch" style="background:#fbbf24" title="Yellow" aria-label="Colour yellow"></button>
+    <button data-color="#18181b" class="color-swatch" style="background:#18181b" title="Black" aria-label="Colour black"></button>
+    <input type="range" id="stroke-width" min="1" max="8" step="0.5" value="2.5" title="Stroke width" aria-label="Stroke width" />
+    <select id="unit-select" class="unit-select" title="Ruler units" aria-label="Ruler units">
       <option value="px">px</option>
       <option value="mm">mm</option>
       <option value="cm">cm</option>
     </select>
   </div>
 
-  <div class="viewer-body" id="viewer-body">
-    <div class="status-panel" id="status-empty">
+  <div class="viewer-body" id="viewer-body" role="main">
+    <div class="status-panel" id="status-empty" role="status">
       <h2>No paper loaded</h2>
       <p>Upload a PDF from your device to view and annotate it.</p>
       <div class="status-actions">
@@ -102,27 +106,27 @@
         <a class="btn btn-ghost" href="/">Browse subjects</a>
       </div>
     </div>
-    <div class="status-panel hidden" id="status-loading"><div class="spinner"></div><p>Loading paper…</p></div>
-    <div class="status-panel hidden" id="status-error">
+    <div class="status-panel hidden" id="status-loading" role="status" aria-live="polite"><div class="spinner"></div><p>Loading paper…</p></div>
+    <div class="status-panel hidden" id="status-error" role="alert">
       <h2>Could not load this paper</h2>
       <p id="error-message">The file is missing, blocked, or not a valid PDF.</p>
       <div class="status-actions">
         <button class="btn btn-primary" id="btn-retry">Try again</button>
         <button class="btn btn-ghost" id="btn-upload-error">Upload PDF instead</button>
-        <a class="btn btn-ghost" id="btn-external" href="#" target="_blank" rel="noopener" style="display:none">Open externally ↗</a>
+        <a class="btn btn-ghost" id="btn-external" href="#" target="_blank" rel="noopener noreferrer" style="display:none">Open externally ↗</a>
       </div>
     </div>
     <div class="pdf-pages" id="pdf-pages"></div>
   </div>
 
-  <div class="viewer-toolbar" id="toolbar">
-    <button id="btn-prev" title="Previous page">‹</button>
-    <span class="page-info" id="page-info">– / –</span>
-    <button id="btn-next" title="Next page">›</button>
-    <button id="btn-zoom-out" title="Zoom out">−</button>
-    <button id="btn-zoom-in" title="Zoom in">+</button>
-    <button id="btn-fit" title="Fit to width">Fit</button>
-    <button id="btn-fullscreen" title="Full screen">⛶</button>
+  <div class="viewer-toolbar" id="toolbar" role="toolbar" aria-label="Page navigation">
+    <button id="btn-prev" title="Previous page" aria-label="Previous page">‹</button>
+    <span class="page-info" id="page-info" aria-live="polite">– / –</span>
+    <button id="btn-next" title="Next page" aria-label="Next page">›</button>
+    <button id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+    <button id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+    <button id="btn-fit" title="Fit to width" aria-label="Fit to width">Fit</button>
+    <button id="btn-fullscreen" title="Full screen" aria-label="Full screen">⛶</button>
   </div>
 
   <input type="file" id="file-input" accept="application/pdf" hidden />
