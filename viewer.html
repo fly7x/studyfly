@@ -9,75 +9,44 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     .viewer-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    .viewer-header {
-      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-      background: var(--bg-elevated); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 48px;
-    }
+    .viewer-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-elevated); border-bottom: 1px solid var(--border); flex-shrink: 0; min-height: 48px; }
     .viewer-title { flex: 1; font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .viewer-body {
-      flex: 1; overflow-y: auto; background: #0e0f12; position: relative;
-      -webkit-overflow-scrolling: touch;
-    }
+    .viewer-body { flex: 1; overflow-y: auto; background: #0e0f12; position: relative; -webkit-overflow-scrolling: touch; }
     .pdf-pages { display: flex; flex-direction: column; align-items: center; padding: 16px 0 100px; gap: 16px; }
     .pdf-page { position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.45); background: #fff; }
     .pdf-page canvas { display: block; max-width: 100%; height: auto; }
     .draw-canvas { cursor: crosshair; }
-    .viewer-toolbar, .ann-toolbar {
-      display: flex; align-items: center; gap: 4px; padding: 6px 10px;
-      background: var(--bg-elevated); border-top: 1px solid var(--border);
-      overflow-x: auto; flex-shrink: 0; -webkit-overflow-scrolling: touch;
-    }
+    .viewer-toolbar, .ann-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--bg-elevated); border-top: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
     .ann-toolbar { border-top: none; border-bottom: 1px solid var(--border-subtle); gap: 3px; }
-    .viewer-toolbar button, .ann-toolbar button {
-      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
-      background: var(--bg-card); display: grid; place-items: center; flex-shrink: 0;
-      font-size: 0.7rem; font-weight: 600; color: var(--text); padding: 0;
-    }
-    .viewer-toolbar button:hover, .ann-toolbar button:hover { border-color: var(--accent); }
-    .ann-toolbar button.active {
-      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
-    }
+    .viewer-toolbar button, .ann-toolbar button { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card); display: grid; place-items: center; flex-shrink: 0; font-size: 0.7rem; font-weight: 600; color: var(--text); padding: 0; }
+    .ann-toolbar button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .page-info { font-size: 0.75rem; color: var(--text-muted); padding: 0 6px; white-space: nowrap; }
-    .status-panel {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center;
-      background: var(--bg); z-index: 10;
-    }
+    .status-panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: var(--bg); z-index: 10; }
     .status-panel.hidden { display: none; }
     .status-panel h2 { font-size: 1.15rem; font-weight: 700; }
     .status-panel p { color: var(--text-muted); font-size: 0.9rem; max-width: 320px; line-height: 1.5; }
     .status-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
-    .btn {
-      height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 600; font-size: 0.85rem;
-      display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent;
-    }
+    .btn { height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; }
     .btn-primary { background: var(--accent); color: #000; }
     .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
-    .spinner {
-      width: 32px; height: 32px; border: 3px solid var(--border);
-      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite;
-    }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .color-swatch {
-      width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; flex-shrink: 0;
-    }
+    .color-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; flex-shrink: 0; }
     .color-swatch.active { border-color: var(--text); }
     .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
-    .sticky-note {
-      position: absolute; min-width: 120px; max-width: 200px; z-index: 5;
-      background: #fef08a; color: #18181b; border-radius: 4px;
-      box-shadow: 2px 3px 10px rgba(0,0,0,0.25); padding: 6px 8px 8px;
-      font-size: 0.8rem; cursor: move;
-    }
-    .sticky-note textarea {
-      width: 100%; min-height: 48px; border: none; background: transparent;
-      resize: vertical; font-family: inherit; font-size: inherit; outline: none; color: inherit;
-    }
-    .sticky-del {
-      position: absolute; top: 2px; right: 4px; width: 18px; height: 18px;
-      border: none; background: transparent; font-size: 14px; cursor: pointer; color: #78716c;
-    }
+    .sticky-note { position: absolute; min-width: 120px; max-width: 200px; z-index: 5; background: #fef08a; color: #18181b; border-radius: 4px; box-shadow: 2px 3px 10px rgba(0,0,0,0.25); padding: 6px 8px 8px; font-size: 0.8rem; cursor: move; }
+    .sticky-note textarea { width: 100%; min-height: 48px; border: none; background: transparent; resize: vertical; font-family: inherit; font-size: inherit; outline: none; color: inherit; }
+    .sticky-del { position: absolute; top: 2px; right: 4px; width: 18px; height: 18px; border: none; background: transparent; font-size: 14px; cursor: pointer; color: #78716c; }
     #stroke-width { width: 64px; accent-color: var(--accent); }
+    .unit-select { font-size: 0.65rem; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); padding: 0 4px; flex-shrink: 0; }
+    .instrument { position: absolute; z-index: 8; pointer-events: auto; touch-action: none; user-select: none; }
+    .instrument-ruler { height: 28px; background: rgba(250,250,250,0.92); border: 1px solid #333; border-radius: 3px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); cursor: grab; font-size: 9px; color: #111; font-family: ui-monospace, monospace; }
+    .instrument-ruler .tick { position: absolute; bottom: 0; width: 1px; background: #333; }
+    .instrument-ruler .label { position: absolute; bottom: 12px; transform: translateX(-50%); font-size: 8px; white-space: nowrap; }
+    .instrument-protractor { cursor: grab; }
+    .instrument-compass { cursor: grab; }
+    .instrument-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab; transform: translate(-50%, -50%); }
+    .instrument-readout { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: #18181b; color: #fff; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
   </style>
 </head>
 <body class="viewer-page">
@@ -99,7 +68,10 @@
     <button data-tool="line" title="Straight line (L)">╱</button>
     <button data-tool="arrow" title="Arrow">→</button>
     <button data-tool="rect" title="Rectangle">▭</button>
-    <button data-tool="circle" title="Circle / compass">○</button>
+    <button data-tool="circle" title="Circle">○</button>
+    <button data-tool="ruler" title="Ruler">📏</button>
+    <button data-tool="protractor" title="Protractor">∠</button>
+    <button data-tool="compass" title="Compass">◎</button>
     <span class="tool-sep"></span>
     <button data-tool="text" title="Text">T</button>
     <button data-tool="sticky" title="Sticky note">📌</button>
@@ -114,6 +86,11 @@
     <button data-color="#fbbf24" class="color-swatch" style="background:#fbbf24" title="Yellow"></button>
     <button data-color="#18181b" class="color-swatch" style="background:#18181b" title="Black"></button>
     <input type="range" id="stroke-width" min="1" max="8" step="0.5" value="2.5" title="Stroke width" />
+    <select id="unit-select" class="unit-select" title="Ruler units">
+      <option value="px">px</option>
+      <option value="mm">mm</option>
+      <option value="cm">cm</option>
+    </select>
   </div>
 
   <div class="viewer-body" id="viewer-body">
@@ -125,10 +102,7 @@
         <a class="btn btn-ghost" href="/">Browse subjects</a>
       </div>
     </div>
-    <div class="status-panel hidden" id="status-loading">
-      <div class="spinner"></div>
-      <p>Loading paper…</p>
-    </div>
+    <div class="status-panel hidden" id="status-loading"><div class="spinner"></div><p>Loading paper…</p></div>
     <div class="status-panel hidden" id="status-error">
       <h2>Could not load this paper</h2>
       <p id="error-message">The file is missing, blocked, or not a valid PDF.</p>
@@ -152,7 +126,6 @@
   </div>
 
   <input type="file" id="file-input" accept="application/pdf" hidden />
-
   <script src="/js/theme.js"></script>
   <script type="module" src="/js/viewer.js"></script>
 </body>
