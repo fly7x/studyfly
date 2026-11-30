@@ -1,8 +1,9 @@
 /**
- * StudyFly Viewer + Annotation Engine (Stages 6–7.1)
+ * StudyFly Viewer + Annotation Engine (Stages 6–8)
  */
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
 import { placeInstrument, renderInstruments } from "./instruments.js";
+import { escapeHtml, safeHttpUrl, isLikelyPdf, safeStorageSet, safeStorageGet } from "./safe.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
@@ -54,18 +55,17 @@ function setTitle(text) {
 function storageKey() { return STORAGE_PREFIX + paperKey; }
 
 function saveAnnotations() {
-  try {
-    const payload = { v: STORAGE_VERSION, paperKey, pages: {} };
-    pageData.forEach((data, page) => {
-      payload.pages[page] = { strokes: data.strokes, notes: data.notes, instruments: data.instruments || [] };
-    });
-    localStorage.setItem(storageKey(), JSON.stringify(payload));
-  } catch (e) { console.warn(e); }
+  const payload = { v: STORAGE_VERSION, paperKey, pages: {} };
+  pageData.forEach((data, page) => {
+    payload.pages[page] = { strokes: data.strokes, notes: data.notes, instruments: data.instruments || [] };
+  });
+  const ok = safeStorageSet(storageKey(), JSON.stringify(payload));
+  if (!ok) console.warn("Could not save annotations (storage full or unavailable)");
 }
 
 function loadAnnotations() {
   try {
-    const raw = localStorage.getItem(storageKey());
+    const raw = safeStorageGet(storageKey());
     if (!raw) return;
     const payload = JSON.parse(raw);
     if (payload.v !== STORAGE_VERSION) return;
@@ -323,33 +323,58 @@ function bindPageEvents(pageNum) {
   canvas.addEventListener("pointercancel", endDraw);
 }
 
+function destroyPdf() {
+  if (pdfDoc) {
+    try { pdfDoc.destroy(); } catch (_) {}
+    pdfDoc = null;
+  }
+  pageData.clear();
+  if (els.pages) els.pages.innerHTML = "";
+  totalPages = 0;
+  currentPage = 1;
+}
+
 async function loadFromUrl(url, title = "Paper") {
+  const safe = safeHttpUrl(url);
+  if (!safe) {
+    showStatus("error");
+    if (els.errorMessage) els.errorMessage.textContent = "Invalid or unsafe URL.";
+    return;
+  }
+  url = safe;
+  destroyPdf();
   lastSource = { type: "url", value: url, title };
   paperKey = "url:" + btoa(unescape(encodeURIComponent(url))).slice(0, 48);
   setTitle(title); showStatus("loading");
   try {
     pdfDoc = await pdfjsLib.getDocument({ url, withCredentials: false }).promise;
-    totalPages = pdfDoc.numPages; currentPage = 1; pageData.clear();
+    totalPages = pdfDoc.numPages; currentPage = 1;
     loadAnnotations(); await renderAllPages(); showStatus(null); updatePageInfo();
   } catch (err) {
     pdfDoc = null; showStatus("error");
     els.errorMessage.textContent = "This source blocked loading or the file is missing.";
-    if (url) { els.btnExternal.href = url; els.btnExternal.style.display = "inline-flex"; }
+    if (url) { els.btnExternal.href = url; els.btnExternal.rel = "noopener noreferrer"; els.btnExternal.style.display = "inline-flex"; }
   }
 }
 
 async function loadFromFile(file) {
+  if (!(await isLikelyPdf(file))) {
+    showStatus("error");
+    if (els.errorMessage) els.errorMessage.textContent = "Please choose a valid PDF file (max 80 MB).";
+    return;
+  }
+  destroyPdf();
   lastSource = { type: "file", value: file, title: file.name };
   paperKey = "file:" + file.name + ":" + file.size;
   setTitle(file.name.replace(/\.pdf$/i, "")); showStatus("loading");
   try {
     const buffer = await file.arrayBuffer();
     pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
-    totalPages = pdfDoc.numPages; currentPage = 1; pageData.clear();
+    totalPages = pdfDoc.numPages; currentPage = 1;
     loadAnnotations(); await renderAllPages(); showStatus(null); updatePageInfo();
   } catch (err) {
     pdfDoc = null; showStatus("error");
-    els.errorMessage.textContent = "That file is not a valid PDF.";
+    els.errorMessage.textContent = "That file is not a valid PDF or could not be read.";
     els.btnExternal.style.display = "none";
   }
 }
@@ -374,7 +399,7 @@ async function renderAllPages() {
     wrap.style.position = "relative"; wrap.style.width = viewport.width + "px";
 
     const pdfCanvas = document.createElement("canvas");
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     pdfCanvas.width = Math.floor(viewport.width * dpr);
     pdfCanvas.height = Math.floor(viewport.height * dpr);
     pdfCanvas.style.width = viewport.width + "px";
@@ -505,6 +530,15 @@ document.addEventListener("keydown", (e) => {
 });
 
 wireToolbar();
+window.addEventListener("beforeunload", () => { try { saveAnnotations(); } catch (_) {} });
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(async () => {
+    if (pdfDoc && fitMode) await renderAllPages();
+  }, 200);
+});
+
 (function init() {
   const params = new URLSearchParams(window.location.search);
   const url = params.get("url");
