@@ -1,5 +1,5 @@
 /**
- * StudyFly Viewer + Annotation Engine (Stages 6–8)
+ * StudyFly Viewer + Annotation Engine (Stages 6–9)
  */
 import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
 import { placeInstrument, renderInstruments } from "./instruments.js";
@@ -329,6 +329,8 @@ function destroyPdf() {
     pdfDoc = null;
   }
   pageData.clear();
+  history = [];
+  historyIndex = -1;
   if (els.pages) els.pages.innerHTML = "";
   totalPages = 0;
   currentPage = 1;
