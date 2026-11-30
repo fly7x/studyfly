@@ -1,3 +1,4 @@
+import { escapeHtml, safeHttpUrl } from "./safe.js";
 import { BOARDS, getRecentYears } from "../data/boards.js";
 import {
   getPaperResources,
@@ -118,7 +119,7 @@ import {
         const isFuture = resources.some(r => r.availability === AVAILABILITY.unavailable);
 
         html += `<div class="paper-group">
-          <h3>${year} · ${sessLabel}${isFuture ? ' <span style="color:var(--accent)">(not yet published)</span>' : ""}</h3>`;
+          <h3>${year} · ${escapeHtml(sessLabel)}${isFuture ? ' <span style="color:var(--accent)">(not yet published)</span>' : ""}</h3>`;
 
         if (groups.length === 0) {
           html += `<p style="color:var(--text-muted);font-size:0.85rem;padding:8px 0">No components defined for this subject.</p>`;
@@ -130,14 +131,15 @@ import {
             const viewTitle = encodeURIComponent(`${subjectMeta.name} · Paper ${group.component}`);
 
             html += `<div class="paper-row">
-              <span class="session">${group.component}</span>
-              <span class="label">Paper ${group.component}</span>
+              <span class="session">${escapeHtml(group.component)}</span>
+              <span class="label">Paper ${escapeHtml(group.component)}</span>
               <div class="paper-actions">
               <a href="/viewer.html?code=${viewCode}&title=${viewTitle}" class="badge" style="background:var(--bg-elevated);border:1px solid var(--border);color:var(--text)" title="Open in StudyFly and upload PDF">Open</a>`;
 
             if (qp) {
               if (qp.availability === AVAILABILITY.external && qp.url) {
-                html += `<a href="${qp.url}" target="_blank" rel="noopener noreferrer" class="badge qp" title="Opens external archive">QP ↗</a>`;
+                const qpSafe = safeHttpUrl(qp.url);
+                if (qpSafe) html += `<a href="${escapeHtml(qpSafe)}" target="_blank" rel="noopener noreferrer" class="badge qp" title="Opens external archive">QP ↗</a>`;
               } else if (qp.availability === AVAILABILITY.unavailable) {
                 html += `<span class="badge" style="background:var(--text-faint)">QP</span>`;
               } else {
@@ -147,7 +149,8 @@ import {
 
             if (ms) {
               if (ms.availability === AVAILABILITY.external && ms.url) {
-                html += `<a href="${ms.url}" target="_blank" rel="noopener noreferrer" class="badge ms" title="Opens external archive">MS ↗</a>`;
+                const msSafe = safeHttpUrl(ms.url);
+                if (msSafe) html += `<a href="${escapeHtml(msSafe)}" target="_blank" rel="noopener noreferrer" class="badge ms" title="Opens external archive">MS ↗</a>`;
               } else if (ms.availability === AVAILABILITY.unavailable) {
                 html += `<span class="badge" style="background:var(--text-faint)">MS</span>`;
               } else {
