@@ -109,7 +109,7 @@ $$("[data-real-count]").forEach(el=>{
 const FAQ=[
  ["Are these the boards' past papers?","[2]","Yes. Papers that open in the workspace are the board's question paper and mark scheme, all variants included: Cambridge variants 1, 2 and 3 (Feb/March is variant 2; (9-1) subjects are variants 1–2 in June, one variant in November), Edexcel regional R variants, tiers and unit alternatives. Cambridge June 2024 and Edexcel papers come from the boards' official sites; other Cambridge sittings come from the public past-paper archive. Rows marked unavailable have no copy in paperfly and offer the official page and PDF upload instead. Sittings that have not been released are not listed."],
  ["Where is IGCSE?","[1]","On the Papers page, under Cambridge International. Select Cambridge IGCSE and its subjects open on their own page; select a subject and its papers open on theirs, by year, sitting and variant."],
- ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its 0–100 stabilizer, thickness, opacity and presets. Notes stay anchored to their page, autosave on this device separately for QP and MS, and palm touches are rejected while you write with a stylus."],
+ ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its stabilizer, thickness, opacity and presets. Notes stay anchored to their page, autosave on this device separately for QP and MS, and palm touches are rejected while you write with a stylus."],
  ["Which Cambridge variant should I do?","[3]","Any of them. Cambridge sets a different version of each paper for different time zones, which is why you see 41, 42 and 43. They test the same syllabus to the same standard."],
  ["What does Mark done do?","[1]","It marks the paper as finished and saves that on this device, so Back to it and Continue studying show it as done next time you visit."],
  ["Are any of these leaked papers?","[2]","No. Everything here is a past paper released by its exam board after the exam."],
@@ -154,7 +154,7 @@ terms:{title:"Terms of Service",body:`
 privacy:{title:"Privacy Policy",body:`
  <p class="updated">Last updated 12 December 2026</p>
  <h3>What paperfly collects</h3>
- <p>paperfly has no accounts and does not ask for your name, email or school. The last paper you opened and the page you were on are remembered only in your browser tab for the session, so the “Back to it” card can take you back. PDFs you upload are opened locally in your browser and are not sent to or stored by paperfly.</p>
+ <p>paperfly has no accounts and does not ask for your name, email or school. Your favourite subjects, starred subjects and papers, the last paper you opened (and its page), recent history and your handwritten notes are saved locally on this device in your browser, so paperfly remembers you between visits. PDFs you upload are opened locally in your browser for the session and are not sent to or stored by paperfly.</p>
  <h3>Third-party content</h3>
  <p>Past papers are embedded directly from Cambridge International's and Pearson's official websites, and fonts load from Google Fonts. Those providers may receive your IP address and browser information and may set their own cookies under their own privacy policies when their content loads.</p>
  <h3>Analytics and advertising</h3>
@@ -195,11 +195,11 @@ Signature / date:</div>
 cookies:{title:"Cookie Policy",body:`
  <p class="updated">Last updated 12 December 2026</p>
  <h3>Cookies paperfly sets</h3>
- <p>paperfly itself does not set advertising or tracking cookies. Your place in a paper (“Back to it” and the page number) is kept in tab memory for the session, not in a cookie.</p>
+ <p>paperfly itself does not set advertising or tracking cookies. Your favourites, starred items, place in a paper and handwritten notes are kept in your browser's local storage on this device, not in a cookie.</p>
  <h3>Third-party cookies</h3>
  <p>Embedded PDFs from Cambridge International, Pearson and the public past-paper archive, and fonts from Google Fonts, may set cookies or similar technologies under those providers' own policies. Blocking third-party cookies in your browser may stop some embedded papers from loading; the unavailable notice on each paper links to the board's official page instead.</p>
  <h3>Managing cookies</h3>
- <p>You can clear or block cookies at any time in your browser settings. Doing so does not delete anything paperfly holds about you, because paperfly holds no account data.</p>`},
+ <p>You can clear cookies and site data at any time in your browser settings; clearing site data also removes your locally saved favourites, starred items and handwritten notes. paperfly holds no account data about you.</p>`},
 acceptable:{title:"Acceptable Use & Academic Integrity",body:`
  <p class="updated">Last updated 12 December 2026</p>
  <h3>Use paperfly to study honestly</h3>
@@ -314,13 +314,13 @@ const CATEGORIES=["Sciences","Mathematics","English","Languages",
   "Computing and technology","Creative and practical"];
 function categoryFor(sub){
   const n=sub[0].toLowerCase();
-  if(/physics|chemistry|biology|combined science|co-ordinated|physical science|agriculture|environmental management|marine science/.test(n))return"Sciences";
-  if(/additional mathematics|international mathematics|^mathematics|mathematics a|mechanics/.test(n))return"Mathematics";
+  if(/physics|chemistry|biology|combined science|co-ordinated|physical science|science \(double|agriculture|environmental management|marine science/.test(n))return"Sciences";
+  if(/mathematics|mechanics|statistics/.test(n))return"Mathematics";
   if(/english|literature in english/.test(n))return"English";
-  if(/computer|ict/.test(n))return"Computing and technology";
-  if(/business|accounting|economics|commerce/.test(n))return"Business and economics";
-  if(/art|drama|music|food|physical education|design|travel/.test(n))return"Creative and practical";
-  if(/geography|history|islamiyat|pakistan|religious|sociology|psychology|global perspectives|enterprise|statistics/.test(n))return"Humanities and social sciences";
+  if(/computer|ict|digital media/.test(n))return"Computing and technology";
+  if(/business|accounting|economics|commerce|enterprise/.test(n))return"Business and economics";
+  if(/art|drama|music|food|physical education|design|travel|media studies/.test(n))return"Creative and practical";
+  if(/geography|history|islamiyat|pakistan|religious|sociology|psychology|global perspectives|law/.test(n))return"Humanities and social sciences";
   return"Languages";
 }
 function categoriesFor(sh){
@@ -519,6 +519,23 @@ function modelPoolFor(sub){
   if(/computer|ict|information/.test(n))return["Computer Science","Computer Chip","Physics Circuit"];
   if(/statistics/.test(n))return["Statistics","Mathematics Graph"];
   if(/english|literature/.test(n))return["English Literature"];
+  if(/accounting/.test(n))return["Accounting"];
+  if(/economics|business|commerce/.test(n))return["Economics","Statistics"];
+  if(/enterprise/.test(n))return["Enterprise"];
+  if(/history|latin|sanskrit/.test(n))return["History"];
+  if(/religious|islamiyat/.test(n))return["Islamiyat"];
+  if(/art/.test(n))return["Art & Design"];
+  if(/music/.test(n))return["Music"];
+  if(/drama/.test(n))return["Drama"];
+  if(/physical education|sport/.test(n))return["Physical Education"];
+  if(/design|technology/.test(n))return["Design & Technology"];
+  if(/psychology/.test(n))return["Psychology"];
+  if(/sociology/.test(n))return["Sociology"];
+  if(/law/.test(n))return["Law"];
+  if(/media|digital/.test(n))return["Media Studies"];
+  if(/travel/.test(n))return["Travel & Tourism"];
+  if(/food/.test(n))return["Food & Nutrition"];
+  if(/agriculture/.test(n))return["Agriculture"];
   return[sub[0]];
 }
 function randomModelFor(i,sub){

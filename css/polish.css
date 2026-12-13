@@ -1423,9 +1423,11 @@ body.desk-mode .toast{bottom:calc(122px + max(env(safe-area-inset-bottom,0px),va
   #splitToggle{padding:0 11px}
 }
 @media (max-width:640px){
-  .desk-bar{gap:5px;padding:6px}
-  .desk-back{width:34px;height:34px;min-height:34px}
-  .desk-title{height:34px;max-width:30vw;padding:0 10px}
+  .desk-bar{gap:4px;padding:6px}
+  .desk-back{width:34px;height:34px;min-height:34px;flex:none}
+  .desk-title{height:34px;max-width:17vw;padding:0 8px}
+  #splitToggle{display:none} /* side by side lives in the ... menu on phones */
+  #timerBtn{padding:0 7px;font-size:.8rem}
   .desk-title b{font-size:.8rem}
   .desk-tabs{height:34px}
   .desk-tabs button{height:26px;min-height:26px;min-width:0;padding:0 10px;font-size:.82rem}

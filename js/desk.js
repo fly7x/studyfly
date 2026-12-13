@@ -799,15 +799,19 @@ function goToPage(n,instant,keyOverride){
    stored in page-relative coordinates, so it scrolls and zooms WITH
    the paper. QP and MS have separate annotation records and every
    committed change autosaves to IndexedDB on this device. */
-const PEN_COLORS=["#1c2447","#e11d63","#2563eb","#0a8a4d","#7c3aed","#111111"];
+const PEN_COLORS=["#0891c9","#16213a","#111111","#e11d63","#2563eb","#0a8a4d"];
 const HL_COLORS=["#ffd02e","#ff8fb3","#7dd3fc","#86efac","#fda4af","#c4b5fd"];
 const STICKY_COLORS=["#ffd02e","#a5f3fc","#fbcfe8","#bbf7d0"];
 const INK_SETTINGS_KEY="flyin.stylus.v1";
+/* Pen defaults are the approved handwriting-prototype values, in desk
+   units: size 3, streamline 0.2 (stabilizer 10/50), thinning 0.1
+   (pressure strength 10%), cyan instead of the prototype's pink. */
 const inkDefaultSettings={
-  pen:{color:PEN_COLORS[0],thickness:4.2,opacity:100,stabilizer:10,style:"fountain",
-    pressure:true,pressureSensitivity:70,snap:true},
+  protoInk:0,
+  pen:{color:PEN_COLORS[0],thickness:3,opacity:100,stabilizer:10,style:"fountain",
+    pressure:true,pressureSensitivity:10,snap:false},
   pencil:{color:"#343945",thickness:3.6,opacity:82,stabilizer:8,style:"pencil",
-    pressure:true,pressureSensitivity:65,tilt:true,snap:true},
+    pressure:true,pressureSensitivity:65,tilt:true,snap:false},
   highlighter:{color:HL_COLORS[0],thickness:26,opacity:38,stabilizer:6,style:"marker",
     pressure:false,pressureSensitivity:30,snap:false},
   shapes:{color:PEN_COLORS[0],thickness:3.6,opacity:100,fill:false},
@@ -835,6 +839,22 @@ try{inkSettings=mergeInkSettings(inkDefaultSettings,
   JSON.parse(localStorage.getItem(INK_SETTINGS_KEY)||"null"))}catch(e){}
 function saveInkSettings(){
   try{localStorage.setItem(INK_SETTINGS_KEY,JSON.stringify(inkSettings))}catch(e){}
+}
+/* One-time migration to the prototype ink: saved settings from the old
+   engine would otherwise keep the old colour/thickness/stabilizer and
+   the new pen would never show. Only the pen's writing feel + colour
+   change; favourites, presets, eraser, dock layout all survive, and
+   saved notes themselves are untouched. */
+if(!inkSettings.protoInk){
+  inkSettings.protoInk=1;
+  inkSettings.pen.color=PEN_COLORS[0];
+  inkSettings.pen.thickness=3;
+  inkSettings.pen.stabilizer=10;
+  inkSettings.pen.pressure=true;
+  inkSettings.pen.pressureSensitivity=10;
+  inkSettings.pen.snap=false;
+  inkSettings.pencil.snap=false;
+  saveInkSettings();
 }
 let tool="hand",shapeType="arrow",optionsOpen=false;
 let stylusSeen=false,stylusHintShown=false;
@@ -1323,36 +1343,67 @@ function drawRuler(ctx,o,W,H){
   ctx.fillText(label,lx+tw/2,ly+th/2+1);
   ctx.restore();
 }
+/* Prototype ink renderer (the approved handwriting test sheet, moved
+   into the desk): a near-uniform pen laid down segment by segment.
+   Each new point draws ONE midpoint quadratic segment and is never
+   redrawn; finish() adds only a round cap at the last point received
+   while the pen was down — no tail, no catch-up line on lift.
+   Points stay in the existing stored format [x,y,width,alpha] in
+   page-relative coordinates, so old notes render through this same
+   replay and need no migration. Live drawing and replay share this
+   renderer, so the ink on pen-up is the ink that was under the tip. */
+function makeInkRenderer(ctx,o,W,H,offsetX,offsetY,alphaMul,widthScale){
+  let prev=null,lastMid=null;
+  ctx.strokeStyle=o.color;ctx.fillStyle=o.color;
+  ctx.lineCap="round";ctx.lineJoin="round";
+  const baseAlpha=(o.opacity===undefined?1:o.opacity)*(alphaMul===undefined?1:alphaMul);
+  const ws=widthScale===undefined?1:widthScale;
+  const ox=offsetX||0,oy=offsetY||0;
+  const ptAlpha=p=>baseAlpha*(p[3]===undefined?1:p[3]);
+  const ptWidth=p=>Math.max(.7,(p[2]||o.width||.003)*W*ws);
+  return{
+    add(p){
+      const x=p[0]*W+ox,y=p[1]*H+oy;
+      if(!prev){
+        ctx.globalAlpha=ptAlpha(p);
+        ctx.beginPath();ctx.arc(x,y,ptWidth(p)/2,0,Math.PI*2);ctx.fill();
+        prev=p;lastMid=[x,y];return;
+      }
+      const px=prev[0]*W+ox,py=prev[1]*H+oy;
+      const mid=[(px+x)/2,(py+y)/2];
+      ctx.globalAlpha=(ptAlpha(prev)+ptAlpha(p))/2;
+      ctx.lineWidth=(ptWidth(prev)+ptWidth(p))/2;
+      ctx.beginPath();
+      ctx.moveTo(lastMid[0],lastMid[1]);
+      ctx.quadraticCurveTo(px,py,mid[0],mid[1]);
+      ctx.stroke();
+      lastMid=mid;prev=p;
+    },
+    finish(){
+      if(!prev)return;
+      /* Round cap at the last down point only. On a fast slash that
+         point can sit far past the drawn ink; there the cap would
+         detach into a stray dot, so the stroke ends where drawn. */
+      const r=ptWidth(prev)/2;
+      const dx=prev[0]*W+ox-lastMid[0],dy=prev[1]*H+oy-lastMid[1];
+      if(dx*dx+dy*dy>4*r*r)return;
+      ctx.globalAlpha=ptAlpha(prev);
+      ctx.beginPath();ctx.arc(prev[0]*W+ox,prev[1]*H+oy,r,0,Math.PI*2);ctx.fill();
+    }
+  };
+}
 function drawFreehand(ctx,o,W,H){
   const pts=o.points||[];if(!pts.length)return;
   const baseAlpha=o.opacity===undefined?1:o.opacity;
   ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
   if(o.kind==="eraser")ctx.globalCompositeOperation="destination-out";
-  const drawPass=(offsetX,offsetY,alpha,widthScale)=>{
-    ctx.strokeStyle=o.color;ctx.fillStyle=o.color;
-    if(pts.length===1){
-      ctx.globalAlpha=alpha*(pts[0][3]===undefined?1:pts[0][3]);
-      ctx.beginPath();
-      ctx.arc(pts[0][0]*W+offsetX,pts[0][1]*H+offsetY,
-        Math.max(.7,(pts[0][2]||o.width||.004)*W*widthScale/2),0,Math.PI*2);
-      ctx.fill();return;
-    }
-    for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i];
-      const w=Math.max(.7,((a[2]||o.width||.004)+(b[2]||o.width||.004))/2*W*widthScale);
-      ctx.globalAlpha=alpha*((a[3]===undefined?1:a[3])+(b[3]===undefined?1:b[3]))/2;
-      ctx.lineWidth=w;ctx.beginPath();
-      ctx.moveTo(a[0]*W+offsetX,a[1]*H+offsetY);
-      const mx=(a[0]+b[0])/2*W+offsetX,my=(a[1]+b[1])/2*H+offsetY;
-      ctx.quadraticCurveTo(a[0]*W+offsetX,a[1]*H+offsetY,mx,my);
-      ctx.lineTo(b[0]*W+offsetX,b[1]*H+offsetY);ctx.stroke();
-    }
-  };
   if(o.kind==="pencil"||o.style==="pencil"){
     const grain=Math.max(.7,W*.0011);
-    drawPass(0,0,baseAlpha*.72,1);
-    drawPass(grain,-grain*.55,baseAlpha*.28,.72);
-    drawPass(-grain*.8,grain*.7,baseAlpha*.22,.58);
+    [[0,0,.72,1],[grain,-grain*.55,.28,.72],[-grain*.8,grain*.7,.22,.58]]
+    .forEach(([ox,oy,a,ws])=>{
+      const r=makeInkRenderer(ctx,o,W,H,ox,oy,a,ws);
+      pts.forEach(p=>r.add(p));r.finish();
+    });
     ctx.fillStyle=o.color;
     pts.forEach((p,i)=>{
       if(i%2)return;
@@ -1363,7 +1414,10 @@ function drawFreehand(ctx,o,W,H){
       ctx.arc(p[0]*W+(frac-.5)*grain*3,p[1]*H+(frac-.35)*grain*2,
         Math.max(.45,grain*.55),0,Math.PI*2);ctx.fill();
     });
-  }else drawPass(0,0,baseAlpha,1);
+  }else{
+    const r=makeInkRenderer(ctx,o,W,H);
+    pts.forEach(p=>r.add(p));r.finish();
+  }
   ctx.restore();
 }
 function drawObject(ctx,o,W,H){
@@ -1465,7 +1519,7 @@ function redrawOverlay(k,page){
     if(overlayState.live){
       const o=overlayState.live;
       if(o.kind==="eraser"&&o.points){
-        drawObject(ctx,Object.assign({},o,{kind:"pen",color:"rgba(225,29,99,.42)",
+        drawObject(ctx,Object.assign({},o,{kind:"pen",color:"rgba(8,145,201,.42)",
           opacity:1}),W,H);
       }else drawObject(ctx,o,W,H);
     }
@@ -1546,7 +1600,7 @@ function colorDots(colors,current,group,translucent){
 }
 function quickColorHTML(group,current,palette,translucent){
   const colours=uniqueColors([...(inkSettings.favouriteColors||[]),
-    ...(inkSettings.recentColors||[]),...palette]).slice(0,5);
+    ...(inkSettings.recentColors||[]),...palette]).slice(0,6);
   const fav=(inkSettings.favouriteColors||[]).includes(String(current).toLowerCase());
   return colorDots(colours,current,group,translucent)+
     '<label class="custom-color" title="Custom colour" aria-label="Custom colour">'+
@@ -1576,7 +1630,7 @@ function renderToolOptions(){
   if(tool==="pen"||tool==="pencil"){
     const s=currentToolSettings();
     html='<span class="sep"></span>'+quickColorHTML(tool,s.color,PEN_COLORS)+
-      '<span class="sep"></span>'+sizeDots([2.2,4.2,7.5],s.thickness,"thickness")+
+      '<span class="sep"></span>'+sizeDots([1.8,3,5.5],s.thickness,"thickness")+
       presetHTML();
   }else if(tool==="highlighter"){
     const s=inkSettings.highlighter;
@@ -1765,12 +1819,12 @@ function openToolSettings(t){
     if(settingsTool==="pen")
       body+=segmentedRow("Pen style","style",
         [["fountain","Fountain"],["ballpoint","Ballpoint"],["brush","Brush"],["marker","Marker"]],s.style);
-    body+=sliderRow("Stabilizer","stabilizer",0,100,1,s.stabilizer,"");
+    body+=sliderRow("Stabilizer","stabilizer",0,40,1,s.stabilizer,"");
     body+=sliderRow("Thickness","thickness",
       settingsTool==="highlighter"?8:1,settingsTool==="highlighter"?60:14,.2,s.thickness,"");
     body+=sliderRow("Opacity","opacity",10,100,1,s.opacity,"%");
     body+=toggleRow("Pressure sensitivity","pressure",s.pressure);
-    body+=sliderRow("Pressure strength","pressureSensitivity",0,100,1,s.pressureSensitivity,"%");
+    body+=sliderRow("Pressure strength","pressureSensitivity",0,90,1,s.pressureSensitivity,"%");
     if(settingsTool==="pencil")body+=toggleRow("Tilt shading + texture","tilt",s.tilt);
     if(settingsTool!=="highlighter")
       body+=toggleRow("Hold still to snap shapes","snap",s.snap);
@@ -2260,6 +2314,27 @@ $("#menuDownloadPage").onclick=()=>{
 };
 
 /* ---------- stylus, finger and palm input ---------- */
+/* Kill every Safari selection/copy path inside the desk, like the
+   prototype: a Pencil long-press must write, never select text or
+   raise the copy callout. Scoped to desk mode and never touches
+   real text fields (search, preset name, annotation editor). */
+["selectstart","contextmenu","dragstart","gesturestart","gesturechange",
+ "gestureend","copy","cut"].forEach(type=>{
+  document.addEventListener(type,e=>{
+    if(!document.body.classList.contains("desk-mode"))return;
+    if(e.target&&e.target.closest&&
+       e.target.closest("input,textarea,[contenteditable]"))return;
+    e.preventDefault();
+  },{capture:true,passive:false});
+});
+document.addEventListener("selectionchange",()=>{
+  if(!document.body.classList.contains("desk-mode"))return;
+  const ae=document.activeElement;
+  if(ae&&ae.closest&&ae.closest("input,textarea,[contenteditable]"))return;
+  const sel=window.getSelection&&window.getSelection();
+  if(sel&&!sel.isCollapsed)sel.removeAllRanges();
+});
+
 function fingerShouldScroll(){
   return inkSettings.fingerMode==="scroll"||
     (inkSettings.fingerMode==="auto"&&stylusSeen);
@@ -2278,51 +2353,40 @@ function tiltAmount(e){
   const tx=e.tiltX||0,ty=e.tiltY||0;
   return Math.max(0,Math.min(1,Math.hypot(tx,ty)/72));
 }
-function strokeWidthFor(e,settings,velocity){
-  let factor=1;
-  const pressure=e.pointerType==="pen"&&e.pressure>0?e.pressure:0.5;
-  if(settings.pressure){
-    const strength=(settings.pressureSensitivity||0)/100;
-    const curved=Math.pow(Math.max(0.03,pressure),0.72);
-    factor=1-strength+strength*(0.38+curved*1.25);
-  }
-  if(settings.style==="ballpoint"||settings.style==="marker")factor=1;
-  if(settings.style==="brush"){
-    const speedTaper=Math.max(0.45,1-Math.min(0.55,(velocity||0)*0.55));
-    factor*=speedTaper;
-  }
+/* Prototype pressure: real Pencil pressure, smoothed 0.6 toward each
+   new sample, width = size * ((1 - thinning*0.55) + thinning*1.1*p).
+   Default thinning 0.1 keeps the pen near-uniform like Papermunch.
+   Mouse/touch fall back to a gentle velocity simulation. */
+function rawPressureFor(e,velocity){
+  if(e.pointerType==="pen")return Math.max(.02,Math.min(1,e.pressure>0?e.pressure:.08));
+  if(velocity!==undefined)
+    return Math.max(.3,Math.min(.8,.8-velocity*.01));
+  return .5;
+}
+function thinningFor(settings){
+  if(!settings.pressure)return 0;
+  let th=Math.max(0,Math.min(.9,(settings.pressureSensitivity||0)/100));
+  if(settings.style==="ballpoint"||settings.style==="marker")th=0;
+  if(settings.style==="brush")th=Math.min(.9,th*3);
+  return th;
+}
+function strokeWidthFor(e,settings,pressure){
+  const th=thinningFor(settings);
+  let factor=(1-th*.55)+th*1.1*Math.max(0,Math.min(1,pressure));
   if(settings.style==="pencil"&&settings.tilt)
     factor*=1+tiltAmount(e)*1.55;
   return Math.max(0.0007,(settings.thickness/1000)*factor);
 }
-function strokeAlphaFor(e,settings){
-  /* object opacity is applied once when drawing; point alpha only
-     carries relative variation such as pencil tilt shading */
-  let alpha=1;
-  if(settings.style==="pencil"&&settings.tilt)
-    alpha*=1-tiltAmount(e)*0.34;
-  return Math.max(0.05,Math.min(1,alpha));
+/* Prototype streamline: the stored point follows the tip closely,
+   t = 1 - streamline*0.5 (default streamline 0.2, so t = 0.9).
+   Minimal lag, no rubber-band catch-up when the pen lifts. */
+function streamlineFor(settings){
+  return Math.max(0,Math.min(.8,(settings.stabilizer||0)/50));
 }
-function stabilizePoint(raw,state,amount,aspect){
-  if(amount<=0){state.smooth=raw.slice();return raw}
-  if(!state.smooth){state.smooth=raw.slice();return raw}
-  const radius=Math.pow(amount/100,1.32)*0.007;
-  const dx=raw[0]-state.smooth[0],dy=(raw[1]-state.smooth[1])*aspect;
-  const dist=Math.hypot(dx,dy);
-  let target=raw;
-  if(dist>radius&&dist>0){
-    target=[raw[0]-(dx/dist)*radius,
-      raw[1]-((dy/dist)*radius)/aspect];
-  }else if(amount<100){
-    const creep=0.45*(1-amount/100);
-    target=[state.smooth[0]+dx*creep,
-      state.smooth[1]+(raw[1]-state.smooth[1])*creep];
-  }else target=state.smooth.slice();
-  const blend=0.82+0.18*(1-amount/100);
-  state.smooth=[
-    state.smooth[0]+(target[0]-state.smooth[0])*blend,
-    state.smooth[1]+(target[1]-state.smooth[1])*blend];
-  return state.smooth.slice();
+function streamlinePoint(raw,prev,settings){
+  if(!prev)return raw.slice();
+  const t=1-streamlineFor(settings)*.5;
+  return[prev[0]+(raw[0]-prev[0])*t,prev[1]+(raw[1]-prev[1])*t];
 }
 function simplifyPoints(points,epsilon){
   if(points.length<3)return points;
@@ -2402,7 +2466,7 @@ function updateInkCursor(e,pageEl){
   }
   const rect=pageEl.getBoundingClientRect();
   let diameter=8,color="#22d3ee";
-  if(tool==="eraser"){diameter=rect.width*inkSettings.eraser.size/1000;color="#e11d63"}
+  if(tool==="eraser"){diameter=rect.width*inkSettings.eraser.size/1000;color="#0891c9"}
   else{
     const s=currentToolSettings();
     diameter=Math.max(4,rect.width*(s.thickness||4)/1000);
@@ -2416,50 +2480,89 @@ function updateInkCursor(e,pageEl){
 }
 function hideInkCursor(){$("#inkCursor").classList.remove("show")}
 
-/* Draw only the segments added since the last frame onto the live
-   canvas. Redrawing the whole stroke on every pointermove made
-   writing lag more the longer the stroke got. */
-function drawLiveSegments(k,action){
-  const live=pageLiveCanvas(k,action.page,false);
-  if(!live||!live.width){redrawOverlay(k,action.page);return}
-  const pts=action.points,W=live.width,H=live.height;
-  const from=Math.max(1,action.drawn||1);
-  if(from>=pts.length)return;
+/* Live ink: each new point draws exactly one segment onto the live
+   canvas, which sits in the same page box at the same backing size
+   as the committed ink canvas — page point (x,y) lands on the
+   identical pixel in both, so ink stays under the tip and the
+   pen-up transfer below cannot snap. Nothing already drawn is
+   ever redrawn while writing. */
+function liveRenderers(k,action){
+  if(action.renderers)return action.renderers;
+  const live=pageLiveCanvas(k,action.page,true);
+  const ink=pageInkCanvas(k,action.page);
+  if(!live)return null;
+  if(ink&&ink.width&&(live.width!==ink.width||live.height!==ink.height)){
+    live.width=ink.width;live.height=ink.height;
+  }
+  if(!live.width)return null;
   const ctx=live.getContext("2d");
-  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
-  const passes=(action.kind==="pencil"||action.style==="pencil")
-    ?[[0,0,.72,1],[Math.max(.7,W*.0011),-Math.max(.7,W*.0011)*.55,.28,.72],
-      [-Math.max(.7,W*.0011)*.8,Math.max(.7,W*.0011)*.7,.22,.58]]
-    :[[0,0,1,1]];
-  const baseAlpha=action.opacity===undefined?1:action.opacity;
-  passes.forEach(([ox,oy,alphaMul,widthScale])=>{
-    ctx.strokeStyle=action.kind==="eraser"?"rgba(225,29,99,.42)":action.color;
-    for(let i=from;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i];
-      ctx.globalAlpha=baseAlpha*alphaMul*
-        ((a[3]===undefined?1:a[3])+(b[3]===undefined?1:b[3]))/2;
-      ctx.lineWidth=Math.max(.7,((a[2]||action.width||.004)+
-        (b[2]||action.width||.004))/2*W*widthScale);
-      ctx.beginPath();
-      ctx.moveTo(a[0]*W+ox,a[1]*H+oy);
-      ctx.lineTo(b[0]*W+ox,b[1]*H+oy);
-      ctx.stroke();
-    }
-  });
-  ctx.restore();
-  action.drawn=pts.length;
+  ctx.clearRect(0,0,live.width,live.height);
+  const preview=action.kind==="eraser"
+    ?Object.assign({},action,{color:"rgba(8,145,201,.42)",opacity:1})
+    :action;
+  if(action.kind==="pencil"||action.style==="pencil"){
+    const grain=Math.max(.7,live.width*.0011);
+    action.renderers=[[0,0,.72,1],[grain,-grain*.55,.28,.72],
+      [-grain*.8,grain*.7,.22,.58]]
+      .map(([ox,oy,a,ws])=>makeInkRenderer(ctx,preview,live.width,live.height,ox,oy,a,ws));
+  }else{
+    action.renderers=[makeInkRenderer(ctx,preview,live.width,live.height)];
+  }
+  action.renderedPoints=0;
+  return action.renderers;
+}
+function drawLiveSegments(k,action){
+  const renderers=liveRenderers(k,action);
+  if(!renderers){redrawOverlay(k,action.page);return}
+  const pts=action.points;
+  for(let i=action.renderedPoints||0;i<pts.length;i++)
+    renderers.forEach(r=>r.add(pts[i]));
+  action.renderedPoints=pts.length;
+}
+function finishLiveSegments(k,action){
+  const renderers=liveRenderers(k,action);
+  if(!renderers)return;
+  drawLiveSegments(k,action);
+  renderers.forEach(r=>r.finish());
 }
 ["paper","ms"].forEach(k=>{
   const sc=scrollEl(k);
   const pointers=new Map(),rejected=new Map();
   let action=null,gesture=null,penDown=false,penLiftedAt=0;
   let touchSession=null,lastSelectTap={id:null,at:0};
+  let scrollMomentum=null;
+  function cancelScrollMomentum(){
+    if(scrollMomentum){cancelAnimationFrame(scrollMomentum.raf);scrollMomentum=null}
+  }
+  function startScrollMomentum(vx,vy){
+    cancelScrollMomentum();
+    scrollMomentum={vx,vy,last:performance.now(),raf:0};
+    const step=now=>{
+      if(!scrollMomentum)return;
+      const dt=Math.min(now-scrollMomentum.last,50);scrollMomentum.last=now;
+      const ox=sc.scrollLeft,oy=sc.scrollTop;
+      sc.scrollLeft-=scrollMomentum.vx*dt;
+      sc.scrollTop-=scrollMomentum.vy*dt;
+      const decay=Math.exp(-dt/325);
+      scrollMomentum.vx*=decay;scrollMomentum.vy*=decay;
+      if(Math.hypot(scrollMomentum.vx,scrollMomentum.vy)<.02||
+         (sc.scrollLeft===ox&&sc.scrollTop===oy)){scrollMomentum=null;return}
+      scrollMomentum.raf=requestAnimationFrame(step);
+    };
+    scrollMomentum.raf=requestAnimationFrame(step);
+  }
   const pagePoint=(pageEl,e)=>{
     const r=pageEl.getBoundingClientRect();
     return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
   };
+  /* Contact geometry: a fingertip reports roughly 40-60px, a thumb
+     up to ~70, a palm heel well over 90. The old 34px threshold
+     classified ordinary fingers as palms and killed finger
+     scrolling. While the pen is down every touch is rejected
+     regardless of size; this only decides what may scroll when
+     the pen is up. */
   const isPalm=e=>e.pointerType==="touch"&&
-    ((e.width||0)>34||(e.height||0)>34||(e.width||0)*(e.height||0)>950);
+    ((e.width||0)>80||(e.height||0)>80);
   const touchCount=()=>[...pointers.values()].filter(p=>p.type==="touch").length;
   /* A leftover action (missed pointerup, palm scroll, browser
      takeover) must never swallow the next stroke: commit it as if
@@ -2470,28 +2573,29 @@ function drawLiveSegments(k,action){
     finishAction({pointerId:stale.id,
       pointerType:stale.pointerType||"pen"},stale.pointerType==="touch");
   }
-  /* A touch rejected as palm / during the pen-lift guard is not
-     locked out for the whole gesture: once the pen is up and the
-     finger drags deliberately, it becomes the scroll finger. */
-  function promoteRejected(e){
-    const info=rejected.get(e.pointerId);
-    if(!info||penDown||penActive||tool==="hand")return;
-    if(Date.now()-penLiftedAtGlobal<90)return;
-    const dist=Math.hypot(e.clientX-info.x,e.clientY-info.y);
-    if(dist<(info.palm?28:8))return;
-    rejected.delete(e.pointerId);
-    pointers.set(e.pointerId,{type:"touch",x:e.clientX,y:e.clientY,
-      startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
-    beginTouchSession(e);
-    if(touchCount()>=2){
-      if(action&&action.type==="finger-scroll")action=null;
-      gesture=null;startGesture();
-    }else if(!action){
-      action={type:"finger-scroll",id:e.pointerId,pointerType:"touch",
-        lastX:e.clientX,lastY:e.clientY};
-      try{sc.setPointerCapture(e.pointerId)}catch(err){}
+  /* Finger scroll works immediately after pen lift — including a
+     finger already resting on the sheet while writing. It was
+     rejected only because the pen was down; if it is finger-sized
+     it becomes a scroll/pinch touch right now, no need to lift and
+     re-touch, no cooldown, no deliberate-drag threshold. A true
+     palm-size contact stays rejected until it leaves the screen. */
+  function reactivateRejected(){
+    if(penDown||penActive)return;
+    let changed=false;
+    [...rejected.entries()].forEach(([id,info])=>{
+      if(info.palmSize)return;
+      rejected.delete(id);
+      pointers.set(id,{type:"touch",x:info.x,y:info.y,
+        startX:info.x,startY:info.y,lastX:info.x,lastY:info.y});
+      changed=true;
+    });
+    if(!changed||action)return;
+    if(touchCount()>=2){gesture=null;startGesture()}
+    else{
+      const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
+      if(entry)action={type:"finger-scroll",id:entry[0],pointerType:"touch",
+        lastX:entry[1].x,lastY:entry[1].y,vx:0,vy:0,lastT:performance.now()};
     }
-    e.preventDefault();
   }
   function cancelAction(restore){
     if(!action)return;
@@ -2508,7 +2612,7 @@ function drawLiveSegments(k,action){
     touchSession.max=Math.max(touchSession.max,touchSession.active.size);
   }
   function endTouchSession(e,cancelled){
-    if(!touchSession)return;
+    if(!touchSession||!touchSession.active.has(e.pointerId))return;
     touchSession.active.delete(e.pointerId);
     if(touchSession.active.size)return;
     const session=touchSession;touchSession=null;
@@ -2536,8 +2640,9 @@ function drawLiveSegments(k,action){
   function startFreehand(e,pageEl,page,p,temporaryEraser){
     const settings=temporaryEraser?inkSettings.eraser:currentToolSettings();
     const kind=temporaryEraser?"eraser":tool;
+    const pressure=rawPressureFor(e);
     const width=temporaryEraser?inkSettings.eraser.size/1000:
-      strokeWidthFor(e,settings,0);
+      strokeWidthFor(e,settings,pressure);
     const alpha=temporaryEraser?1:strokeAlphaFor(e,settings);
     action={type:"draw",id:e.pointerId,page,pageEl,before:snapshotInk(k),
       kind,style:temporaryEraser?"eraser":settings.style,
@@ -2545,11 +2650,13 @@ function drawLiveSegments(k,action){
       width:temporaryEraser?width:settings.thickness/1000,
       opacity:temporaryEraser?1:settings.opacity/100,
       points:[[p[0],p[1],width,alpha]],x0:p[0],y0:p[1],x1:p[0],y1:p[1],
-      smooth:p.slice(),rawLast:p.slice(),rawPrevious:p.slice(),drawn:1,
+      pressure,rawLast:p.slice(),rawPrevious:p.slice(),
       lastTime:e.timeStamp||Date.now(),
       recognized:false,settings:cloneInk(settings)};
     overlayState={k,page,live:action,lasso:null,transformIds:null};
-    redrawOverlay(k,page);
+    /* first point lands exact and draws its dot on the live canvas
+       straight away — ink under the tip from the first pixel */
+    drawLiveSegments(k,action);
   }
   function startShape(e,pageEl,page,p){
     const s=inkSettings.shapes;
@@ -2676,7 +2783,7 @@ function drawLiveSegments(k,action){
     if(tool!=="hand")e.preventDefault();
   });
   sc.addEventListener("pointerdown",e=>{
-    activePane=k;syncUndo();
+    activePane=k;syncUndo();cancelScrollMomentum();
     const pageEl=e.target.closest?e.target.closest(".pdf-page"):null;
     if(e.pointerType==="pen"){
       /* Every pen down starts a stroke immediately: no palm-guard
@@ -2701,17 +2808,14 @@ function drawLiveSegments(k,action){
       return;
     }
     if(e.pointerType==="touch"){
-      const palm=isPalm(e);
-      const penRecent=Date.now()-penLiftedAt<450||
-        Date.now()-penLiftedAtGlobal<450;
-      /* Palm rejection only while the pen is down / just lifted,
-         plus palm-sized contacts in a writing tool. A rejected
-         touch can still become the scroll finger on a deliberate
-         drag once the pen is up (promoteRejected) — scrolling is
-         never locked for the whole gesture. */
-      if(penDown||penActive||penRecent||
-         (palm&&stylusSeen&&tool!=="hand")){
-        rejected.set(e.pointerId,{palm,x:e.clientX,y:e.clientY});
+      const palmSize=isPalm(e);
+      /* Pen writes, fingers steer: touches are rejected only while
+         the pen is down, or when the contact itself is palm-sized.
+         No post-lift cooldown — a finger resting during writing
+         becomes the scroll finger the instant the pen lifts
+         (reactivateRejected). */
+      if(penDown||penActive||palmSize){
+        rejected.set(e.pointerId,{palmSize,x:e.clientX,y:e.clientY});
         return;
       }
       beginTouchSession(e);
@@ -2720,7 +2824,7 @@ function drawLiveSegments(k,action){
       startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
     if(e.pointerType==="touch"&&touchCount()>=2){
       if(action&&action.pointerType==="pen"){
-        rejected.set(e.pointerId,{palm:isPalm(e),x:e.clientX,y:e.clientY});
+        rejected.set(e.pointerId,{palmSize:isPalm(e),x:e.clientX,y:e.clientY});
         pointers.delete(e.pointerId);return;
       }
       if(action&&action.type!=="finger-scroll")cancelAction(true);
@@ -2738,7 +2842,7 @@ function drawLiveSegments(k,action){
     }
     if(e.pointerType==="touch"&&fingerShouldScroll()){
       action={type:"finger-scroll",id:e.pointerId,pointerType:"touch",
-        lastX:e.clientX,lastY:e.clientY};
+        lastX:e.clientX,lastY:e.clientY,vx:0,vy:0,lastT:performance.now()};
       try{sc.setPointerCapture(e.pointerId)}catch(err){}
       e.preventDefault();return;
     }
@@ -2752,7 +2856,13 @@ function drawLiveSegments(k,action){
   });
   sc.addEventListener("pointermove",e=>{
     if(rejected.has(e.pointerId)){
-      promoteRejected(e);
+      /* Rejected contacts never move the sheet, but keep tracking
+         where they are: a finger resting during writing becomes
+         the scroll finger on pen-up and must not jump from a
+         stale position. */
+      const info=rejected.get(e.pointerId);
+      info.x=e.clientX;info.y=e.clientY;
+      if(!penDown&&!penActive)reactivateRejected();
       if(rejected.has(e.pointerId))return;
     }
     /* Rescue: pen is down and moving but no live stroke owns it
@@ -2815,8 +2925,12 @@ function drawLiveSegments(k,action){
       sc.scrollTop=action.st-(e.clientY-action.y);return;
     }
     if(action.type==="finger-scroll"){
-      sc.scrollLeft-=e.clientX-action.lastX;
-      sc.scrollTop-=e.clientY-action.lastY;
+      const now=performance.now(),dt=Math.max(now-(action.lastT||now),1);
+      const dx=e.clientX-action.lastX,dy=e.clientY-action.lastY;
+      action.vx=(action.vx||0)*.7+(dx/dt)*.3;
+      action.vy=(action.vy||0)*.7+(dy/dt)*.3;
+      action.lastT=now;
+      sc.scrollLeft-=dx;sc.scrollTop-=dy;
       action.lastX=e.clientX;action.lastY=e.clientY;return;
     }
     const aspect=pageAspect(k,action.page);
@@ -2868,24 +2982,29 @@ function drawLiveSegments(k,action){
     const lastEv=events[events.length-1];
     if(lastEv.clientX!==e.clientX||lastEv.clientY!==e.clientY)
       events=events.concat(e);
-    events.forEach(ev=>{
+    /* Coalesced Pencil events only — no predicted points, so ink
+       never runs ahead of the tip and never jumps back. Points
+       closer than the prototype minimum are skipped except the
+       last event of the batch, which always lands. */
+    const minDist=Math.max(.0004,.0008/Math.max(zoom[k],.1));
+    events.forEach((ev,evIndex)=>{
       const raw=pagePoint(action.pageEl,ev);
       action.rawLast=raw;
       if(action.points&&!action.recognized){
-        const now=ev.timeStamp||Date.now();
-        const dt=Math.max(1,now-action.lastTime);
-        const velocity=pointDistance(raw,action.rawPrevious||raw,aspect)/(dt/1000);
-        action.rawPrevious=raw;action.lastTime=now;
         const settings=action.settings||{};
-        const smooth=stabilizePoint(raw,action,settings.stabilizer||0,aspect);
         const last=action.points[action.points.length-1];
-        if(pointDistance(smooth,last,aspect)>0.00025){
-          const width=action.kind==="eraser"?action.width:
-            strokeWidthFor(ev,settings,velocity);
-          const alpha=action.kind==="eraser"?1:strokeAlphaFor(ev,settings);
-          action.points.push([smooth[0],smooth[1],width,alpha]);
-        }
-        action.x1=smooth[0];action.y1=smooth[1];
+        if(pointDistance(raw,last,aspect)<minDist&&evIndex<events.length-1)return;
+        const pt=streamlinePoint(raw,last,settings);
+        const velocity=pointDistance(raw,action.rawPrevious||raw,aspect)*1000;
+        action.rawPrevious=raw;
+        const rawP=rawPressureFor(ev,velocity);
+        action.pressure=(action.pressure===undefined?rawP:
+          action.pressure+(rawP-action.pressure)*.6);
+        const width=action.kind==="eraser"?action.width:
+          strokeWidthFor(ev,settings,action.pressure);
+        const alpha=action.kind==="eraser"?1:strokeAlphaFor(ev,settings);
+        action.points.push([pt[0],pt[1],width,alpha]);
+        action.x1=pt[0];action.y1=pt[1];
         clearTimeout(action.holdTimer);
         if(settings.snap&&["pen","pencil"].includes(action.kind)&&
            action.points.length>7){
@@ -2899,7 +3018,7 @@ function drawLiveSegments(k,action){
             action.kind=recognized.kind;
             action.x0=recognized.x0;action.y0=recognized.y0;
             action.x1=recognized.x1;action.y1=recognized.y1;
-            action.points=null;
+            action.points=null;action.renderers=null;
             overlayState.live=action;redrawOverlay(k,action.page);
           },560);
         }
@@ -2922,31 +3041,28 @@ function drawLiveSegments(k,action){
     if(action&&action.id===e.pointerId){
       clearTimeout(action.holdTimer);
       const finished=action;action=null;
+      if(finished.type==="finger-scroll"&&!cancelled&&!penDown&&
+         performance.now()-(finished.lastT||0)<90&&
+         Math.hypot(finished.vx||0,finished.vy||0)>.15)
+        startScrollMomentum(finished.vx,finished.vy);
       if(cancelled&&(finished.before)){
         inkState[k].objects=cloneInk(finished.before);
         redrawPage(k,finished.page);
       }else if(finished.type==="draw"){
         const aspect=pageAspect(k,finished.page);
         if(finished.points){
-          /* Always land the stroke on the real lift point, so a
-             fast letter never collapses to the starting dot. */
-          let final=finished.rawLast;
-          if(!cancelled&&finished.pageEl&&isFinite(e.clientX)&&isFinite(e.clientY))
-            final=pagePoint(finished.pageEl,e);
-          if(final){
-            const last=finished.points[finished.points.length-1];
-            const dist=pointDistance(final,last,aspect);
-            if(dist>0.00025){
-              const steps=Math.min(5,Math.max(1,Math.ceil(dist/0.008)));
-              for(let i=1;i<=steps;i++){
-                finished.points.push([
-                  last[0]+(final[0]-last[0])*i/steps,
-                  last[1]+(final[1]-last[1])*i/steps,
-                  last[2],last[3]]);
-              }
-            }
-          }
-          finished.points=simplifyPoints(finished.points,0.0003);
+          /* The pointer-up position is deliberately NOT added: as
+             the Pencil lifts it flicks onward, and landing that
+             point drew a catch-up line past where the writing
+             stopped (the self-finishing tail). The stroke ends at
+             the last point received while the pen was down. Points
+             are stored as drawn — no simplification — so replay
+             reproduces the live ink exactly. */
+          finished.points=finished.points.map(pt=>[
+            Math.round(pt[0]*1e5)/1e5,Math.round(pt[1]*1e5)/1e5,
+            Math.round(pt[2]*1e6)/1e6,
+            pt[3]===undefined?1:Math.round(pt[3]*1000)/1000]);
+          if(!cancelled)finishLiveSegments(k,finished);
         }
         const tiny=["line","arrow","rect","circle","triangle","ruler"]
           .includes(finished.kind)&&
@@ -2961,18 +3077,26 @@ function drawLiveSegments(k,action){
             drawnObj.x1=finished.x1;drawnObj.y1=finished.y1}
           inkState[k].objects.push(drawnObj);
         }
-        clearOverlay();
         if(drawnObj){
-          /* Commit by drawing only the new object onto the ink
-             canvas — a full-page redraw of every note between
-             words is what made the next stroke start late. */
           pushInkHistory(k,finished.before);
           const c=pageInkCanvas(k,finished.page);
-          if(c&&c.width)drawObject(c.getContext("2d"),drawnObj,c.width,c.height);
-          else redrawPage(k,finished.page);
-          redrawOverlays(k);syncUndo();
+          const live=pageLiveCanvas(k,finished.page,false);
+          /* Commit by transferring the live bitmap onto the ink
+             canvas. Same backing size, same page box: committed
+             ink is the live ink pixel for pixel — zero snap on
+             pen-up at any zoom, and no full-page redraw between
+             words. Eraser (destination-out) and pencil (grain)
+             commit through the object renderer instead. */
+          if(!cancelled&&finished.points&&
+             finished.kind!=="eraser"&&finished.kind!=="pencil"&&
+             c&&live&&c.width&&live.width===c.width&&live.height===c.height){
+            c.getContext("2d").drawImage(live,0,0);
+          }else if(c&&c.width){
+            drawObject(c.getContext("2d"),drawnObj,c.width,c.height);
+          }else redrawPage(k,finished.page);
+          clearOverlay();redrawOverlays(k);syncUndo();
           scheduleAnnotationSave(k);updateSelectionBar();
-        }else{redrawOverlay(k,finished.page);syncUndo()}
+        }else{clearOverlay();redrawOverlay(k,finished.page);syncUndo()}
       }else if(finished.type==="stroke-erase"){
         clearOverlay();commitLiveInk(k,finished.before,finished.page);
       }else if(finished.type==="transform"){
@@ -3006,8 +3130,11 @@ function drawLiveSegments(k,action){
     if(wasGesture&&!cancelled&&!penDown&&touchCount()===1&&!action){
       const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
       if(entry)action={type:"finger-scroll",id:entry[0],pointerType:"touch",
-        lastX:entry[1].x,lastY:entry[1].y};
+        lastX:entry[1].x,lastY:entry[1].y,vx:0,vy:0,lastT:performance.now()};
     }
+    /* a resting finger becomes the scroll finger the instant the
+       pen lifts; a flicked scroll keeps gliding like native */
+    if(e.pointerType==="pen"&&!cancelled)reactivateRejected();
     try{
       if(sc.hasPointerCapture&&sc.hasPointerCapture(e.pointerId))
         sc.releasePointerCapture(e.pointerId);
@@ -3084,37 +3211,116 @@ $("#menuTimerReset").onclick=()=>{resetTimer();$("#menuPop").classList.remove("s
 $("#menuLibrary").onclick=()=>{$("#menuPop").classList.remove("show");openPapersHome()};
 $("#menuUpload").onclick=()=>{$("#menuPop").classList.remove("show");$("#pdfInput").click()};
 
-const calc={acc:null,op:null,entry:"0",fresh:true};
-function calcShow(){$("#calcVal").textContent=calc.entry;
-  $("#calcExpr").textContent=calc.acc!==null&&calc.op?calc.acc+" "+calc.op:""}
+/* Calculator state machine. Bugs fixed in this pass:
+   - chained divide-by-zero showed "NaN" (operator path never
+     checked the result); overflow showed "Infinity"
+   - expression line showed raw float noise (0.30000000000004)
+   - Del edited a finished result / the accumulator display, then
+     the next digit silently replaced the edit
+   - +/- on 0 could not start a negative number; "-0" then a digit
+     produced "-05"; long entries overflowed the display
+   - % after + / - now means percent of the accumulator
+     (200 + 10% = 220), repeat = repeats the last operation,
+     Error locks until C or a fresh digit, keyboard works. */
+const calc={acc:null,op:null,entry:"0",fresh:true,lastOp:null,lastB:null};
+function calcFmt(v){
+  if(typeof v!=="number"||!isFinite(v))return "Error";
+  if(v===0)return "0";
+  const r=parseFloat(v.toPrecision(12));
+  if(Math.abs(r)>=1e12||Math.abs(r)<1e-9){
+    return r.toExponential(6).replace(/\.?0+e/,"e").replace("e+","e");
+  }
+  return String(r);
+}
+function calcShow(){
+  const val=$("#calcVal");
+  val.textContent=calc.entry;
+  val.style.fontSize=calc.entry.length>14?"1.05rem":
+    calc.entry.length>10?"1.35rem":"";
+  $("#calcExpr").textContent=calc.acc!==null&&calc.op?
+    calcFmt(calc.acc)+" "+calc.op:"";
+}
 function calcApply(a,b,op){
-  if(op==="+")return a+b; if(op==="−")return a-b;
-  if(op==="×")return a*b; if(op==="÷")return b===0?NaN:a/b;
+  if(op==="+")return a+b; if(op==="\u2212")return a-b;
+  if(op==="\u00d7")return a*b; if(op==="\u00f7")return b===0?NaN:a/b;
   return b;
 }
+function calcError(){
+  calc.acc=null;calc.op=null;calc.lastOp=null;calc.lastB=null;
+  calc.entry="Error";calc.fresh=true;
+}
 function calcKey(k){
-  if(/[0-9]/.test(k)){calc.entry=calc.fresh||calc.entry==="0"?k:calc.entry+k;calc.fresh=false}
-  else if(k==="."){if(calc.fresh){calc.entry="0.";calc.fresh=false}
-    else if(!calc.entry.includes("."))calc.entry+="."}
-  else if(k==="C"){calc.acc=null;calc.op=null;calc.entry="0";calc.fresh=true}
-  else if(k==="Del"){calc.entry=calc.entry.length>1?calc.entry.slice(0,-1):"0"}
-  else if(k==="±"){calc.entry=String(-parseFloat(calc.entry)||0)}
-  else if(k==="%"){calc.entry=String((parseFloat(calc.entry)||0)/100)}
+  const isError=calc.entry==="Error";
+  if(/[0-9]/.test(k)){
+    if(calc.fresh||isError){calc.entry=k;calc.fresh=false;
+      if(isError){calc.acc=null;calc.op=null}}
+    else if(calc.entry==="0")calc.entry=k;
+    else if(calc.entry==="-0")calc.entry="-"+k;
+    else if(calc.entry.replace(/[-.]/g,"").length<12)calc.entry+=k;
+  }
+  else if(k==="."){
+    if(calc.fresh||isError){calc.entry="0.";calc.fresh=false;
+      if(isError){calc.acc=null;calc.op=null}}
+    else if(!calc.entry.includes("."))calc.entry+=".";
+  }
+  else if(k==="C"){calc.acc=null;calc.op=null;calc.lastOp=null;
+    calc.lastB=null;calc.entry="0";calc.fresh=true}
+  else if(isError){/* locked: only C or a fresh digit recovers */}
+  else if(k==="Del"){
+    if(!calc.fresh){
+      calc.entry=calc.entry.length>1?calc.entry.slice(0,-1):"0";
+      if(calc.entry==="-"||calc.entry==="")calc.entry="0";
+    }
+  }
+  else if(k==="\u00b1"){
+    if(calc.fresh&&calc.acc!==null&&calc.op){
+      calc.entry="-0";calc.fresh=false; /* start a negative operand */
+    }else if(calc.entry.startsWith("-"))calc.entry=calc.entry.slice(1);
+    else{calc.entry="-"+calc.entry;
+      if(calc.entry==="-0")calc.fresh=false} /* type the negative */
+  }
+  else if(k==="%"){
+    const v=parseFloat(calc.entry)||0;
+    const r=(calc.acc!==null&&calc.op&&!calc.fresh&&(calc.op==="+"||calc.op==="\u2212"))
+      ?calc.acc*v/100:v/100;
+    calc.entry=calcFmt(r);calc.fresh=true;
+    if(calc.entry==="Error")calcError();
+  }
   else if(k==="="){
     if(calc.acc!==null&&calc.op){
-      const r=calcApply(calc.acc,parseFloat(calc.entry),calc.op);
-      calc.entry=isNaN(r)?"Error":String(Math.round(r*1e10)/1e10);
-      calc.acc=null;calc.op=null;calc.fresh=true}
+      const b=parseFloat(calc.entry)||0;
+      const r=calcApply(calc.acc,b,calc.op);
+      if(!isFinite(r))calcError();
+      else{calc.lastOp=calc.op;calc.lastB=b;calc.entry=calcFmt(r);
+        calc.acc=null;calc.op=null;calc.fresh=true}
+    }else if(calc.lastOp){
+      const r=calcApply(parseFloat(calc.entry)||0,calc.lastB,calc.lastOp);
+      if(!isFinite(r))calcError();
+      else{calc.entry=calcFmt(r);calc.fresh=true}
+    }
   }
   else{ /* operator */
     const v=parseFloat(calc.entry)||0;
-    if(calc.acc!==null&&calc.op&&!calc.fresh)
-      calc.acc=calcApply(calc.acc,v,calc.op);
-    else calc.acc=v;
-    calc.op=k;calc.entry=String(Math.round(calc.acc*1e10)/1e10);calc.fresh=true;
+    if(calc.acc!==null&&calc.op&&!calc.fresh){
+      const r=calcApply(calc.acc,v,calc.op);
+      if(!isFinite(r)){calcError();calcShow();return}
+      calc.acc=r;
+    }else if(!(calc.acc!==null&&calc.op&&calc.fresh)){
+      calc.acc=v;
+    } /* else: changing operator before typing the operand */
+    calc.op=k;calc.entry=calcFmt(calc.acc);calc.fresh=true;
+    if(calc.entry==="Error")calcError();
   }
   calcShow();
 }
+document.addEventListener("keydown",e=>{
+  if(!$("#calcPop").classList.contains("show"))return;
+  if(e.target.closest&&e.target.closest("input,textarea,[contenteditable]"))return;
+  const map={"*":"\u00d7","/":"\u00f7","-":"\u2212","Enter":"=","=":"=",
+    "Backspace":"Del","Escape":"C","%":"%",".":".","+":"+"};
+  const k=/[0-9]/.test(e.key)?e.key:map[e.key];
+  if(k){e.preventDefault();e.stopPropagation();calcKey(k)}
+},true); /* capture: calculator keys never also trigger desk shortcuts */
 $("#calcGrid").innerHTML=["C","Del","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","±","0",".","="]
   .map(k=>`<button data-calc="${k}" class="${"÷×−+".includes(k)?"op":k==="="?"eq":""}">${k}</button>`).join("");
 $("#calcGrid").addEventListener("click",e=>{

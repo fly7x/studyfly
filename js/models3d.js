@@ -605,7 +605,7 @@ function buildPlane(){
   calc.position.set(3.7,-2.29,-2.55);calc.rotation.y=-.5;plane.add(calc);
   /* graduation cap perched on the nose */
   const cap=new THREE.Group();
-  const board=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.18,.016,.7),MAT.slat));
+  const board=shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.18,.07,1.18),MAT.navy));
   cap.add(board);
   const skull=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.34,.40,.30,24),MAT.navy));
   skull.position.y=-.16;cap.add(skull);
@@ -818,6 +818,10 @@ function buildSubjectModel(name,seed){
       sph(.055,i%2?C:W,Math.cos(a)*r,Math.sin(a*1.3)*.8,Math.sin(a)*r*.7);}
     tube([[.95,.75,-.3],[.4,1.05,.2],[-.3,.9,.45],[-.95,.55,.1]],.05,subjMat(0x22d3ee,.35));
     tube([[-.9,-.7,.25],[-.2,-1.0,-.15],[.6,-.85,.3],[1.0,-.45,-.1]],.05,subjMat(0x38bdf8,.35));
+    for(let i=0;i<4;i++){ /* Golgi stack */
+      const layer=sph(.34,subjMat(0xf472b6,.4),.78,.72-i*.13,-.28,1.25,.22,.7);
+      layer.rotation.z=-.35;}
+    sph(.16,subjMat(0xa3e635,.4),-.85,.25,.5); /* lysosome */
     return done();
   }
   if(/leaf/.test(n)){ /* leaf with veins, stem and droplets */
@@ -838,6 +842,9 @@ function buildSubjectModel(name,seed){
     const red=subjMat(0xe11d48,.32),dark=subjMat(0x9f1239,.38);
     sph(.78,red,-.42,.42,0,1,1.05,.92);sph(.78,red,.42,.42,0,1,1.05,.92);
     const tip=cone(.92,1.65,red,0,-.55,0,Math.PI,0,.16);tip.scale.z=.88;
+    tube([[0,.75,.72],[.05,.1,.82],[.18,-.6,.62],[.3,-1.15,.3]],.035,dark);
+    sph(.34,subjMat(0xfb7185,.35),-.62,.95,.35,1,.7,.7);  /* left atrium */
+    sph(.3,subjMat(0x60a5fa,.35),.66,.9,.32,1,.7,.7);     /* right atrium */
     sph(.5,dark,-.55,.78,.28,1,.8,.7);sph(.44,dark,.58,.72,.3,1,.8,.7);
     tube([[.1,.95,0],[.15,1.5,-.05],[.55,1.78,-.1],[1.0,1.62,-.05]],.17,subjMat(0xf43f5e,.35));
     tube([[-.35,.95,.1],[-.55,1.45,.05],[-.95,1.62,0]],.13,subjMat(0x38bdf8,.35));
@@ -847,22 +854,20 @@ function buildSubjectModel(name,seed){
     tube([[.72,.3,.68],[.3,-.2,.8],[-.15,-.7,.62]],.04,subjMat(0xfda4af,.4));
     return done();
   }
-  if(/molecule/.test(n)){ /* bonded molecule */
+  if(/molecule/.test(n)){ /* methane CH4: tetrahedral, CPK colours */
     const bond=(a,b)=>{const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);
       const mid=va.clone().add(vb).multiplyScalar(.5),len=va.distanceTo(vb);
-      const m=SM(new THREE.CylinderGeometry(.09,.09,len,14),metalS,mid.x,mid.y,mid.z);
+      const m=SM(new THREE.CylinderGeometry(.085,.085,len,16),metalS,mid.x,mid.y,mid.z);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
         vb.clone().sub(va).normalize());g.add(m)};
-    const centre=[0,.05,0];
-    const atoms=[[[1.25,.75,.3],.46,C],[[-1.2,.8,-.25],.46,subjMat(0x22d3ee,.3)],
-      [[.95,-.85,-.4],.42,A],[[-1.0,-.8,.45],.42,subjMat(0x2dd4bf,.3)],
-      [[.1,1.35,-.55],.38,W]];
-    atoms.forEach(([pos])=>bond(centre,pos));
-    bond(atoms[0][0],[1.95,1.25,.55]);bond(atoms[3][0],[-1.75,-1.3,.7]);
-    sph(.62,subjMat(0x2563eb,.28),...centre);
-    atoms.forEach(([pos,r,m])=>sph(r,m,...pos));
-    sph(.3,W,1.95,1.25,.55);sph(.28,W,-1.75,-1.3,.7);
-    sph(.16,A,.3,.35,.55);sph(.12,C,-.35,-.3,.55);
+    const centre=[0,0,0];
+    /* regular tetrahedron vertices, scaled to a 1.35 bond length */
+    const hs=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]]
+      .map(v=>v.map(x=>x*.78));
+    hs.forEach(pos=>bond(centre,pos));
+    sph(.58,subjMat(0x2b3446,.3),...centre);          /* carbon */
+    hs.forEach(pos=>sph(.34,W,...pos));               /* hydrogen */
+    label("CH\u2084",0,-1.55,.3,"#083344");
     return done();
   }
   if(/flask/.test(n)){ /* Erlenmeyer flask, liquid and bubbles */
@@ -877,6 +882,8 @@ function buildSubjectModel(name,seed){
     [[-.35,-.75,.45,.14],[.3,-.5,.5,.11],[.05,-.95,.55,.09],[-.15,-.35,.42,.08],
      [.5,1.55,.1,.13],[-.4,1.75,-.1,.1],[.05,2.0,.05,.08]].forEach(q=>sph(q[3],W,q[0],q[1],q[2]));
     box(.5,.07,.03,W,-.62,-.55,.62,0,.5,.5);
+    for(let i=0;i<4;i++)box(i%2?.16:.26,.03,.02,N,.52,-.95+i*.28,.55,0,.6,0);
+    tor(.58,.02,W,0,-.28,0,Math.PI/2,0,0); /* meniscus ring */
     cyl(.95,1.05,.12,N,0,-1.38,0);
     return done();
   }
@@ -888,6 +895,7 @@ function buildSubjectModel(name,seed){
     [[-1.35,1.15,.2],[1.4,.95,-.2],[1.25,-1.2,.25],[-1.3,-1.05,-.15]].forEach((q,i)=>
       sph(.17,i%2?A:C,...q));
     tor(1.62,.025,C,0,0,-.25,.9,.3,.4);
+    label("12.011",0,-.55,-.42,"#083344"); /* atomic mass, back */
     return done();
   }
   if(/circuit/.test(n)){ /* battery, bulb and wires on a board */
@@ -904,6 +912,10 @@ function buildSubjectModel(name,seed){
     box(.62,.24,.24,subjMat(0xd97706,.4),0,-.92,.18);
     [-.18,0,.18].forEach(x=>tor(.13,.028,D,x,-.92,.18,0,Math.PI/2,0));
     sph(.1,A,.85,.42,.55);
+    cyl(.24,.24,.1,W,0,-.98,.3,Math.PI/2,0,0); /* ammeter */
+    label("A",0,-.98,.48,"#083344");
+    box(.5,.07,.07,metalS,-.35,1.18,.15,0,0,.5); /* open switch blade */
+    sph(.07,N,-.58,1.08,.15);sph(.07,N,-.12,1.3,.15);
     return done();
   }
   if(/pendulum/.test(n)){ /* pendulum on a stand, swing arc */
@@ -921,21 +933,35 @@ function buildSubjectModel(name,seed){
     return done();
   }
   if(/protractor/.test(n)){ /* protractor, ruler and compass */
-    const half=SM(new THREE.TorusGeometry(1.25,.3,14,44,Math.PI),
-      new THREE.MeshPhysicalMaterial({color:0xbae6fd,roughness:.12,transparent:true,opacity:.55,clearcoat:1}),
-      0,-.35,0);half.scale.z=.32;g.add(half);
-    box(2.85,.34,.1,A,0,-.72,.08,0,0,-.06);
-    for(let i=0;i<11;i++)box(.035,i%5===0?.24:.14,.03,N,-1.25+i*.25,-.66,.15,0,0,-.06);
-    for(let i=0;i<7;i++){const a=i/6*Math.PI;
-      box(.04,.2,.04,N,Math.cos(a)*1.25,-.35+Math.sin(a)*1.25,.14,0,0,a-Math.PI/2);}
-    sph(.14,P,0,-.35,.16);
+    const shape=new THREE.Shape();
+    shape.absarc(0,0,1.32,0,Math.PI,false);
+    shape.lineTo(-.78,0);
+    shape.absarc(0,0,.78,Math.PI,0,true);
+    shape.closePath();
+    const disc=SM(new THREE.ExtrudeGeometry(shape,
+      {depth:.07,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:1,curveSegments:48}),
+      new THREE.MeshPhysicalMaterial({color:0xbae6fd,roughness:.12,transparent:true,
+        opacity:.55,clearcoat:1,side:THREE.DoubleSide}),0,-.42,-.04);
+    g.add(disc);
+    for(let d=0;d<=180;d+=10){
+      const a=d*Math.PI/180,long=d%30===0;
+      const r1=long?1.02:1.12;
+      box(.032,long?.26:.15,.03,N,Math.cos(a)*(r1+.1),-.42+Math.sin(a)*(r1+.1),.06,
+        0,0,a-Math.PI/2);
+    }
+    label("90\u00b0",0,.62,.22,"#083344");
+    box(2.85,.34,.1,A,0,-.78,.08,0,0,-.06);
+    for(let i=0;i<11;i++)box(.035,i%5===0?.24:.14,.03,N,-1.25+i*.25,-.72,.15,0,0,-.06);
+    sph(.13,P,0,-.42,.1);
     cyl(.05,.02,1.7,metalS,-.55,.75,.3,0,0,.42);
     cyl(.05,.02,1.7,metalS,.55,.75,.3,0,0,-.42);
     sph(.17,P,0,1.55,.3);cyl(.07,.07,.4,N,0,1.78,.3);
     cone(.09,.34,D,-1.18,-.02,.3,Math.PI,0,.42);
     return done();
   }
-  if(/graph/.test(n)){ /* axes, parabola and plotted points */
+  if(/graph$/.test(n)){ /* axes, parabola and plotted points
+       (anchored: "Geography" contains "graph" and must reach the
+       globe branch below, not this one) */
     box(2.9,.08,.08,N,0,-1.15,.2);box(.08,2.7,.08,N,-1.35,.15,.2);
     cone(.16,.42,N,1.62,-1.15,.2,0,0,-Math.PI/2);cone(.16,.42,N,-1.35,1.68,.2);
     for(let i=0;i<5;i++){box(.035,2.3,.02,subjMat(0x334155,.6),-.75+i*.55,0,-.05);
@@ -1002,16 +1028,19 @@ function buildSubjectModel(name,seed){
     sph(.09,C,-1.5,-1.35,.1);sph(.09,A,1.5,1.35,.1);
     return done();
   }
-  if(/atom/.test(n)){ /* atom: clustered nucleus, shells, electrons */
+  if(/atom/.test(n)){ /* carbon atom: 6p + 6n, electron shells 2 + 4 */
     const nuc=[[0,0,0],[.3,.15,.1],[-.28,.18,-.08],[.12,-.3,.16],[-.16,-.26,-.14],
-      [.32,-.12,-.18],[-.34,-.06,.2],[.04,.36,-.16],[-.05,.3,.26],[.22,.26,-.26]];
-    nuc.forEach((q,i)=>sph(.21,i%2?subjMat(0x38bdf8,.28):subjMat(0x06b6d4,.28),q[0],q[1]+.05,q[2]));
-    [[1.0,.5,.2,2],[1.42,1.15,-.5,5],[1.8,.25,1.0,6]].forEach(([r,rx,rz,count],si)=>{
-      tor(r,.022,si===1?A:C,0,.05,0,rx,0,rz);
+      [.32,-.12,-.18],[-.34,-.06,.2],[.04,.36,-.16],[-.05,.3,.26],[.22,.26,-.26],
+      [-.3,-.34,.05],[.1,.05,.38]];
+    nuc.forEach((q,i)=>sph(.21,i%2?subjMat(0x94a3b8,.35):subjMat(0x0891c9,.28),
+      q[0],q[1]+.05,q[2]));
+    [[1.02,.5,.2,2],[1.58,1.15,-.5,4]].forEach(([r,rx,rz,count],si)=>{
+      tor(r,.022,si?A:C,0,.05,0,rx,0,rz);
       for(let i=0;i<count;i++){const a=i/count*Math.PI*2+si*.7;
         const v=new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,0)
           .applyEuler(new THREE.Euler(rx,0,rz));
-        sph(.1,si===1?A:W,v.x,v.y+.05,v.z);}});
+        sph(.105,A,v.x,v.y+.05,v.z);}});
+    label("C \u00b7 6",0,-1.72,.3,"#083344");
     return done();
   }
 
@@ -1021,12 +1050,12 @@ function buildSubjectModel(name,seed){
     const nuc=[[0,0,0],[.34,.16,.12],[-.32,.20,-.08],[.14,-.34,.18],[-.18,-.30,-.16],
       [.38,-.14,-.20],[-.40,-.08,.22],[.05,.40,-.18],[-.06,.34,.30],[.26,.30,-.30],
       [-.30,-.36,.06],[.12,.06,.40],[-.14,.02,-.40],[.30,-.36,-.02]];
-    nuc.forEach((p,i)=>{
-      const proton=i%2===0;
-      sph(.235,proton?subjMat(0x06b6d4,.28):subjMat(0x38bdf8,.28),cx+p[0],cy+p[1],p[2]);
+    nuc.slice(0,12).forEach((p,i)=>{
+      const proton=i%2===0; /* carbon: 6 protons (cyan) + 6 neutrons (grey) */
+      sph(.235,proton?subjMat(0x0891c9,.28):subjMat(0x94a3b8,.35),cx+p[0],cy+p[1],p[2]);
     });
     /* electron shells with electrons */
-    [[1.02,.5,.2,2],[1.42,1.15,-.5,5],[1.78,.25,1.0,7]].forEach(([r,rx,rz,count],si)=>{
+    [[1.02,.5,.2,2],[1.58,1.15,-.5,4]] /* shells 2 + 4 */.forEach(([r,rx,rz,count],si)=>{
       const shell=tor(r,.022,si===1?A:C,cx,cy,0,rx,0,rz);
       shell.material=new THREE.MeshPhysicalMaterial({color:si===1?YELLOW:0x38bdf8,
         roughness:.3,metalness:.4,clearcoat:.7,transparent:true,opacity:.92});
@@ -1065,54 +1094,116 @@ function buildSubjectModel(name,seed){
       backboneB.push([-Math.cos(a)*.62,y,-Math.sin(a)*.62]);
     }
     tube(backboneA,.075,P);tube(backboneB,.075,C);
-    const pairMats=[A,subjMat(0x22c55e,.35),subjMat(0x7c3aed,.35),subjMat(0xef4444,.35)];
+    /* base pairs: A (yellow) pairs T (red), G (green) pairs C (violet);
+       each rung is two halves meeting in the middle */
+    const pairMats=[[A,subjMat(0xef4444,.35)],[subjMat(0x22c55e,.35),subjMat(0x7c3aed,.35)]];
     for(let i=2;i<steps;i+=3){
       const a=backboneA[i],b=backboneB[i];
       const mid=[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2];
       const len=Math.hypot(b[0]-a[0],b[2]-a[2]);
-      const rung=cyl(.055,.055,len,pairMats[(i/3|0)%4],mid[0],mid[1],mid[2],
-        Math.PI/2,0,0);
-      rung.rotation.set(0,Math.atan2(b[0]-a[0],b[2]-a[2]),Math.PI/2);
+      const mats=pairMats[(i/3|0)%2];
+      [[a,mats[0]],[b,mats[1]]].forEach(([from,mat])=>{
+        const half=[(from[0]+mid[0])/2,from[1],(from[2]+mid[2])/2];
+        const rung=cyl(.055,.055,len/2,mat,half[0],half[1],half[2],Math.PI/2,0,0);
+        rung.rotation.set(0,Math.atan2(b[0]-a[0],b[2]-a[2]),Math.PI/2);
+      });
       sph(.13,P,a[0],a[1],a[2]);sph(.13,C,b[0],b[1],b[2]);
     }
     stand(0,0);
-  }else if(/geography|global/.test(n)){ /* detailed globe */
-    const gc=document.createElement("canvas");gc.width=1024;gc.height=512;
+  }else if(/geography|global/.test(n)){ /* detailed globe, real continents */
+    const gc=document.createElement("canvas");gc.width=2048;gc.height=1024;
     const gx=gc.getContext("2d");
-    const ocean=gx.createLinearGradient(0,0,0,512);
-    ocean.addColorStop(0,"#1d6fd1");ocean.addColorStop(.5,"#38bdf8");ocean.addColorStop(1,"#1d6fd1");
-    gx.fillStyle=ocean;gx.fillRect(0,0,1024,512);
-    gx.fillStyle="#22c55e";
-    const blobs=[[180,150,120,80],[250,300,80,110],[500,140,150,90],[560,280,90,90],
-      [740,170,170,100],[830,330,90,60],[430,110,70,50],[90,120,80,60]];
-    blobs.forEach(([x,y,rx,ry],bi)=>{
-      for(let i=0;i<14;i++){
-        const a=i*2.4+bi,rr=.35+((i*37+bi*13)%50)/80;
-        gx.beginPath();
-        gx.ellipse(x+Math.cos(a)*rx*rr,y+Math.sin(a)*ry*rr,rx*.34,ry*.34,a,0,7);
-        gx.fill();
-      }
+    const ocean=gx.createLinearGradient(0,0,0,1024);
+    ocean.addColorStop(0,"#155e9e");ocean.addColorStop(.5,"#1d8fd1");
+    ocean.addColorStop(1,"#155e9e");
+    gx.fillStyle=ocean;gx.fillRect(0,0,2048,1024);
+    /* simplified continent outlines in [lon,lat], equirectangular */
+    const LAND=[
+      /* North America */
+      [[-168,66],[-140,70],[-125,71],[-110,68],[-95,69],[-85,66],[-80,62],[-78,58],
+       [-65,50],[-60,46],[-70,42],[-74,39],[-76,35],[-80,32],[-81,26],[-84,30],
+       [-89,30],[-94,29],[-97,26],[-97,22],[-94,18],[-90,21],[-87,21],[-88,16],
+       [-83,9],[-79,9],[-83,15],[-92,15],[-97,16],[-102,18],[-105,20],[-110,24],
+       [-114,29],[-117,33],[-122,37],[-124,46],[-130,54],[-145,60],[-158,58],[-165,60]],
+      /* Greenland */
+      [[-58,64],[-52,60],[-44,60],[-40,63],[-32,68],[-22,70],[-20,76],[-30,82],
+       [-45,80],[-55,76],[-58,70]],
+      /* South America */
+      [[-79,9],[-72,12],[-64,10],[-52,5],[-44,-3],[-35,-8],[-39,-15],[-40,-22],
+       [-48,-26],[-52,-33],[-58,-39],[-65,-41],[-65,-45],[-67,-50],[-68,-55],
+       [-71,-54],[-74,-50],[-73,-44],[-73,-37],[-71,-30],[-70,-20],[-70,-18],
+       [-75,-15],[-79,-8],[-80,-4],[-77,4]],
+      /* Africa */
+      [[-6,35],[10,37],[11,34],[20,32],[30,31],[32,31],[35,28],[38,22],[40,15],
+       [43,12],[48,11],[51,12],[48,5],[42,-2],[40,-10],[38,-18],[35,-24],
+       [33,-27],[28,-33],[20,-35],[17,-32],[15,-27],[13,-18],[12,-10],[9,-1],
+       [9,4],[4,6],[-2,5],[-8,5],[-13,8],[-17,15],[-17,21],[-15,25],[-10,31]],
+      /* Madagascar */
+      [[44,-16],[49,-14],[50,-18],[47,-24],[45,-25],[44,-22],[43,-18]],
+      /* Eurasia */
+      [[-9,37],[-9,43],[-2,44],[-1,46],[-5,48],[0,49],[2,51],[5,53],[8,55],
+       [8,57],[12,56],[18,56],[21,55],[24,58],[28,59],[30,60],[28,66],[32,70],
+       [45,68],[60,69],[75,72],[90,75],[105,77],[120,73],[135,72],[150,70],
+       [162,69],[175,66],[178,65],[170,60],[162,58],[158,52],[156,51],[142,50],
+       [141,45],[135,44],[130,42],[127,40],[122,38],[120,34],[122,31],[118,25],
+       [110,20],[108,15],[107,9],[104,8],[100,6],[98,10],[95,16],[92,16],
+       [91,22],[88,22],[85,19],[80,15],[77,8],[75,13],[72,19],[68,23],[66,25],
+       [61,25],[57,27],[52,26],[50,29],[48,30],[44,29],[42,32],[36,36],[30,36],
+       [27,37],[23,36],[22,37],[19,40],[15,38],[16,40],[12,44],[8,44],[3,43],
+       [0,40],[-2,37]],
+      /* SE Asia islands + Indonesia (stylised) */
+      [[95,5],[103,0],[110,-2],[119,-1],[128,-2],[136,-3],[141,-3],[146,-6],
+       [142,-8],[136,-7],[128,-8],[119,-9],[110,-7],[102,-4],[96,2]],
+      /* Japan */
+      [[130,31],[133,34],[137,35],[140,36],[141,40],[142,44],[140,42],[139,38],
+       [136,34],[132,33],[130,32]],
+      /* Britain */
+      [[-5,50],[-3,53],[-5,55],[-3,58],[-1,57],[0,53],[1,51]],
+      /* Australia */
+      [[114,-22],[113,-26],[115,-34],[118,-35],[124,-33],[130,-32],[134,-33],
+       [136,-35],[140,-38],[145,-38],[150,-37],[153,-30],[153,-25],[151,-24],
+       [149,-20],[146,-19],[143,-15],[142,-11],[142,-14],[141,-17],[140,-18],
+       [136,-15],[136,-12],[132,-11],[130,-12],[126,-14],[122,-17],[118,-20]],
+      /* New Zealand */
+      [[173,-35],[176,-38],[178,-38],[176,-40],[174,-41],[173,-42],[172,-44],
+       [169,-46],[167,-45],[169,-43],[171,-42],[173,-39]]
+    ];
+    const px=lon=>(lon+180)/360*2048, py=lat=>(90-lat)/180*1024;
+    gx.lineJoin="round";
+    LAND.forEach((poly,i)=>{
+      gx.beginPath();
+      poly.forEach(([lon,lat],j)=>j?gx.lineTo(px(lon),py(lat)):gx.moveTo(px(lon),py(lat)));
+      gx.closePath();
+      gx.fillStyle=i===1?"#e8f4f8":"#3d9970";gx.fill();
+      gx.strokeStyle="rgba(20,80,60,.55)";gx.lineWidth=3;gx.stroke();
     });
-    gx.fillStyle="rgba(255,255,255,.92)";
-    gx.fillRect(0,0,1024,34);gx.fillRect(0,478,1024,34);
-    gx.strokeStyle="rgba(255,255,255,.35)";gx.lineWidth=2;
-    for(let i=1;i<12;i++){gx.beginPath();gx.moveTo(i*1024/12,0);gx.lineTo(i*1024/12,512);gx.stroke()}
-    for(let i=1;i<6;i++){gx.beginPath();gx.moveTo(0,i*512/6);gx.lineTo(1024,i*512/6);gx.stroke()}
+    /* polar caps + graticule */
+    gx.fillStyle="rgba(255,255,255,.95)";
+    gx.fillRect(0,0,2048,26);gx.fillRect(0,1024-64,2048,64);
+    gx.strokeStyle="rgba(255,255,255,.28)";gx.lineWidth=2;
+    for(let i=0;i<12;i++){gx.beginPath();gx.moveTo(i*2048/12,0);gx.lineTo(i*2048/12,1024);gx.stroke()}
+    for(let i=1;i<6;i++){gx.beginPath();gx.moveTo(0,i*1024/6);gx.lineTo(2048,i*1024/6);gx.stroke()}
+    gx.strokeStyle="rgba(255,208,46,.75)";gx.lineWidth=4;
+    gx.beginPath();gx.moveTo(0,512);gx.lineTo(2048,512);gx.stroke(); /* equator */
     const globeTex=new THREE.CanvasTexture(gc);
     if(THREE.SRGBColorSpace)globeTex.colorSpace=THREE.SRGBColorSpace;
-    const globeGroup=new THREE.Group();globeGroup.rotation.z=.41;g.add(globeGroup);
-    const globe=SM(new THREE.SphereGeometry(1.28,56,40),
-      new THREE.MeshPhysicalMaterial({map:globeTex,roughness:.42,clearcoat:.5}),0,.25,0);
-    globeGroup.add(globe);
-    const atmo=SM(new THREE.SphereGeometry(1.38,48,32),
-      new THREE.MeshPhysicalMaterial({color:0x7dd3fc,transparent:true,opacity:.16,
-        roughness:.1,clearcoat:1,side:THREE.BackSide}),0,.25,0);
+    globeTex.anisotropy=8;
+    const globeGroup=new THREE.Group();globeGroup.rotation.z=.41; /* 23.5 deg tilt */
+    globeGroup.position.y=.28;g.add(globeGroup);
+    const globe=SM(new THREE.SphereGeometry(1.28,64,44),
+      new THREE.MeshPhysicalMaterial({map:globeTex,roughness:.42,clearcoat:.5}),0,0,0);
+    globe.rotation.y=-.6;globeGroup.add(globe);
+    const atmo=SM(new THREE.SphereGeometry(1.37,48,32),
+      new THREE.MeshPhysicalMaterial({color:0x7dd3fc,transparent:true,opacity:.15,
+        roughness:.1,clearcoat:1,side:THREE.BackSide}),0,0,0);
     globeGroup.add(atmo);
-    const axis=SM(new THREE.CylinderGeometry(.035,.035,3.3,12),metalS,0,.25,0);
+    const axis=SM(new THREE.CylinderGeometry(.032,.032,3.15,12),metalS,0,0,0);
     globeGroup.add(axis);
-    tor(1.45,.028,A,0,.25,0,Math.PI/2.25,0,.4);
-    cyl(.55,.75,.16,N,0,-1.5,0);
-    cyl(.06,.06,.7,metalS,.55,-1.18,0,0,0,-.41);
+    /* meridian half-ring in the tilt plane, joined to the stand */
+    const meridian=SM(new THREE.TorusGeometry(1.42,.03,12,64,Math.PI),A,0,0,0);
+    meridian.rotation.z=Math.PI/2;globeGroup.add(meridian);
+    cyl(.58,.78,.16,N,0,-1.52,0);
+    cyl(.05,.05,.62,metalS,.58,-1.24,0,0,0,-.41);
   }else if(/computer|ict|information/.test(n)){ /* detailed laptop */
     const sc=document.createElement("canvas");sc.width=640;sc.height=420;
     const sx=sc.getContext("2d");
@@ -1141,20 +1232,30 @@ function buildSubjectModel(name,seed){
       box(.20,.045,.20,(r===0&&cix===9)?P:W,-1.08+cix*.24,-.345,-.42+r*.26,.03,0,0);
     box(1.15,.045,.24,W,-.25,-.345,.68,.03,0,0);
     box(.72,.03,.48,glass,.82,-.35,.62,.03,0,0);
+    const lidLogo=sph(.3,C,0,.55,-.70,1,1,.18);lidLogo.rotation.x=-.14;
     stand(0,-.2);
   }else if(/english|literature/.test(n)){ /* detailed open book */
-    const pc=document.createElement("canvas");pc.width=512;pc.height=640;
-    const px=pc.getContext("2d");
-    px.fillStyle="#fffaf0";px.fillRect(0,0,512,640);
-    px.fillStyle="#151c36";px.font="900 40px Georgia,serif";px.textAlign="center";
-    px.fillText("Chapter One",256,74);
-    px.fillStyle="#0891c9";px.fillRect(196,96,120,6);
-    px.fillStyle="#5b6482";
-    for(let i=0;i<16;i++)px.fillRect(52,140+i*29,i%5===4?250:408,8);
-    px.fillStyle="#ffd02e";px.fillRect(52,140+6*29-4,300,17);
-    const pageTex=new THREE.CanvasTexture(pc);
-    if(THREE.SRGBColorSpace)pageTex.colorSpace=THREE.SRGBColorSpace;
-    const pageMat=new THREE.MeshPhysicalMaterial({map:pageTex,roughness:.7,side:THREE.DoubleSide});
+    const pageTexture=(title,pageNo,highlight)=>{
+      const pc=document.createElement("canvas");pc.width=512;pc.height=640;
+      const px=pc.getContext("2d");
+      px.fillStyle="#fffaf0";px.fillRect(0,0,512,640);
+      px.fillStyle="#151c36";px.font="900 38px Georgia,serif";px.textAlign="center";
+      px.fillText(title,256,74);
+      px.fillStyle="#0891c9";px.fillRect(196,96,120,6);
+      for(let i=0;i<16;i++){
+        px.fillStyle="#8a92b0";
+        px.fillRect(52,140+i*29,i%5===4?250:408,8);
+      }
+      if(highlight){px.fillStyle="rgba(255,208,46,.75)";
+        px.fillRect(52,140+6*29-4,300,17);}
+      px.fillStyle="#5b6482";px.font="700 24px Georgia,serif";
+      px.fillText(pageNo,256,612);
+      const tex=new THREE.CanvasTexture(pc);
+      if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
+      return new THREE.MeshPhysicalMaterial({map:tex,roughness:.7,side:THREE.DoubleSide});
+    };
+    const pageMats={1:pageTexture("Chapter One","1",true),
+      "-1":pageTexture("The Wing","2",false)};
     [1,-1].forEach(side=>{
       const cover=box(1.55,.09,2.15,P,side*.78,-.72,0,0,0,side*-.10);
       const pageGeo=new THREE.PlaneGeometry(1.45,2.0,18,1);
@@ -1164,7 +1265,7 @@ function buildSubjectModel(name,seed){
         pp.setZ(i,Math.sin((x/1.45+.5)*Math.PI)*.16);
       }
       pageGeo.computeVertexNormals();
-      const page=SM(pageGeo,pageMat,side*.74,-.60,0,-Math.PI/2,0,side*.10);
+      const page=SM(pageGeo,pageMats[side],side*.74,-.60,0,-Math.PI/2,0,side*.10);
       page.rotation.set(-Math.PI/2,0,0);
       page.rotation.y=side*-.10;
       g.add(page);
@@ -1271,11 +1372,76 @@ if(/physics|physical science/.test(n)){ /* atom */
     box(2.3,.12,1.5,P,0,-.42,.28,.06,0,0);
     for(let r=0;r<3;r++)for(let cix=0;cix<6;cix++)
       box(.24,.05,.2,W,-.85+cix*.34,-.34,-.02+r*.34,.06,0,0);
-  }else if(/accounting/.test(n)){ /* calculator */
-    box(1.35,2.05,.22,N,0,0,0,0,-.18,0);
-    box(1.05,.42,.06,C,0,.68,.13,0,-.18,0);
-    for(let r=0;r<4;r++)for(let cix=0;cix<3;cix++)
-      cyl(.13,.13,.07,(r===3&&cix===2)?P:W,-.38+cix*.38,.18-r*.4,.13,Math.PI/2,-.18,0);
+  }else if(/accounting/.test(n)){ /* ledger, calculator, coins, chart */
+    /* open ledger behind, with debit / credit columns */
+    const lc=document.createElement("canvas");lc.width=512;lc.height=640;
+    const lx=lc.getContext("2d");
+    lx.fillStyle="#fffaf0";lx.fillRect(0,0,512,640);
+    lx.fillStyle="#151c36";lx.font="900 34px Archivo,Arial";lx.textAlign="center";
+    lx.fillText("LEDGER",256,52);
+    lx.font="700 21px 'IBM Plex Mono',monospace";lx.fillStyle="#0891c9";
+    lx.fillText("Debit            Credit",256,92);
+    lx.strokeStyle="#cbd5e1";lx.lineWidth=2;
+    [150,256,362].forEach(x=>{lx.beginPath();lx.moveTo(x,108);lx.lineTo(x,600);lx.stroke()});
+    lx.font="500 20px 'IBM Plex Mono',monospace";lx.fillStyle="#475569";
+    const rows=[["Sales","1,250",""],["Rent","","400"],["Stock","620",""],
+      ["Wages","","300"],["Cash","980",""],["Bank","","150"]];
+    rows.forEach((r,i)=>{const y=150+i*68;
+      lx.textAlign="left";lx.fillText(r[0],36,y);
+      lx.textAlign="right";lx.fillText(r[1],340,y);lx.fillText(r[2],478,y);
+      lx.strokeStyle="#e2e8f0";lx.beginPath();lx.moveTo(28,y+22);lx.lineTo(484,y+22);lx.stroke();});
+    lx.strokeStyle="#151c36";lx.lineWidth=4;
+    lx.beginPath();lx.moveTo(150,572);lx.lineTo(484,572);lx.stroke();
+    lx.beginPath();lx.moveTo(150,586);lx.lineTo(484,586);lx.stroke();
+    const ledgerTex=new THREE.CanvasTexture(lc);
+    if(THREE.SRGBColorSpace)ledgerTex.colorSpace=THREE.SRGBColorSpace;
+    const ledger=box(1.85,2.3,.09,subjMat(0x0e7490,.4),-.72,-.05,-.42,0,.30,0);
+    const ledgerPage=SM(new THREE.PlaneGeometry(1.68,2.12),
+      new THREE.MeshPhysicalMaterial({map:ledgerTex,roughness:.7}),-.66,-.05,-.36,0,.30,0);
+    g.add(ledgerPage);
+    /* detailed calculator in front: display, solar strip, labelled keys */
+    const cc=document.createElement("canvas");cc.width=512;cc.height=768;
+    const cx2=cc.getContext("2d");
+    cx2.fillStyle="#151c36";cx2.fillRect(0,0,512,768);
+    cx2.fillStyle="#d9f5e3";cx2.beginPath();cx2.roundRect(36,34,440,104,16);cx2.fill();
+    cx2.fillStyle="#151c36";cx2.font="700 58px 'IBM Plex Mono',monospace";
+    cx2.textAlign="right";cx2.fillText("1,250.00",452,104);
+    cx2.font="700 24px 'IBM Plex Mono',monospace";cx2.fillStyle="#5b6482";
+    cx2.fillText("DR",452,62);
+    cx2.fillStyle="#334155";cx2.beginPath();cx2.roundRect(36,156,180,34,8);cx2.fill();
+    cx2.strokeStyle="#475569";cx2.lineWidth=3;
+    for(let i=1;i<4;i++){cx2.beginPath();cx2.moveTo(36+i*45,156);cx2.lineTo(36+i*45,190);cx2.stroke()}
+    cx2.fillStyle="#ffffff";cx2.font="900 30px Archivo,Arial";cx2.textAlign="left";
+    cx2.fillText("paperfly",300,184);
+    const keys=[["C","%","\u00f7","\u00d7"],["7","8","9","\u2212"],
+      ["4","5","6","+"],["1","2","3","="],["0",".","\u00b1","="]];
+    keys.forEach((row,r)=>row.forEach((key,cix)=>{
+      const x=36+cix*114,y=220+r*104;
+      cx2.fillStyle=(cix===3)?"#ffd02e":(r===0?"#e2e8f0":"#f4f6fb");
+      cx2.beginPath();cx2.roundRect(x,y,96,86,16);cx2.fill();
+      cx2.fillStyle="#151c36";cx2.font="900 40px Archivo,Arial";
+      cx2.textAlign="center";cx2.textBaseline="middle";
+      cx2.fillText(key,x+48,y+46);
+    }));
+    const calcTex2=new THREE.CanvasTexture(cc);
+    if(THREE.SRGBColorSpace)calcTex2.colorSpace=THREE.SRGBColorSpace;
+    calcTex2.anisotropy=8;
+    const calcBody=SM(new THREE.BoxGeometry(1.28,1.92,.16),
+      [N,N,N,N,new THREE.MeshPhysicalMaterial({map:calcTex2,roughness:.38,clearcoat:.55}),N],
+      .62,-.12,.18,0,-.22,0);
+    g.add(calcBody);
+    /* battery cover + screws on the back */
+    box(.8,1.1,.03,subjMat(0x2a3358,.45),.66,-.2,.075,0,-.22,0);
+    /* coin stacks + rising bar chart at the base */
+    const gold=new THREE.MeshStandardMaterial({color:0xf5c542,roughness:.28,metalness:.9});
+    [[-1.25,-1.28,.55,4],[-.88,-1.28,.62,3],[1.35,-1.28,.5,5]].forEach(([x,y,z,count])=>{
+      for(let i=0;i<count;i++)
+        cyl(.21,.21,.055,gold,x,y+i*.06,z);
+      tor(.21,.012,subjMat(0xb45309,.4),x,y+(count-1)*.06+.03,z,Math.PI/2,0,0);
+    });
+    [[-1.55,.5],[-1.28,.78],[-1.01,1.05]].forEach(([x,h],i)=>
+      box(.2,h,.2,i===2?G:C,x,-1.45+h/2,-.55));
+    tube([[-1.62,-.88,-.42],[-1.3,-.62,-.42],[-.95,-.34,-.42]],.028,A);
   }else if(/enterprise/.test(n)){ /* lightbulb */
     sph(.78,A,0,.35,0);cyl(.3,.36,.5,N,0,-.62,0);
     cyl(.34,.34,.1,P,0,-.42,0);cyl(.34,.34,.1,P,0,-.72,0);
@@ -1360,6 +1526,30 @@ if(/physics|physical science/.test(n)){ /* atom */
     cone(.34,.75,P,-.72,-.72,0,0,0,2.55).scale.z=.5;
     [-.55,0,.55].forEach(x=>sph(.16,W,x,.22,.48));
     sph(.3,A,1.05,1.0,-.2);sph(.2,C,-1.15,1.05,-.15);
+  }else if(/combined science|co-ordinated|science/.test(n)){ /* atom + flask */
+    sph(.5,P,-.55,.35,0);
+    tor(.95,.04,C,-.55,.35,0,.6,.2,.4);tor(.95,.04,A,-.55,.35,0,1.2,-.4,-.6);
+    sph(.12,A,.32,.95,.2);sph(.12,W,-1.35,-.15,.25);
+    const prof=[[.02,-1.2],[.62,-1.18],[.68,-1.02],[.3,.1],[.27,.72],[.02,.72]]
+      .map(q=>new THREE.Vector2(q[0],q[1]));
+    g.add(SM(new THREE.LatheGeometry(prof,36),glass,.95,-.25,0));
+    cone(.45,.6,C,.95,-.92,0,Math.PI,0,0);
+    sph(.1,W,.8,-.55,.35);sph(.08,C,1.1,-.3,.3);
+  }else if(/law/.test(n)){ /* scales of justice */
+    cyl(.55,.7,.14,N,0,-1.5,0);cyl(.06,.06,2.7,metalS,0,-.15,0);
+    sph(.14,A,0,1.32,0);box(2.5,.09,.09,N,0,1.15,0);
+    [-1.15,1.15].forEach(x=>{
+      cyl(.02,.02,.75,metalS,x-.28,.78,0,0,0,-.35);
+      cyl(.02,.02,.75,metalS,x+.28,.78,0,0,0,.35);
+      const pan=cone(.42,.22,A,x,.32,0,Math.PI,0,0);pan.scale.z=.8;
+    });
+  }else if(/media|digital/.test(n)){ /* camera */
+    box(2.1,1.3,.75,N,0,-.1,0);
+    box(2.1,.28,.78,P,0,.62,0);
+    cyl(.52,.58,.55,D,0,-.05,.55,Math.PI/2,0,0);
+    cyl(.38,.38,.06,subjMat(0x38bdf8,.12),0,-.05,.85,Math.PI/2,0,0);
+    sph(.12,W,-.75,.35,.42);box(.4,.18,.1,A,.72,.42,.4);
+    cyl(.13,.13,.16,metalS,.78,.85,0);
   }else{ /* book (literature + everything else) */
     box(1.12,1.55,.14,P,-.56,0,0,0,.32,.03);box(1.12,1.55,.14,P,.56,0,0,0,-.32,-.03);
     box(1.0,1.42,.1,W,-.5,.02,.1,0,.32,.03);box(1.0,1.42,.1,W,.5,.02,.1,0,-.32,-.03);
@@ -1551,16 +1741,6 @@ function buildHeroExtra(kind){
   return g;
 }
 
-/* flat-backed models get a coloured back panel in the hero, so the
-   full auto-rotate never shows a plain dark slab on the dark page */
-function heroBack(m,w,h,x,y,z,rx,ry,color){
-  const panel=SM(new THREE.BoxGeometry(w,h,.045),subjMat(color,.3),x,y,z,rx||0,ry||0,0);
-  m.add(panel);
-  const disc=SM(new THREE.SphereGeometry(Math.min(w,h)*.17,24,18),subjMat(YELLOW,.3),
-    x,y,z-.05,rx||0,ry||0,0);
-  disc.scale.z=.35;m.add(disc);
-  return m;
-}
 const HERO_STUDY=[
   ["Atom",()=>buildSubjectModel("Chemistry","hero-atom"),1.08],
   ["Rocket",()=>buildHeroExtra("rocket"),1.02],
@@ -1573,14 +1753,14 @@ const HERO_STUDY=[
   ["Molecule",()=>buildSubjectModel("Molecule","hero-molecule"),1.28],
   ["Telescope",()=>buildHeroExtra("telescope"),1.30],
   ["Microscope",()=>buildHeroExtra("microscope"),1.35],
-  ["Calculator",()=>heroBack(buildSubjectModel("Accounting","hero-calc"),1.15,1.85,0,0,-.15,0,-.18,0x0891c9),1.95],
+  ["Ledger & calculator",()=>buildSubjectModel("Accounting","hero-calc"),1.18],
   ["Geometric solid",()=>buildSubjectModel("Solid","hero-solid"),1.32],
   ["Cell",()=>buildSubjectModel("Cell","hero-cell"),1.32],
   ["Heart",()=>buildSubjectModel("Heart","hero-heart"),1.30],
-  ["Circuit",()=>heroBack(buildSubjectModel("Circuit","hero-circuit"),2.7,1.7,0,-.15,-.57,0,0,0x0e7490),1.28],
+  ["Circuit",()=>buildSubjectModel("Circuit","hero-circuit"),1.28],
   ["Pendulum",()=>buildSubjectModel("Pendulum","hero-pendulum"),1.28],
-  ["Laptop",()=>heroBack(buildSubjectModel("Computer Science","hero-laptop"),2.35,1.52,0,.53,-.70,-.14,0,0x0891c9),1.30],
-  ["Element tile",()=>heroBack(buildSubjectModel("Element","hero-element"),1.62,2.02,0,0,-.21,0,-.28,0x0e7490),1.32],
+  ["Laptop",()=>buildSubjectModel("Computer Science","hero-laptop"),1.30],
+  ["Element tile",()=>buildSubjectModel("Element","hero-element"),1.32],
   ["Protractor",()=>buildSubjectModel("Protractor","hero-protractor"),1.30]
 ];
 function buildHeroStudy(){
@@ -1936,12 +2116,12 @@ function makeStage(canvas,build,opts){
 const STAGES=[
  ["wingCanvas",buildHeroStudy,{direct:true,shadowSize:1024,rx:.06,ry:-.35,dist:8.6,minDist:6,maxDist:14,auto:true,spinSpeed:.42,cycleEvery:14,tapSwap:true,groundY:-2.55,camX:0,camY:.45,lookY:0,baseY:.12}],
  ["footerWing",buildFeatherWing,{fps:30,pr:1.5,rx:.05,ry:-.10,sway:.20,dist:8.8,minDist:6,maxDist:14,auto:true,groundY:-2.95,camX:0,camY:.5,lookY:0,baseY:-.05}],
- ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:16.8,minDist:10,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
+ ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:13.6,minDist:9,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
  ["modelEngine",buildEngineModel,{fps:30,pr:1.4,rx:.12,ry:-.7,dist:8.6,minDist:5,maxDist:14,auto:true,groundY:-2.3,camY:1.1}],
- ["modelTail",buildTail,{fps:30,pr:1.4,rx:.14,ry:-.75,dist:10.5,minDist:6,maxDist:17,auto:true,groundY:-2.2,camY:1.6,lookY:.4}],
- ["modelWinglet",buildWingletModel,{fps:30,pr:1.4,rx:.3,ry:-.85,dist:12.6,scale:.94,minDist:7,maxDist:19,auto:true,groundY:-2.6,camX:-2.1,camY:2.2,lookY:.35}],
- ["modelProp",buildProp,{fps:30,pr:1.4,rx:.1,ry:-.55,dist:8.8,minDist:5,maxDist:14,auto:true,groundY:-2.5,camY:.8}],
- ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:12.2,scale:.92,minDist:7,maxDist:19,auto:true,groundY:-2.2,camY:1.25,lookY:-.05}]
+ ["modelTail",buildTail,{fps:30,pr:1.4,rx:.14,ry:-.75,dist:8.6,minDist:5.5,maxDist:17,auto:true,groundY:-2.2,camY:1.6,lookY:.4}],
+ ["modelWinglet",buildWingletModel,{fps:30,pr:1.4,rx:.3,ry:-.85,dist:9.4,scale:.94,minDist:6,maxDist:19,auto:true,groundY:-2.6,camX:-2.1,camY:2.2,lookY:.35}],
+ ["modelProp",buildProp,{fps:30,pr:1.4,rx:.1,ry:-.55,dist:7.2,minDist:4.5,maxDist:14,auto:true,groundY:-2.5,camY:.8}],
+ ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:9.6,scale:.92,minDist:6,maxDist:19,auto:true,groundY:-2.2,camY:1.25,lookY:-.05}]
 ];
 if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 STAGES.forEach(([id,build,opts],stageIndex)=>{
