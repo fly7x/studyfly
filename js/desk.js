@@ -640,6 +640,7 @@ function openDocument(d){
 /* ================= tabs + split ================= */
 let split=false,rightMode="ms",activePane="paper";
 function showTab(which){
+  clearSelection();
   if(lastOpened.started&&!lastOpened.uploaded){
     lastOpened.doc.type=which==="ms"?"ms":(currentDoc.type==="er"||currentDoc.type==="gt"?currentDoc.type:"qp");
     renderContinue();saveState();
@@ -654,9 +655,10 @@ function showTab(which){
   }
   if(pdfState[activePane].url)boostPdfFetch(pdfState[activePane].url);
   syncDeskMenu();
-  requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");updatePageVal();syncUndo()});
+  requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");applyZoom("paper");applyZoom("ms");updatePageVal();syncUndo();syncZoomPill()});
 }
 function setSplit(on){
+  clearSelection();
   split=on;
   $("#splitToggle").setAttribute("aria-pressed",on);
   $("#splitToggle").classList.toggle("on",on);
@@ -667,7 +669,7 @@ function setSplit(on){
     if($("#tabPaper").classList.contains("on")){/* keep paper tab, ms beside it */}}
   else{$("#panePaper").style.flex="";$("#paneMs").style.flex="";
     showTab($("#tabMs").classList.contains("on")?"ms":"paper");}
-  requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");updatePageVal()});
+  requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");applyZoom("paper");applyZoom("ms");updatePageVal();syncZoomPill()});
 }
 $("#tabPaper").onclick=()=>showTab("paper");
 $("#tabMs").onclick=()=>showTab("ms");
@@ -693,11 +695,35 @@ const zoom={paper:1,ms:1};
 function wrapEl(k){return k==="paper"?$("#wrapPaper"):$("#wrapMs")}
 function scrollEl(k){return k==="paper"?$("#scrollPaper"):$("#scrollMs")}
 function applyZoom(k){
-  const wrap=wrapEl(k);
+  const wrap=wrapEl(k),sc=scrollEl(k),z=zoom[k];
   wrap.style.transformOrigin="top left";
-  wrap.style.transform="scale("+zoom[k]+")";
-  wrap.style.marginBottom=(wrap.offsetHeight*(zoom[k]-1))+"px";
-  wrap.style.marginRight=(wrap.offsetWidth*(zoom[k]-1))+"px";
+  wrap.style.transform="scale("+z+")";
+  /* Centre the (scaled) page in the pane. The old code set only
+     marginRight, so margin-left:auto swallowed all the free space
+     and pushed the paper flush to the right on iPad. */
+  const cs=getComputedStyle(sc);
+  const avail=Math.max(0,sc.clientWidth-
+    (parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0));
+  const w=wrap.offsetWidth,h=wrap.offsetHeight;
+  const left=Math.max(0,(avail-w*z)/2);
+  wrap.style.marginLeft=left+"px";
+  wrap.style.marginRight=(w*(z-1)+left)+"px";
+  wrap.style.marginBottom=(h*(z-1))+"px";
+  if(k===activePane)syncZoomPill();
+}
+function syncZoomPill(){
+  const el=$("#zoomVal");if(!el)return;
+  el.textContent=Math.round(zoom[activePane]*100)+"%";
+}
+function setZoom(k,next){
+  const sc=scrollEl(k),old=zoom[k];
+  next=Math.min(2.5,Math.max(.5,next));
+  if(Math.abs(next-old)<.001){applyZoom(k);return}
+  const cx=sc.scrollLeft+sc.clientWidth/2,cy=sc.scrollTop+sc.clientHeight/2;
+  zoom[k]=next;applyZoom(k);
+  const ratio=next/old;
+  sc.scrollLeft=Math.max(0,cx*ratio-sc.clientWidth/2);
+  sc.scrollTop=Math.max(0,cy*ratio-sc.clientHeight/2);
 }
 function pageCount(k){
   return pdfState[k].pages||wrapEl(k).querySelectorAll(".doc-page").length||1}
@@ -757,8 +783,7 @@ function goToPage(n,instant,keyOverride){
   scrollEl(k).addEventListener("wheel",e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
     e.preventDefault();
-    zoom[k]=Math.min(2.5,Math.max(.55,zoom[k]*(e.deltaY<0?1.08:0.93)));
-    applyZoom(k);
+    setZoom(k,zoom[k]*(e.deltaY<0?1.08:0.93));
   },{passive:false});
 });
 
@@ -773,11 +798,11 @@ const HL_COLORS=["#ffd02e","#ff8fb3","#7dd3fc","#86efac","#fda4af","#c4b5fd"];
 const STICKY_COLORS=["#ffd02e","#a5f3fc","#fbcfe8","#bbf7d0"];
 const INK_SETTINGS_KEY="flyin.stylus.v1";
 const inkDefaultSettings={
-  pen:{color:PEN_COLORS[0],thickness:4.2,opacity:100,stabilizer:35,style:"fountain",
+  pen:{color:PEN_COLORS[0],thickness:4.2,opacity:100,stabilizer:10,style:"fountain",
     pressure:true,pressureSensitivity:70,snap:true},
-  pencil:{color:"#343945",thickness:3.6,opacity:82,stabilizer:18,style:"pencil",
+  pencil:{color:"#343945",thickness:3.6,opacity:82,stabilizer:8,style:"pencil",
     pressure:true,pressureSensitivity:65,tilt:true,snap:true},
-  highlighter:{color:HL_COLORS[0],thickness:26,opacity:38,stabilizer:12,style:"marker",
+  highlighter:{color:HL_COLORS[0],thickness:26,opacity:38,stabilizer:6,style:"marker",
     pressure:false,pressureSensitivity:30,snap:false},
   shapes:{color:PEN_COLORS[0],thickness:3.6,opacity:100,fill:false},
   eraser:{mode:"stroke",size:34},
@@ -807,6 +832,7 @@ function saveInkSettings(){
 }
 let tool="hand",shapeType="arrow",optionsOpen=false,hintShown=false,penHintShown=false;
 let stylusSeen=false,stylusHintShown=false,answerMode=false;
+let penActive=false,penLiftedAtGlobal=0;
 const inkState={
   paper:{objects:[],undo:[],redo:[]},
   ms:{objects:[],undo:[],redo:[]}};
@@ -1445,7 +1471,7 @@ function redrawOverlay(k,page){
       ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     }
   }
-  if(inkSelection.k===k&&inkSelection.page===page&&inkSelection.ids.size){
+  if(tool==="select"&&inkSelection.k===k&&inkSelection.page===page&&inkSelection.ids.size){
     const b=selectionBBox(k);if(!b)return;
     const x=b.x*W,y=b.y*H,w=b.w*W,h=b.h*H;
     ctx.save();ctx.strokeStyle="#0891c9";ctx.lineWidth=Math.max(1.6,W*.0022);
@@ -1592,6 +1618,7 @@ function showToolHint(message,ms){
 }
 function setTool(t,keepOptions){
   tool=t;
+  if(t!=="select")clearSelection();
   if(!keepOptions)optionsOpen=["pen","pencil","highlighter","shapes","eraser","select"].includes(t);
   $$("#deskToolbar .tool[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));
   $("#panes").dataset.tool=t;
@@ -1871,6 +1898,10 @@ document.addEventListener("pointerdown",e=>{
 function selectedObjects(k){
   k=k||inkSelection.k;
   return inkState[k].objects.filter(o=>inkSelection.ids.has(o.id));
+}
+function clearSelection(){
+  if(inkSelection.ids.size){setSelection(inkSelection.k,inkSelection.page,[]);return}
+  redrawOverlays("paper");redrawOverlays("ms");updateSelectionBar();
 }
 function setSelection(k,page,ids){
   inkSelection={k,page,ids:new Set(ids)};
@@ -2328,7 +2359,7 @@ function strokeAlphaFor(e,settings){
 function stabilizePoint(raw,state,amount,aspect){
   if(amount<=0){state.smooth=raw.slice();return raw}
   if(!state.smooth){state.smooth=raw.slice();return raw}
-  const radius=Math.pow(amount/100,1.32)*0.03;
+  const radius=Math.pow(amount/100,1.32)*0.016;
   const dx=raw[0]-state.smooth[0],dy=(raw[1]-state.smooth[1])*aspect;
   const dist=Math.hypot(dx,dy);
   let target=raw;
@@ -2340,7 +2371,7 @@ function stabilizePoint(raw,state,amount,aspect){
     target=[state.smooth[0]+dx*creep,
       state.smooth[1]+(raw[1]-state.smooth[1])*creep];
   }else target=state.smooth.slice();
-  const blend=0.32+0.68*(1-amount/100);
+  const blend=0.58+0.42*(1-amount/100);
   state.smooth=[
     state.smooth[0]+(target[0]-state.smooth[0])*blend,
     state.smooth[1]+(target[1]-state.smooth[1])*blend];
@@ -2438,6 +2469,39 @@ function updateInkCursor(e,pageEl){
 }
 function hideInkCursor(){$("#inkCursor").classList.remove("show")}
 
+/* Draw only the segments added since the last frame onto the live
+   canvas. Redrawing the whole stroke on every pointermove made
+   writing lag more the longer the stroke got. */
+function drawLiveSegments(k,action){
+  const live=pageLiveCanvas(k,action.page,false);
+  if(!live||!live.width){redrawOverlay(k,action.page);return}
+  const pts=action.points,W=live.width,H=live.height;
+  const from=Math.max(1,action.drawn||1);
+  if(from>=pts.length)return;
+  const ctx=live.getContext("2d");
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  const passes=(action.kind==="pencil"||action.style==="pencil")
+    ?[[0,0,.72,1],[Math.max(.7,W*.0011),-Math.max(.7,W*.0011)*.55,.28,.72],
+      [-Math.max(.7,W*.0011)*.8,Math.max(.7,W*.0011)*.7,.22,.58]]
+    :[[0,0,1,1]];
+  const baseAlpha=action.opacity===undefined?1:action.opacity;
+  passes.forEach(([ox,oy,alphaMul,widthScale])=>{
+    ctx.strokeStyle=action.kind==="eraser"?"rgba(225,29,99,.42)":action.color;
+    for(let i=from;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i];
+      ctx.globalAlpha=baseAlpha*alphaMul*
+        ((a[3]===undefined?1:a[3])+(b[3]===undefined?1:b[3]))/2;
+      ctx.lineWidth=Math.max(.7,((a[2]||action.width||.004)+
+        (b[2]||action.width||.004))/2*W*widthScale);
+      ctx.beginPath();
+      ctx.moveTo(a[0]*W+ox,a[1]*H+oy);
+      ctx.lineTo(b[0]*W+ox,b[1]*H+oy);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+  action.drawn=pts.length;
+}
 ["paper","ms"].forEach(k=>{
   const sc=scrollEl(k);
   const pointers=new Map(),rejected=new Set();
@@ -2448,7 +2512,7 @@ function hideInkCursor(){$("#inkCursor").classList.remove("show")}
     return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
   };
   const isPalm=e=>e.pointerType==="touch"&&
-    ((e.width||0)>42||(e.height||0)>42||(e.width||0)*(e.height||0)>1500);
+    ((e.width||0)>34||(e.height||0)>34||(e.width||0)*(e.height||0)>950);
   function cancelAction(restore){
     if(!action)return;
     clearTimeout(action.holdTimer);
@@ -2636,11 +2700,16 @@ function hideInkCursor(){$("#inkCursor").classList.remove("show")}
     if(e.pointerType==="pen"){
       markStylusDetected();
       if(action&&action.pointerType==="touch")cancelAction(true);
-      penDown=true;
+      if(gesture)gesture=null;
+      penDown=true;penActive=true;
     }
     if(isPalm(e)){rejected.add(e.pointerId);return}
     if(e.pointerType==="touch"){
-      if(penDown||Date.now()-penLiftedAt<280){
+      /* Palm rejection: while the pen is down (or just lifted) every
+         touch contact is ignored — it must not scroll, pinch, or
+         cancel the stroke being written. */
+      if(penDown||penActive||Date.now()-penLiftedAt<450||
+         Date.now()-penLiftedAtGlobal<450){
         rejected.add(e.pointerId);return;
       }
       beginTouchSession(e);
@@ -2648,6 +2717,8 @@ function hideInkCursor(){$("#inkCursor").classList.remove("show")}
     pointers.set(e.pointerId,{type:e.pointerType,x:e.clientX,y:e.clientY,
       startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
     if(e.pointerType==="touch"&&pointers.size>=2){
+      if(action&&action.pointerType==="pen"){rejected.add(e.pointerId);
+        pointers.delete(e.pointerId);return}
       if(action&&action.type!=="finger-scroll")cancelAction(true);
       gesture=null;startGesture();
       e.preventDefault();return;
@@ -2800,22 +2871,13 @@ function hideInkCursor(){$("#inkCursor").classList.remove("show")}
         action.x1=snapped[0];action.y1=snapped[1];
       }
     });
-    if(e.getPredictedEvents&&action.points&&!action.recognized){
-      const predicted=e.getPredictedEvents();
-      if(predicted.length){
-        const raw=pagePoint(action.pageEl,predicted[predicted.length-1]);
-        const copy=Object.assign({},action,{smooth:action.smooth.slice()});
-        const smooth=stabilizePoint(raw,copy,
-          (action.settings&&action.settings.stabilizer)||0,aspect);
-        const last=action.points[action.points.length-1];
-        overlayState.live=Object.assign({},action,{
-          points:action.points.concat([[smooth[0],smooth[1],last[2],last[3]]])});
-      }else overlayState.live=action;
-    }else overlayState.live=action;
-    redrawOverlay(k,action.page);
+    overlayState.live=action;
+    if(action.points&&!action.recognized)drawLiveSegments(k,action);
+    else redrawOverlay(k,action.page);
   });
   function finishAction(e,cancelled){
-    if(e.pointerType==="pen"){penDown=false;penLiftedAt=Date.now()}
+    if(e.pointerType==="pen"){penDown=false;penActive=false;
+      penLiftedAt=Date.now();penLiftedAtGlobal=Date.now()}
     const wasTouch=e.pointerType==="touch";
     pointers.delete(e.pointerId);rejected.delete(e.pointerId);
     if(gesture&&pointers.size<2)gesture=null;
@@ -2894,13 +2956,13 @@ function hideInkCursor(){$("#inkCursor").classList.remove("show")}
   });
   sc.addEventListener("dblclick",()=>{
     if(tool!=="hand")return;
-    zoom[k]=zoom[k]>1.05?1:1.8;applyZoom(k);
+    setZoom(k,zoom[k]>1.05?1:1.8);
   });
 });
 $("#panes").addEventListener("gesturestart",e=>e.preventDefault());
 $("#undoBtn").onclick=()=>undoInk(activePane);
 $("#redoBtn").onclick=()=>redoInk(activePane);
-window.addEventListener("resize",()=>{sizeInk("paper");sizeInk("ms")});
+window.addEventListener("resize",()=>{sizeInk("paper");sizeInk("ms");applyZoom("paper");applyZoom("ms")});
 applyToolbarSettings();setTool("hand");syncUndo();syncDeskMenu();
 beginAnnotationSession(annotationIdentityForDoc(currentDoc));
 window.PaperflyInk={
@@ -2983,7 +3045,108 @@ $("#calcGrid").addEventListener("click",e=>{
   const b=e.target.closest("[data-calc]");if(b)calcKey(b.dataset.calc)});
 $("#calcBtn").onclick=()=>{
   const c=$("#calcPop"),open=c.classList.toggle("show");
-  $("#calcBtn").setAttribute("aria-expanded",open);calcShow()};
+  $("#calcBtn").setAttribute("aria-expanded",open);calcShow();
+  if(open)clampCalc()};
+
+/* ---------- Apple Pencil taps on desk UI ----------
+   Pencil taps on the selection bar / toolbar / top bar were dead
+   (finger worked): Safari does not reliably turn a pen tap inside
+   these scrollable glass bars into a click. Fire the button on pen
+   pointerup ourselves and swallow the native click if it follows,
+   so nothing ever triggers twice. */
+(function(){
+  const UI=".desk-bar,.desk-toolbar,#selectionBar,#toolSettings,"+
+    "#calcPop,#menuPop,#revisionPop,#zoomPill,#textPop";
+  let down=null,suppress=null;
+  document.addEventListener("pointerdown",e=>{
+    if(e.pointerType!=="pen"||!e.target.closest)return;
+    const b=e.target.closest("button");
+    if(!b||!b.closest(UI))return;
+    markStylusDetected();
+    down={b,x:e.clientX,y:e.clientY,at:Date.now()};
+  },true);
+  document.addEventListener("pointerup",e=>{
+    if(e.pointerType!=="pen"||!down)return;
+    const d=down;down=null;
+    const b=e.target.closest?e.target.closest("button"):null;
+    if(b!==d.b||b.disabled)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>16)return;
+    if(Date.now()-d.at>900)return; /* long hold = settings, handled elsewhere */
+    suppress={b,until:Date.now()+700};
+    b.click();
+  },true);
+  document.addEventListener("pointercancel",e=>{
+    if(e.pointerType==="pen")down=null;
+  },true);
+  document.addEventListener("click",e=>{
+    if(!e.isTrusted||!suppress||Date.now()>suppress.until)return;
+    const b=e.target.closest?e.target.closest("button"):null;
+    if(b===suppress.b){e.preventDefault();e.stopPropagation();suppress=null}
+  },true);
+})();
+
+/* ---------- zoom pill (bottom left) ---------- */
+$("#zoomIn").onclick=()=>setZoom(activePane,zoom[activePane]*1.2);
+$("#zoomOut").onclick=()=>setZoom(activePane,zoom[activePane]/1.2);
+$("#zoomVal").onclick=()=>setZoom(activePane,1);
+syncZoomPill();
+
+/* ---------- calculator: drag anywhere, resize from the corner ---------- */
+function clampCalc(){
+  const c=$("#calcPop");if(!c.classList.contains("show"))return;
+  const r=c.getBoundingClientRect();
+  const x=Math.min(Math.max(6,r.left),Math.max(6,innerWidth-r.width-6));
+  const y=Math.min(Math.max(6,r.top),Math.max(6,innerHeight-r.height-6));
+  c.style.left=x+"px";c.style.top=y+"px";c.style.right="auto";
+}
+(function(){
+  const pop=$("#calcPop"),head=$("#calcHead"),grip=$("#calcResize");
+  let drag=null;
+  head.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button"))return;
+    const r=pop.getBoundingClientRect();
+    drag={mode:"move",id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+    pop.style.left=r.left+"px";pop.style.top=r.top+"px";pop.style.right="auto";
+    try{head.setPointerCapture(e.pointerId)}catch(err){}
+    e.preventDefault();
+  });
+  grip.addEventListener("pointerdown",e=>{
+    const r=pop.getBoundingClientRect();
+    drag={mode:"resize",id:e.pointerId,x:e.clientX,y:e.clientY,
+      w:r.width,h:r.height};
+    pop.style.left=r.left+"px";pop.style.top=r.top+"px";pop.style.right="auto";
+    try{grip.setPointerCapture(e.pointerId)}catch(err){}
+    e.preventDefault();e.stopPropagation();
+  });
+  const move=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    e.preventDefault();
+    if(drag.mode==="move"){
+      const r=pop.getBoundingClientRect();
+      pop.style.left=Math.min(Math.max(6,e.clientX-drag.dx),
+        Math.max(6,innerWidth-r.width-6))+"px";
+      pop.style.top=Math.min(Math.max(6,e.clientY-drag.dy),
+        Math.max(6,innerHeight-r.height-6))+"px";
+    }else{
+      pop.style.width=Math.min(Math.max(220,drag.w+e.clientX-drag.x),
+        innerWidth-16)+"px";
+      pop.style.height=Math.min(Math.max(320,drag.h+e.clientY-drag.y),
+        innerHeight-16)+"px";
+      clampCalc();
+    }
+  };
+  head.addEventListener("pointermove",move);
+  grip.addEventListener("pointermove",move);
+  const end=e=>{if(drag&&drag.id===e.pointerId)drag=null};
+  head.addEventListener("pointerup",end);
+  head.addEventListener("pointercancel",end);
+  grip.addEventListener("pointerup",end);
+  grip.addEventListener("pointercancel",end);
+  $("#calcClose").onclick=()=>{
+    pop.classList.remove("show");
+    $("#calcBtn").setAttribute("aria-expanded","false")};
+  addEventListener("resize",clampCalc);
+})();
 
 /* ================= PDF upload ================= */
 const pdfInput=$("#pdfInput");

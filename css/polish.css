@@ -1211,3 +1211,108 @@ header.site .wordmark .wing-ico{
 .hero-model-tag:hover{background:rgba(8,145,201,.85);color:#fff;transform:translateY(-1px)}
 .hero-model-tag:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.hero-model-tag{transition:none}}
+
+/* ===== v24 — desk fixes: floating top pills, centred paper, zoom pill,
+   movable/resizable calculator, palm rejection, pen-tap targets ===== */
+
+/* writing tools own every pointer: no native scroll/pinch takeover
+   while a pen or palm is on the paper (JS handles finger scroll) */
+#panes:not([data-tool="hand"]) .pane-scroll{touch-action:none}
+#panes[data-tool="hand"] .pane-scroll{touch-action:pan-x pan-y}
+
+/* pen taps land: no pan-gesture stealing taps on desk buttons */
+.desk-bar button,.desk-toolbar button,.selection-bar button,
+.tool-settings button,#calcPop button,#menuPop button,
+#revisionPop button,.zoom-pill button{touch-action:manipulation}
+.desk-toolbar .tool,.selection-bar button{touch-action:pan-x}
+
+/* --- top bar: floating translucent glass pills, no solid bar --- */
+#view-workspace{position:relative}
+.desk-bar{position:absolute;top:0;left:0;right:0;z-index:30;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  padding:10px 12px 6px;gap:8px;pointer-events:none;align-items:center}
+.desk-bar>*{pointer-events:auto}
+.desk-back,.desk-title,.desk-tabs,.desk-pill,.desk-done{
+  background:linear-gradient(160deg,rgba(40,56,92,.52),rgba(8,14,28,.58))!important;
+  -webkit-backdrop-filter:blur(20px) saturate(190%);
+  backdrop-filter:blur(20px) saturate(190%);
+  border:1px solid rgba(255,255,255,.20)!important;border-radius:999px!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.28)!important}
+.desk-back{width:42px;height:42px;min-height:42px;color:#fff;flex:none}
+.desk-title{padding:6px 16px 7px;flex:0 1 auto;min-width:0;line-height:1.25}
+.desk-title b{font-size:.94rem;color:#fff}
+.desk-title span{font-size:.76rem;color:#aebadd}
+#wsOpenOrig{font-size:.76rem;color:#67e8f9;font-weight:800}
+.desk-tabs{padding:3px;margin:0 auto}
+.desk-tabs button{border-radius:999px;color:#dbe7f7;background:transparent}
+.desk-tabs button.on{background:rgba(245,240,230,.96)!important;color:#15161c!important}
+.desk-actions{gap:7px;margin-left:0}
+.desk-pill{height:42px;padding:0 14px;color:#fff}
+.desk-pill.on{background:linear-gradient(160deg,rgba(255,224,102,.94),rgba(255,208,46,.94))!important;color:#151c36}
+#calcBtn{width:42px;padding:0;justify-content:center}
+.desk-done{height:42px;padding:0 16px;color:#fff;
+  background:linear-gradient(155deg,rgba(34,211,238,.88),rgba(8,145,201,.88) 60%,rgba(37,99,235,.88))!important}
+.desk-done.done{background:linear-gradient(155deg,rgba(34,197,94,.9),rgba(22,163,74,.9))!important}
+/* paper starts clear of the floating pills */
+.pane-scroll{padding-top:84px}
+.pane.real .pane-scroll{padding-top:84px}
+.menu-pop{top:66px}
+@media (max-width:860px){
+  .desk-bar{padding:8px 8px 4px;flex-wrap:wrap}
+  .desk-title{padding:6px 13px}
+  .desk-tabs{order:3;width:100%;margin:2px 0 0}
+  .desk-tabs button{flex:1;justify-content:center}
+  .pane-scroll,.pane.real .pane-scroll{padding-top:126px}
+  .menu-pop{top:112px}
+}
+
+/* --- zoom pill, bottom left --- */
+.zoom-pill{position:fixed;z-index:45;display:none;align-items:center;gap:2px;
+  left:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:4px;border-radius:999px;color:#f2f6ff;
+  background:linear-gradient(160deg,rgba(40,56,92,.55),rgba(8,14,28,.62));
+  -webkit-backdrop-filter:blur(20px) saturate(190%);
+  backdrop-filter:blur(20px) saturate(190%);
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 16px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
+body.desk-mode .zoom-pill{display:flex}
+.zoom-pill button{min-width:40px;height:40px;min-height:40px;padding:0 8px;
+  border-radius:999px;color:#f2f6ff;font-size:1.15rem;font-weight:850;
+  display:grid;place-items:center}
+.zoom-pill button:hover{background:rgba(255,255,255,.14)}
+.zoom-pill #zoomVal{min-width:58px;font-size:.86rem;font-variant-numeric:tabular-nums}
+@media (max-width:900px){
+  .zoom-pill{left:10px;
+    bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+
+/* --- calculator: draggable + resizable floating panel --- */
+.calc-pop{top:76px;right:14px;width:272px;max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px);border-radius:22px;padding:10px 12px 14px;
+  flex-direction:column;overflow:hidden}
+.calc-pop.show{display:flex}
+.calc-head{display:flex;align-items:center;gap:8px;padding:2px 2px 9px;
+  cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;
+  color:#151c36;font-weight:900;font-size:.92rem}
+.calc-head:active{cursor:grabbing}
+.calc-grip{display:inline-flex;gap:3px;margin-right:2px}
+.calc-grip i{width:5px;height:5px;border-radius:50%;background:#9aa3c4}
+.calc-head span:nth-child(2){flex:1}
+.calc-close{width:30px;height:30px;min-height:30px;border-radius:50%;
+  display:grid;place-items:center;font-size:1.15rem;color:#151c36;
+  background:rgba(21,28,54,.08)}
+.calc-display{flex:none}
+.calc-grid{flex:1;min-height:0;grid-auto-rows:1fr}
+.calc-grid button{min-height:44px;padding:8px 0}
+.calc-resize{position:absolute;right:3px;bottom:3px;width:30px;height:30px;
+  cursor:nwse-resize;touch-action:none;border-radius:0 0 18px 0;
+  background:linear-gradient(135deg,transparent 52%,rgba(21,28,54,.45) 52%,
+    rgba(21,28,54,.45) 60%,transparent 60%,transparent 70%,
+    rgba(21,28,54,.45) 70%,rgba(21,28,54,.45) 78%,transparent 78%)}
+.zoom-pill{z-index:43}
+@media (max-width:900px){
+  .selection-bar{bottom:calc(128px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+.pdf-status.viewer-note{padding-top:84px}
+@media (max-width:860px){.pdf-status.viewer-note{padding-top:126px}}
