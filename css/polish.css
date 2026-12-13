@@ -1196,3 +1196,18 @@ header.site .wordmark .wing-ico{
    centred above the Past Papers card, never on a white sheet */
 #wingCanvas,#footerWing{background:transparent}
 #wingCanvas{display:block;margin-left:auto;margin-right:auto}
+
+/* v23 — hero is a random study model (atom / rocket / DNA / planet…)
+   above the Past Papers card; small name pill, tap either for another */
+.hero-visual{position:relative}
+.hero-model-tag{position:absolute;top:10px;right:10px;z-index:4;
+  padding:6px 12px;border-radius:999px;cursor:pointer;
+  font:700 .78rem/1 Archivo,system-ui,sans-serif;letter-spacing:.02em;
+  color:#a5f3fc;background:rgba(8,20,38,.72);
+  border:1px solid rgba(103,232,249,.45);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+  transition:transform .18s ease,background .18s ease,color .18s ease}
+.hero-model-tag:hover{background:rgba(8,145,201,.85);color:#fff;transform:translateY(-1px)}
+.hero-model-tag:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){.hero-model-tag{transition:none}}

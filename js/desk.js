@@ -13,7 +13,7 @@ function coverPage(d,kind){
     <div class="cover-top">
       <div class="barcode">* 0000800000001 *<i></i></div>
       <div class="board-mark">${d.board==="Cambridge"?"CAMBRIDGE":"Pearson Edexcel"}
-        <small>${d.board==="Cambridge"?"International Education":"International Qualifications"}</small></div>
+        <small>${d.board==="Cambridge"?"International Education":"International Exams"}</small></div>
     </div>
     <div class="qual-big">${d.qual}${d.qualShort==="IGCSE"?"™":""}</div>
     <div class="cand"><span>CANDIDATE<br>NAME</span><span class="box"></span></div>

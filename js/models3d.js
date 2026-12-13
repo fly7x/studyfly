@@ -1371,9 +1371,266 @@ if(/physics|physical science/.test(n)){ /* atom */
   g.rotation.y=-.45;
   return g;
 }
+/* ---- hero: a random study model above the Past Papers card ----
+   A different one each load from the pool below (atom, rocket, DNA,
+   ringed planet, globe, book, flask, telescope, microscope, ...).
+   It auto-rotates, swaps itself every few seconds, and a tap swaps
+   it straight away. The paperfly wing stays in the logo + footer. */
+function buildHeroExtra(kind){
+  const g=new THREE.Group();
+  const W=subjMat(0xf6f8fc,.28),C=subjMat(0x22d3ee,.25),B=subjMat(0x2563eb,.3),
+        A=subjMat(YELLOW,.3),N=subjMat(NAVY,.45),D=subjMat(0x141a2c,.5);
+  const metal=new THREE.MeshStandardMaterial({color:0xaab8d4,roughness:.25,metalness:.9});
+  const glass=new THREE.MeshPhysicalMaterial({color:0xbfe3ff,roughness:.08,metalness:.1,
+    transparent:true,opacity:.4,clearcoat:1,side:THREE.DoubleSide});
+  const sph=(r,mat,x,y,z,sx,sy,sz)=>{const m=SM(new THREE.SphereGeometry(r,28,20),mat,x,y,z);
+    if(sx)m.scale.set(sx,sy,sz);g.add(m);return m};
+  const box=(w,h,d,mat,x,y,z,rx,ry,rz)=>{const m=SM(new THREE.BoxGeometry(w,h,d),mat,x,y,z,rx,ry,rz);g.add(m);return m};
+  const cyl=(r1,r2,h,mat,x,y,z,rx,ry,rz)=>{const m=SM(new THREE.CylinderGeometry(r1,r2,h,26),mat,x,y,z,rx,ry,rz);g.add(m);return m};
+  const cone=(r,h,mat,x,y,z,rx,ry,rz)=>{const m=SM(new THREE.ConeGeometry(r,h,26),mat,x,y,z,rx,ry,rz);g.add(m);return m};
+  const tor=(r,t,mat,x,y,z,rx,ry,rz)=>{const m=SM(new THREE.TorusGeometry(r,t,14,48),mat,x,y,z,rx,ry,rz);g.add(m);return m};
+  const stars=(n,r)=>{for(let i=0;i<n;i++){const a=i*2.39996,y=((i*53)%100)/100*2-1;
+    const rr=r+((i*37)%40)/100;
+    sph(.035+(i%3)*.014,i%3?A:W,Math.cos(a)*rr,y*1.55,Math.sin(a)*rr*.72)}};
+  if(kind==="rocket"){
+    const ship=new THREE.Group();ship.rotation.z=-.30;g.add(ship);
+    const add=m=>{ship.add(m);return m};
+    add(SM(new THREE.CylinderGeometry(.56,.60,1.95,36),W,0,.05,0));
+    add(SM(new THREE.SphereGeometry(.56,36,20),W,0,1.02,0)).scale.y=.55;
+    add(SM(new THREE.ConeGeometry(.50,.95,36),C,0,1.62,0));
+    add(SM(new THREE.SphereGeometry(.11,18,14),A,0,2.12,0));
+    [.78,-.62].forEach((y,i)=>add(SM(new THREE.TorusGeometry(.585,.05,12,44),
+      i?A:C,0,y,0,Math.PI/2,0,0)));
+    [.42,-.02,-.42].forEach((y,i)=>{
+      add(SM(new THREE.TorusGeometry(.165,.045,12,32),N,0,y,.55));
+      const win=add(SM(new THREE.CircleGeometry(.15,28),
+        new THREE.MeshPhysicalMaterial({color:0x38bdf8,roughness:.1,clearcoat:1,
+          emissive:0x0e7490,emissiveIntensity:.7}),0,y,.56));
+    });
+    for(let i=0;i<3;i++){
+      const fin=new THREE.Group();fin.rotation.y=i/3*Math.PI*2+.5;ship.add(fin);
+      const s=new THREE.Shape();
+      s.moveTo(.42,-.35);s.quadraticCurveTo(1.02,-.85,1.06,-1.42);
+      s.lineTo(.48,-1.42);s.quadraticCurveTo(.44,-.9,.42,-.35);
+      const fm=extrude(s,.09,i===1?A:C,.02);fm.position.z=-.045;fin.add(fm);
+    }
+    [-1,1].forEach(side=>{
+      add(SM(new THREE.CylinderGeometry(.21,.23,1.15,24),W,side*.80,-.55,0));
+      add(SM(new THREE.ConeGeometry(.21,.42,24),side<0?A:C,side*.80,.24,0));
+      add(SM(new THREE.CylinderGeometry(.10,.19,.30,20),metal,side*.80,-1.26,0));
+      add(SM(new THREE.TorusGeometry(.215,.032,10,28),N,side*.80,-.18,0,Math.PI/2,0,0));
+    });
+    add(SM(new THREE.CylinderGeometry(.20,.38,.42,26),metal,0,-1.12,0));
+    const flameMat=new THREE.MeshPhysicalMaterial({color:0xf97316,roughness:.3,
+      transparent:true,opacity:.88,emissive:0xea580c,emissiveIntensity:1.15});
+    const flameInMat=new THREE.MeshPhysicalMaterial({color:0xfde047,roughness:.3,
+      transparent:true,opacity:.95,emissive:0xfacc15,emissiveIntensity:1.3});
+    const flames=[];
+    [[0,-1.78,.30,1.05,flameMat],[0,-1.68,.17,.78,flameInMat],
+     [-.80,-1.62,.13,.5,flameMat],[.80,-1.62,.13,.5,flameMat]].forEach(q=>{
+      const f=add(SM(new THREE.ConeGeometry(q[2],q[3],24),q[4],q[0],q[1],0,Math.PI,0,0));
+      f.userData.baseY=q[1];f.userData.baseH=q[3];flames.push(f)});
+    tor(1.92,.02,C,0,-.1,-.25,Math.PI/2.5,0,.45);
+    stars(15,1.75);
+    g.userData.animate=t=>{
+      flames.forEach((f,i)=>{
+        const k=1+Math.sin(t*17+i*2.1)*.14+Math.sin(t*29+i)*.07;
+        f.scale.set(2-k*.92,k,2-k*.92);
+        f.position.y=f.userData.baseY-(k-1)*f.userData.baseH*.5;
+      });
+      ship.position.y=Math.sin(t*1.6)*.05;
+    };
+    return g;
+  }
+  if(kind==="telescope"){
+    cyl(.62,.78,.14,N,0,-1.55,0);
+    [[-.62,.42],[.62,.42],[0,-.72]].forEach(q=>{
+      const leg=cyl(.045,.045,1.75,metal,q[0]*.62,-.78,q[1]*.62,0,0,0);
+      leg.rotation.set(q[1]*.62,0,-q[0]*.62);
+      sph(.09,N,q[0],-1.52,q[1]);
+    });
+    sph(.24,N,0,-.08,0);
+    box(.5,.3,.5,B,0,-.22,0,0,.4,0);
+    const tubeG=new THREE.Group();tubeG.position.set(-.12,.42,0);
+    tubeG.rotation.z=-.72;g.add(tubeG);
+    const add=m=>{tubeG.add(m);return m};
+    add(SM(new THREE.CylinderGeometry(.30,.34,2.35,34),W,0,0,0));
+    add(SM(new THREE.CylinderGeometry(.345,.345,.5,34),C,0,.92,0));
+    add(SM(new THREE.TorusGeometry(.33,.05,12,40),A,0,1.18,0,Math.PI/2,0,0));
+    add(SM(new THREE.CircleGeometry(.29,34),
+      new THREE.MeshPhysicalMaterial({color:0x7dd3fc,roughness:.05,clearcoat:1,
+        emissive:0x0369a1,emissiveIntensity:.85,side:THREE.DoubleSide}),0,1.19,0,-Math.PI/2,0,0));
+    [-.55,.35].forEach(y=>add(SM(new THREE.TorusGeometry(.335,.04,12,40),N,0,y,0,Math.PI/2,0,0)));
+    add(SM(new THREE.CylinderGeometry(.09,.13,.55,20),N,0,-1.38,0));
+    add(SM(new THREE.CylinderGeometry(.15,.15,.18,20),A,0,-1.7,0));
+    add(SM(new THREE.CylinderGeometry(.075,.085,.95,18),B,.42,.55,0));
+    add(SM(new THREE.CylinderGeometry(.1,.1,.16,18),N,.42,1.06,0));
+    box(.3,.08,.08,metal,.2,.1,0).rotation.z=0;
+    const planet=sph(.30,A,-1.55,1.5,-.45);
+    tor(.52,.035,C,-1.55,1.5,-.45,Math.PI/2.4,0,.4);
+    sph(.16,W,1.62,1.28,-.5);
+    stars(13,1.8);
+    g.userData.animate=t=>{planet.position.y=1.5+Math.sin(t*1.3)*.07};
+    return g;
+  }
+  if(kind==="microscope"){
+    box(1.75,.2,1.18,N,.05,-1.5,0);
+    box(1.5,.12,.95,B,.05,-1.36,0);
+    [[-.65,.42],[.75,.42],[-.65,-.42],[.75,-.42]].forEach(q=>sph(.09,D,q[0],-1.62,q[1]));
+    const pillar=box(.30,2.0,.34,C,-.68,-.42,0,0,0,.10);
+    box(.24,1.5,.26,N,-.52,-.25,-.0,0,0,.10);
+    box(1.6,.12,1.12,D,.12,-.58,0);
+    box(1.42,.05,.94,metal,.12,-.50,0);
+    box(.9,.045,.42,glass,.22,-.455,0,0,.18,0);
+    sph(.13,A,.22,-.42,0,1,.32,1);
+    cyl(.30,.36,.2,N,.12,-.82,0);
+    const lampMat=new THREE.MeshPhysicalMaterial({color:0xfde68a,roughness:.2,
+      emissive:0xf59e0b,emissiveIntensity:1.1});
+    cyl(.2,.2,.06,lampMat,.12,-.70,0);
+    cyl(.36,.36,.22,N,.14,-.08,0);
+    tor(.36,.045,A,.14,-.08,0,Math.PI/2,0,0);
+    [[.14,-.34,0,0],[-.08,-.30,.16,.5],[.36,-.30,-.16,-.5]].forEach(q=>{
+      cone(.085,.34,metal,q[0],q[1],q[2],Math.PI,0,q[3]);
+      cyl(.055,.07,.14,C,q[0],q[1]-.2,q[2],0,0,q[3]);
+    });
+    const tubeG=new THREE.Group();tubeG.position.set(-.18,.72,0);
+    tubeG.rotation.z=.52;g.add(tubeG);
+    const add=m=>{tubeG.add(m);return m};
+    add(SM(new THREE.CylinderGeometry(.20,.23,1.55,30),W,0,0,0));
+    add(SM(new THREE.TorusGeometry(.215,.04,12,36),C,0,.45,0,Math.PI/2,0,0));
+    add(SM(new THREE.TorusGeometry(.23,.04,12,36),A,0,-.55,0,Math.PI/2,0,0));
+    add(SM(new THREE.CylinderGeometry(.24,.20,.34,26),N,0,.94,0));
+    add(SM(new THREE.CircleGeometry(.16,26),
+      new THREE.MeshPhysicalMaterial({color:0x7dd3fc,roughness:.05,clearcoat:1,
+        emissive:0x0369a1,emissiveIntensity:.8,side:THREE.DoubleSide}),0,1.12,0,-Math.PI/2,0,0));
+    [-1,1].forEach(side=>{
+      cyl(.21,.21,.12,A,-.66,-.95,side*.30,Math.PI/2,0,0);
+      cyl(.07,.07,.3,metal,-.66,-.95,side*.16,Math.PI/2,0,0);
+    });
+    sph(.12,C,1.15,.55,-.4);sph(.09,A,1.32,-.05,.3);sph(.08,W,-1.25,1.15,-.3);
+    g.userData.animate=t=>{lampMat.emissiveIntensity=1.0+Math.sin(t*2.4)*.35};
+    return g;
+  }
+  /* ringed planet */
+  const pc=document.createElement("canvas");pc.width=1024;pc.height=512;
+  const px=pc.getContext("2d");
+  ["#0b3b6e","#1273b8","#7dd3fc","#e0f2fe","#38bdf8","#1d6fd1","#a5f3fc","#0e4d92"]
+    .forEach((c,i)=>{px.fillStyle=c;px.fillRect(0,i*64,1024,64)});
+  px.fillStyle="rgba(255,255,255,.5)";
+  for(let i=0;i<42;i++){px.beginPath();
+    px.ellipse((i*197)%1024,(i*89)%512,64+(i%5)*24,9+(i%3)*5,0,0,7);px.fill()}
+  px.fillStyle="rgba(255,208,46,.92)";
+  px.beginPath();px.ellipse(690,306,92,42,0,0,7);px.fill();
+  const planetTex=new THREE.CanvasTexture(pc);
+  if(THREE.SRGBColorSpace)planetTex.colorSpace=THREE.SRGBColorSpace;
+  const planet=sph(1.02,new THREE.MeshPhysicalMaterial({map:planetTex,roughness:.38,clearcoat:.65}),0,.08,0);
+  planet.rotation.z=.16;
+  sph(1.13,new THREE.MeshPhysicalMaterial({color:0x38bdf8,transparent:true,opacity:.16,
+    roughness:.1,clearcoat:1,side:THREE.BackSide}),0,.08,0);
+  const rc=document.createElement("canvas");rc.width=rc.height=512;
+  const rx2=rc.getContext("2d");
+  const grad=rx2.createRadialGradient(256,256,120,256,256,256);
+  grad.addColorStop(0,"rgba(255,208,46,0)");
+  grad.addColorStop(.18,"rgba(255,208,46,.95)");
+  grad.addColorStop(.42,"rgba(255,255,255,.9)");
+  grad.addColorStop(.62,"rgba(34,211,238,.75)");
+  grad.addColorStop(.82,"rgba(255,255,255,.55)");
+  grad.addColorStop(1,"rgba(34,211,238,0)");
+  rx2.fillStyle=grad;rx2.fillRect(0,0,512,512);
+  const ringTex=new THREE.CanvasTexture(rc);
+  if(THREE.SRGBColorSpace)ringTex.colorSpace=THREE.SRGBColorSpace;
+  const ring=SM(new THREE.RingGeometry(1.28,2.02,72),
+    new THREE.MeshPhysicalMaterial({map:ringTex,transparent:true,roughness:.4,
+      clearcoat:.6,side:THREE.DoubleSide}),0,.08,0,Math.PI/2.35,0,.28);
+  g.add(ring);
+  const moons=new THREE.Group();moons.position.y=.08;g.add(moons);
+  const moon1=SM(new THREE.SphereGeometry(.20,24,18),W,1.85,.55,.35);moons.add(moon1);
+  const moon2=SM(new THREE.SphereGeometry(.13,20,14),A,-1.7,-.45,-.3);moons.add(moon2);
+  stars(15,1.85);
+  g.userData.animate=t=>{moons.rotation.y=t*.35;planet.rotation.y=t*.12};
+  return g;
+}
+
+/* flat-backed models get a coloured back panel in the hero, so the
+   full auto-rotate never shows a plain dark slab on the dark page */
+function heroBack(m,w,h,x,y,z,rx,ry,color){
+  const panel=SM(new THREE.BoxGeometry(w,h,.045),subjMat(color,.3),x,y,z,rx||0,ry||0,0);
+  m.add(panel);
+  const disc=SM(new THREE.SphereGeometry(Math.min(w,h)*.17,24,18),subjMat(YELLOW,.3),
+    x,y,z-.05,rx||0,ry||0,0);
+  disc.scale.z=.35;m.add(disc);
+  return m;
+}
+const HERO_STUDY=[
+  ["Atom",()=>buildSubjectModel("Chemistry","hero-atom"),1.08],
+  ["Rocket",()=>buildHeroExtra("rocket"),1.02],
+  ["DNA",()=>buildSubjectModel("Biology","hero-dna"),1.30],
+  ["Ringed planet",()=>buildHeroExtra("planet"),1.30],
+  ["Planet & satellite",()=>buildSubjectModel("Physics","hero-space"),1.30],
+  ["Globe",()=>buildSubjectModel("Geography","hero-globe"),1.30],
+  ["Open book",()=>{const m=buildSubjectModel("English Literature","hero-book");m.rotation.x=.58;return m},1.35],
+  ["Flask",()=>buildSubjectModel("Flask","hero-flask"),1.30],
+  ["Molecule",()=>buildSubjectModel("Molecule","hero-molecule"),1.28],
+  ["Telescope",()=>buildHeroExtra("telescope"),1.30],
+  ["Microscope",()=>buildHeroExtra("microscope"),1.35],
+  ["Calculator",()=>heroBack(buildSubjectModel("Accounting","hero-calc"),1.15,1.85,0,0,-.15,0,-.18,0x0891c9),1.95],
+  ["Geometric solid",()=>buildSubjectModel("Solid","hero-solid"),1.32],
+  ["Cell",()=>buildSubjectModel("Cell","hero-cell"),1.32],
+  ["Heart",()=>buildSubjectModel("Heart","hero-heart"),1.30],
+  ["Circuit",()=>heroBack(buildSubjectModel("Circuit","hero-circuit"),2.7,1.7,0,-.15,-.57,0,0,0x0e7490),1.28],
+  ["Pendulum",()=>buildSubjectModel("Pendulum","hero-pendulum"),1.28],
+  ["Laptop",()=>heroBack(buildSubjectModel("Computer Science","hero-laptop"),2.35,1.52,0,.53,-.70,-.14,0,0x0891c9),1.30],
+  ["Element tile",()=>heroBack(buildSubjectModel("Element","hero-element"),1.62,2.02,0,0,-.21,0,-.28,0x0e7490),1.32],
+  ["Protractor",()=>buildSubjectModel("Protractor","hero-protractor"),1.30]
+];
+function buildHeroStudy(){
+  const outer=new THREE.Group();
+  let idx=Math.floor(Math.random()*HERO_STUDY.length);
+  let inner=null,innerAnimate=null,baseScale=1.3,pop=1;
+  const set=i=>{
+    while(outer.children.length){
+      const old=outer.children[0];outer.remove(old);
+      old.traverse(o=>{if(o.geometry)o.geometry.dispose()});
+    }
+    const [name,build,scale]=HERO_STUDY[i];
+    inner=build();baseScale=scale||1.3;pop=0;
+    innerAnimate=inner.userData.animate||null;
+    inner.scale.setScalar(baseScale*.8);
+    inner.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    outer.add(inner);
+    const tag=document.getElementById("heroModelTag");
+    if(tag)tag.textContent=name;
+    const canvas=document.getElementById("wingCanvas");
+    if(canvas)canvas.setAttribute("aria-label",
+      "Interactive 3D "+name.toLowerCase()+". It rotates on its own. Tap it for another random study model.");
+  };
+  outer.userData.swap=()=>{
+    let n=idx;
+    while(n===idx)n=Math.floor(Math.random()*HERO_STUDY.length);
+    idx=n;set(idx);
+  };
+  outer.userData.animate=(t,dt)=>{
+    if(pop<1){
+      pop=Math.min(1,pop+dt*2.4);
+      const e=1-Math.pow(1-pop,3);
+      const back=e+Math.sin(pop*Math.PI)*.06;
+      if(inner)inner.scale.setScalar(baseScale*(.8+.2*back));
+    }
+    if(innerAnimate)innerAnimate(t,dt);
+  };
+  const tag=document.getElementById("heroModelTag");
+  if(tag&&!tag.dataset.bound){
+    tag.dataset.bound="1";
+    tag.addEventListener("click",()=>{outer.userData.swap();wake()});
+  }
+  set(idx);pop=1;
+  if(inner)inner.scale.setScalar(baseScale);
+  return outer;
+}
+
 /* =====================================================================
    Rendering: smooth + high quality, no lag.
-   - Hero wing: its own renderer, 60fps, capped pixel ratio, AA, shadows.
+   - Hero study model: its own renderer, 60fps, capped pixel ratio, AA, shadows.
    - Every other model (hangar, footer wing, subject cards) shares ONE
      WebGL renderer and is snapshotted into its 2D canvas round-robin,
      a few per frame — never 8 contexts fighting, never all at once.
@@ -1548,7 +1805,7 @@ window.paperflySubject3D={observeAll(){
   });
 }};
 
-/* ---- stages: hangar / footer / hero wing ---- */
+/* ---- stages: hangar / footer wing / hero study model ---- */
 let wingStage=null;
 function makeStage(canvas,build,opts){
   const scene=new THREE.Scene();
@@ -1573,7 +1830,8 @@ function makeStage(canvas,build,opts){
   ground.rotation.x=-Math.PI/2;ground.position.y=opts.groundY;
   ground.receiveShadow=true;scene.add(ground);
   const state={rx:opts.rx,ry:opts.ry,trx:opts.rx,try_:opts.ry,
-    dist:opts.dist,tdist:opts.dist,dragging:false,vy:0,pointers:new Map(),pinch:0};
+    dist:opts.dist,tdist:opts.dist,dragging:false,vy:0,pointers:new Map(),pinch:0,
+    downAt:0,downX:0,downY:0,swapAt:0};
   const job={visible:false,last:0,renderedOnce:false,
     dragging(){return state.dragging},
     due(now){
@@ -1583,6 +1841,7 @@ function makeStage(canvas,build,opts){
     },
     render(dt,now){frame(dt,now)}};
   canvas.addEventListener("pointerdown",e=>{
+    state.downAt=performance.now();state.downX=e.clientX;state.downY=e.clientY;
     state.pointers.set(e.pointerId,[e.clientX,e.clientY]);
     state.dragging=true;state.vy=0;wake();
     try{canvas.setPointerCapture(e.pointerId)}catch(err){}
@@ -1604,8 +1863,12 @@ function makeStage(canvas,build,opts){
       state.trx=THREE.MathUtils.clamp(state.trx+dy*.006,-.85,1.0);
   });
   const release=e=>{
+    const wasTap=opts.tapSwap&&model.userData.swap&&state.pointers.size===1&&
+      performance.now()-state.downAt<380&&
+      Math.hypot(e.clientX-state.downX,e.clientY-state.downY)<7;
     state.pointers.delete(e.pointerId);state.pinch=0;
     if(!state.pointers.size)state.dragging=false;
+    if(wasTap){model.userData.swap();state.swapAt=0;wake()}
   };
   canvas.addEventListener("pointerup",release);
   canvas.addEventListener("pointercancel",release);
@@ -1632,12 +1895,17 @@ function makeStage(canvas,build,opts){
       if(opts.sway&&!reduced){
         state.try_=opts.ry+Math.sin(t*.5)*opts.sway;
         state.trx=opts.rx+Math.sin(t*.37+1)*.05;
-      }else if(opts.auto&&!reduced)state.try_+=dt*.16;
+      }else if(opts.auto&&!reduced)state.try_+=dt*(opts.spinSpeed||.16);
     }
     const ease=reduced?1:1-Math.pow(.0018,dt);
     state.rx+=(state.trx-state.rx)*ease;
     state.ry+=(state.try_-state.ry)*ease;
     state.dist+=(state.tdist-state.dist)*ease;
+    if(opts.cycleEvery&&model.userData.swap&&!reduced){
+      if(!state.swapAt)state.swapAt=t+opts.cycleEvery;
+      else if(t>=state.swapAt){model.userData.swap();state.swapAt=t+opts.cycleEvery}
+    }
+    if(model.userData.animate)model.userData.animate(t,dt);
     model.rotation.set(state.rx,state.ry,Math.sin(t*.7)*.012);
     model.position.y=(opts.baseY||0)+Math.sin(t*1.05)*(reduced?0:.08);
     if(model.userData.beacon)model.userData.beacon.visible=(t%1.6)<1.25;
@@ -1666,7 +1934,7 @@ function makeStage(canvas,build,opts){
   return job;
 }
 const STAGES=[
- ["wingCanvas",buildFeatherWing,{direct:true,shadowSize:1024,rx:.05,ry:-.10,sway:.20,dist:9.2,minDist:6,maxDist:15,auto:true,groundY:-2.95,camX:0,camY:.55,lookY:0,baseY:-.08}],
+ ["wingCanvas",buildHeroStudy,{direct:true,shadowSize:1024,rx:.06,ry:-.35,dist:8.6,minDist:6,maxDist:14,auto:true,spinSpeed:.42,cycleEvery:14,tapSwap:true,groundY:-2.55,camX:0,camY:.45,lookY:0,baseY:.12}],
  ["footerWing",buildFeatherWing,{fps:30,pr:1.5,rx:.05,ry:-.10,sway:.20,dist:8.8,minDist:6,maxDist:14,auto:true,groundY:-2.95,camX:0,camY:.5,lookY:0,baseY:-.05}],
  ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:16.8,minDist:10,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
  ["modelEngine",buildEngineModel,{fps:30,pr:1.4,rx:.12,ry:-.7,dist:8.6,minDist:5,maxDist:14,auto:true,groundY:-2.3,camY:1.1}],

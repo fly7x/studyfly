@@ -137,7 +137,7 @@ terms:{title:"Terms of Service",body:`
  <h3>1. What paperfly is</h3>
  <p>paperfly is a personal exam-study platform for finding, opening and annotating past papers from Cambridge International (IGCSE, AS &amp; A Level) and Pearson Edexcel (International GCSE (9-1), International AS &amp; A Level). By using paperfly you agree to these Terms, the Privacy Policy, the Cookie Policy, the Acceptable Use &amp; Academic Integrity policy and the DMCA &amp; Copyright policy.</p>
  <h3>2. No affiliation with the exam boards</h3>
- <p>paperfly is not affiliated with, sponsored or endorsed by Cambridge University Press &amp; Assessment, Cambridge International, or Pearson Education Limited. “Cambridge IGCSE” is a trademark of Cambridge University Press &amp; Assessment; “Edexcel” and “Pearson” are trademarks of Pearson Education Limited. Subject names and syllabus codes (including (9-1) codes) are used only to identify the qualifications students are studying for.</p>
+ <p>paperfly is not affiliated with, sponsored or endorsed by Cambridge University Press &amp; Assessment, Cambridge International, or Pearson Education Limited. “Cambridge IGCSE” is a trademark of Cambridge University Press &amp; Assessment; “Edexcel” and “Pearson” are trademarks of Pearson Education Limited. Subject names and syllabus codes (including (9-1) codes) are used only to identify the exams students are studying for.</p>
  <h3>3. Past papers and other board material</h3>
  <p>Question papers, mark schemes, examiner reports and grade thresholds remain the copyright of their exam board. Where paperfly shows a real paper, it is embedded from the board's official website for private study. You may not copy, redistribute, sell, or republish board material obtained through paperfly, and you must follow the board's own terms for any paper you download from them.</p>
  <h3>4. Your uploads and annotations</h3>
@@ -204,7 +204,7 @@ acceptable:{title:"Acceptable Use & Academic Integrity",body:`
  <h3>Use paperfly to study honestly</h3>
  <ul>
   <li>Only use past papers released by the exam boards after the exam.</li>
-  <li>Never seek, upload, share or store leaked, stolen, embargoed or “predicted” live exam material. Anyone offering it is scamming you and risking your qualification.</li>
+  <li>Never seek, upload, share or store leaked, stolen, embargoed or “predicted” live exam material. Anyone offering it is scamming you and risking your exam results.</li>
   <li>Only upload PDFs and notes you have the right to use.</li>
   <li>Do not copy, scrape or redistribute the boards' papers or paperfly's catalogue, artwork or 3D models for commercial use.</li>
   <li>Do not attempt to break, overload or gain unauthorised access to paperfly or the boards' sites.</li>
@@ -254,9 +254,9 @@ $("#legalOverlay").addEventListener("pointerdown",e=>{
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("#legalOverlay").hidden)closeLegal()});
 
-/* ================= Papers: home -> qualification -> subject =================
+/* ================= Papers: home -> your exam -> subject =================
    Tapping Papers opens its own page ("Which exam is yours?"), tapping a
-   qualification opens that qualification's subject list, tapping a subject
+   exam opens that exam's subject list, tapping a subject
    opens its papers with filters. Counts are computed from paperfly's actual
    catalogue (subjects, catalogue entries, sittings, available papers). */
 const lib={page:"home",shelf:0,subject:0,query:"",qualQuery:"",sort:"subject",category:null,
@@ -340,9 +340,9 @@ function eraEntries(era){
     b+catalogueEntries(sh,sub,era.years),0),0);
 }
 
-/* ---- Papers: qualifications -> subjects -> subject papers ---- */
+/* ---- Papers: exams -> subjects -> subject papers ---- */
 let papersHomeRendered=false;
-/* Stepped Papermunch flow: Papers (qualifications) -> click IGCSE and the
+/* Stepped Papermunch flow: Papers (exams) -> click IGCSE and the
    subjects view opens -> click a subject and its papers view opens
    (year / sitting / variant). Each step is its own view, with back
    navigation; chevron dropdowns live inside the views. */
@@ -395,7 +395,7 @@ function setShelf(i){openQual(i)}
 function renderBackToIt(){
   const box=$("#backToIt");if(!box)return;
   if(typeof lastOpened==="undefined"||!lastOpened.started){
-    box.innerHTML=`<p class="back-empty">No paper opened yet. Choose a qualification below to start.</p>`;
+    box.innerHTML=`<p class="back-empty">No paper opened yet. Choose your exam below to start.</p>`;
     return;
   }
   const d=lastOpened.doc;
@@ -498,7 +498,7 @@ function renderPapersSearchResults(){
     :`<p class="hero-note">No subject matches “${esc(lib.query)}” — try Physics, 0625, (9-1) 0972, or a paper like 0625 41.</p>`;
 }
 
-/* ---- qualification page ---- */
+/* ---- exam page ---- */
 /* Random each time the list opens, but always RELATED to that subject:
    Biology draws DNA / cell / leaf / heart, Chemistry atom / molecule /
    flask / element, Physics space / atom / circuit / pendulum, Maths
@@ -589,7 +589,7 @@ function renderQualPage(){
   <div class="qual-hero"><div class="qual-hero-in">
     <button class="back-step" data-papers-home="1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
-      All qualifications</button>
+      All exams</button>
     <div class="crumbs">${esc(sh.board.toUpperCase())} <span class="slash">/</span></div>
     <h2>${esc(qualTitle(sh))} <span class="code-pill-y">${esc(exampleCode(sh))}</span></h2>
     <p class="subline">past papers and mark schemes</p>
@@ -1164,7 +1164,7 @@ function renderContinue(){
     <div class="cont-paper">
       <div class="cont-kicker">Start here</div>
       <h2>Open a past paper</h2>
-      <div class="cont-sub">No paper opened yet. Choose a qualification and subject, then select QP or MS.</div>
+      <div class="cont-sub">No paper opened yet. Choose your exam and subject, then select QP or MS.</div>
     </div>
     <button class="btn btn-cyan" data-go="library">Browse papers</button>`;
   ["#continueHome","#continueDash"].forEach(sel=>{const el=$(sel);if(el)el.innerHTML=html});
