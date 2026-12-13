@@ -1,6 +1,6 @@
-/* Flyin black theme, papers + subject pages */
+/* paperfly black theme, papers + subject pages */
 
-/* ===== Flyin black — Papermunch layout, black background ===== */
+/* ===== paperfly black — Papermunch layout, black background ===== */
 :root{--shadow:5px 6px 0 #0891c9;--shadow-sm:0 3px 0 #000}
 body{background-color:#000;color:#f4f5ff;background-image:radial-gradient(#232842 1.1px,transparent 1.25px)}
 .announce{background:#0a0a12;border-bottom:2px solid var(--cyan)}
@@ -224,7 +224,7 @@ footer.site .cols{grid-template-columns:1.3fr 1fr .9fr 1.1fr}
 }
 
 
-/* ===== Papers tab: its own page, Papermunch-style flow, Flyin branding ===== */
+/* ===== Papers tab: its own page, Papermunch-style flow, paperfly branding ===== */
 .papers-hero{border-bottom:2px solid #f4f5ff;background-color:#000;
   background-image:linear-gradient(90deg,transparent 54px,rgba(34,211,238,.55) 54px,rgba(34,211,238,.55) 56px,transparent 56px),
     repeating-linear-gradient(transparent 0 31px,rgba(120,140,255,.20) 31px 32px)}

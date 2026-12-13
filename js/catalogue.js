@@ -1,4 +1,4 @@
-/* Flyin catalogue: boards, subjects, every variant/sitting, real-paper index */
+/* paperfly catalogue: boards, subjects, every variant/sitting, real-paper index */
 /* ================= catalogue (IGCSE first) ================= */
 const SHELVES=[
  {board:"Cambridge",qual:"IGCSE",full:"Cambridge IGCSE",pill:"0625 · 0972",variants:true,

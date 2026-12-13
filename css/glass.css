@@ -34,7 +34,7 @@ button:active{transform:scale(.965)}
 header.site,.mobile-nav,.desk-bar,.subject-filter-bar{
   background:linear-gradient(180deg,rgba(20,30,52,.62),rgba(4,8,18,.66));
   -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
-  backdrop-filter:url(#flyin-glass) blur(14px) saturate(180%);
+  backdrop-filter:url(#paperfly-glass) blur(14px) saturate(180%);
   border-bottom:1px solid rgba(165,243,252,.28);box-shadow:var(--glass-rim),0 12px 34px rgba(0,0,0,.45)}
 .announce{background:linear-gradient(90deg,rgba(8,47,73,.85),rgba(12,20,40,.85),rgba(8,47,73,.85));
   -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);
@@ -209,9 +209,9 @@ header.site,.mobile-nav,.desk-bar,.subject-filter-bar,.desk-toolbar,
   backdrop-filter:blur(22px) saturate(210%) brightness(1.14);
   box-shadow:var(--lg-rim),var(--lg-shadow)}
 header.site,.mobile-nav,.subject-filter-bar,.desk-toolbar{
-  backdrop-filter:url(#flyin-glass) blur(10px) saturate(210%) brightness(1.14)}
+  backdrop-filter:url(#paperfly-glass) blur(10px) saturate(210%) brightness(1.14)}
 .papers-search,.hero-search,.search-pill,.legal-modal,.search-results,.tool-pop,.calc-pop,.menu-pop{
-  backdrop-filter:url(#flyin-glass-soft) blur(12px) saturate(200%) brightness(1.08)}
+  backdrop-filter:url(#paperfly-glass-soft) blur(12px) saturate(200%) brightness(1.08)}
 /* clear glass body: light (readable dark text) */
 .card,.exam-card,.finder-card,.legal-modal,.search-results,.tool-pop,.calc-pop,.menu-pop,.text-pop,
 .papers-search,.hero-search,.search-pill,.code-card,.continue-banner{
@@ -303,7 +303,7 @@ nav.main button.on{
 }
 #wsOpenOrig{color:#67e8f9;font-weight:800;font-size:.85rem;white-space:nowrap}
 .qual-card,.back-card,.era-subject-card,.shelf.card,.how-card,.banner.card{
-  backdrop-filter:url(#flyin-glass-soft) blur(10px) saturate(205%) brightness(1.12)}
+  backdrop-filter:url(#paperfly-glass-soft) blur(10px) saturate(205%) brightness(1.12)}
 .chip,.doc-btn,.badge,.code-chip,.also-chip{
   -webkit-backdrop-filter:blur(10px) saturate(200%) brightness(1.1);
   backdrop-filter:blur(10px) saturate(200%) brightness(1.1);

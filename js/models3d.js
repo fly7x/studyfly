@@ -494,7 +494,7 @@ function buildPlane(){
   plane.add(paperSheet(-2.9,-2.30,2.75,.5));
   plane.add(paperSheet(-2.78,-2.26,2.68,.28));
   plane.add(paperSheet(-2.86,-2.22,2.80,.72));
-  const flyingPaper=paperSheet(-4.6,.9,2.5,.9,.35);plane.add(flyingPaper);
+  const paperflygPaper=paperSheet(-4.6,.9,2.5,.9,.35);plane.add(paperflygPaper);
   function book(x,z,ry,color,h){
     const grp=new THREE.Group();
     const cover=shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.25,h,1.65),
@@ -1475,7 +1475,7 @@ const subjVisObserver=("IntersectionObserver" in window)?new IntersectionObserve
   });
 },{rootMargin:"0px"}):null;
 function subjJobsVisible(){let c=0;subjJobs.forEach(j=>{if(j.visible)c++});return c}
-window.flyinSubject3D={observeAll(){
+window.paperflySubject3D={observeAll(){
   document.querySelectorAll("canvas.subj-3d").forEach(c=>{
     bindSubjectDrag(c);
     if(subjObserver)subjObserver.observe(c);else queueSubject(c);
@@ -1607,7 +1607,7 @@ const STAGES=[
  ["modelProp",buildProp,{fps:30,pr:1.4,rx:.1,ry:-.55,dist:8.8,minDist:5,maxDist:14,auto:true,groundY:-2.5,camY:.8}],
  ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:10.5,minDist:6,maxDist:17,auto:true,groundY:-2.1,camY:1.2}]
 ];
-if(window.flyinSubject3D)window.flyinSubject3D.observeAll();
+if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 STAGES.forEach(([id,build,opts],stageIndex)=>{
   const canvas=document.getElementById(id);
   if(!canvas)return;

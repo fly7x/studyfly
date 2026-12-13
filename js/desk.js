@@ -41,7 +41,7 @@ function coverPage(d,kind){
       <li>Real papers open as the board's actual PDF on this desk.</li>
     </ul>
     <div class="turn">[Turn over</div>
-    <div class="page-foot"><span>Flyin desk · ${d.code}/${d.paper}${d.variant||""}</span><span>Page 1</span></div>
+    <div class="page-foot"><span>paperfly desk · ${d.code}/${d.paper}${d.variant||""}</span><span>Page 1</span></div>
   </article>`;
 }
 function physicsPages(d){
@@ -173,11 +173,11 @@ function finderHTML(d,kind){
   const unreleased=isUnreleased(d.year,d.sess);
   const docName=kind==="ms"?"mark scheme":"question paper";
   return `<div class="finder-card">
-    <span class="avail-badge">${unreleased?"Not yet released":"Unavailable in Flyin"}</span>
+    <span class="avail-badge">${unreleased?"Not yet released":"Unavailable in paperfly"}</span>
     <h3>${esc(d.subject)} ${esc(d.code)} Paper ${d.paper}${d.variant||""}</h3>
     <p>${esc(d.qual)} · ${esc(d.sess)} ${esc(d.year)} — ${unreleased
       ?`this sitting has not been released, so the ${docName} is not available yet.`
-      :`no copy of this ${docName} is available in Flyin. This can happen for locked recent series and subjects with no public archive copy.`}</p>
+      :`no copy of this ${docName} is available in paperfly. This can happen for locked recent series and subjects with no public archive copy.`}</p>
     <span class="ref">${esc(fileRef(d))}.pdf</span>
     <p>${unreleased?"Choose an earlier sitting below, or upload a PDF to annotate it here."
       :"Open the board's official subject page, choose another sitting, or upload this PDF to annotate it here."}</p>
@@ -583,7 +583,7 @@ function renderDocs(){
   $("#wsTitle").textContent=`Paper ${d.paper}${d.variant||""} · ${d.sess} ${d.year}`;
   const orig=$("#wsOpenOrig");
   if(real&&leftUrl){orig.href=leftUrl;orig.hidden=false}else orig.hidden=true;
-  $("#wsSub").textContent=`${d.subject} ${d.code} · ${d.qual}${real?"":" · "+(isUnreleased(d.year,d.sess)?"not yet released":"unavailable in Flyin")}`;
+  $("#wsSub").textContent=`${d.subject} ${d.code} · ${d.qual}${real?"":" · "+(isUnreleased(d.year,d.sess)?"not yet released":"unavailable in paperfly")}`;
   $("#paneMs").setAttribute("aria-label","Mark scheme");
   $("#tabPaper").textContent=d.type==="er"?"Report":d.type==="gt"?"Thresholds":"QP";
   $("#tabMs").textContent="MS";
@@ -634,7 +634,7 @@ function openDocument(d){
   const real=realFor(d.code,d.year,d.sess,d.paper,d.variant);
   if(!real)toast(isUnreleased(d.year,d.sess)
     ?`${d.sess} ${d.year} has not been released yet`
-    :`${d.code} Paper ${d.paper}${d.variant||""} ${d.sess} ${d.year} is unavailable in Flyin`);
+    :`${d.code} Paper ${d.paper}${d.variant||""} ${d.sess} ${d.year} is unavailable in paperfly`);
 }
 
 /* ================= tabs + split ================= */
@@ -763,7 +763,7 @@ function goToPage(n,instant,keyOverride){
 });
 
 /* ================= annotation: ink anchored to its page =================
-   PDF.js renders each page to canvas; Flyin's own ink layer sits in
+   PDF.js renders each page to canvas; paperfly's own ink layer sits in
    that same page element. Every annotation belongs to one page and is
    stored in page-relative coordinates, so it scrolls and zooms WITH
    the paper. QP and MS have separate annotation records and every
@@ -2276,7 +2276,7 @@ $("#menuDownloadPage").onclick=()=>{
   ctx.drawImage(pdfCanvas,0,0);
   ctx.drawImage(inkCanvas,0,0,out.width,out.height);
   const a=document.createElement("a");
-  a.download="flyin-page-"+page+"-with-ink.png";
+  a.download="paperfly-page-"+page+"-with-ink.png";
   a.href=out.toDataURL("image/png");a.click();
   toast("Page downloaded with ink");
 };
@@ -2903,7 +2903,7 @@ $("#redoBtn").onclick=()=>redoInk(activePane);
 window.addEventListener("resize",()=>{sizeInk("paper");sizeInk("ms")});
 applyToolbarSettings();setTool("hand");syncUndo();syncDeskMenu();
 beginAnnotationSession(annotationIdentityForDoc(currentDoc));
-window.FlyinInk={
+window.PaperflyInk={
   version:2,
   counts:()=>({paper:inkState.paper.objects.length,ms:inkState.ms.objects.length}),
   objects:k=>cloneInk(inkState[k||activePane].objects),

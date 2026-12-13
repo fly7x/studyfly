@@ -1,5 +1,5 @@
 /* =====================================================================
-   Flyin polish layer — loaded last, authoritative.
+   paperfly polish layer — loaded last, authoritative.
    1. Floating top: NO bar, NO line, NO background strip. The logo,
       nav, search and Study pills float over pure page background.
    2. Liquid Glass (after bilalgursen/liquid-glass + the demo):
@@ -90,7 +90,7 @@ header.site .header-actions .btn,.mobile-nav,.desk-toolbar,
   -webkit-backdrop-filter:blur(16px) saturate(190%) brightness(1.12);
   backdrop-filter:blur(16px) saturate(190%) brightness(1.12);
   /* Chromium: real refraction bending what slides behind the rim */
-  backdrop-filter:url(#flyin-glass) blur(7px) saturate(190%) brightness(1.12);
+  backdrop-filter:url(#paperfly-glass) blur(7px) saturate(190%) brightness(1.12);
 }
 header.site .wordmark{border-radius:999px!important;color:#fff}
 header.site nav.main{border-radius:999px!important;position:relative}
@@ -111,7 +111,7 @@ header.site .header-actions .btn-cyan{
 .search-results,.legal-modal{
   background:var(--lg-body-light)!important;
   box-shadow:var(--lg-rim-light),var(--lg-drop)!important;
-  backdrop-filter:url(#flyin-glass-soft) blur(9px) saturate(190%) brightness(1.06);
+  backdrop-filter:url(#paperfly-glass-soft) blur(9px) saturate(190%) brightness(1.06);
 }
 .toast{
   background:var(--lg-body-light)!important;color:#083344!important;
@@ -212,7 +212,7 @@ nav.main{--lens-bg:linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,
 .qual-card,.back-card,.era-subject-card,.subject-filter-bar{
   -webkit-backdrop-filter:blur(14px) saturate(185%) brightness(1.10)!important;
   backdrop-filter:blur(14px) saturate(185%) brightness(1.10)!important;
-  backdrop-filter:url(#flyin-glass-soft) blur(8px) saturate(185%) brightness(1.10)!important;
+  backdrop-filter:url(#paperfly-glass-soft) blur(8px) saturate(185%) brightness(1.10)!important;
 }
 /* favourite picker never scrolls sideways */
 .fav-card{overflow-x:clip;max-width:100%}
@@ -233,7 +233,7 @@ nav.main{--lens-bg:linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,
   box-shadow:var(--lg-rim-light),0 20px 48px rgba(0,0,0,.50)!important;
   -webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.10)!important;
   backdrop-filter:blur(14px) saturate(190%) brightness(1.10)!important;
-  backdrop-filter:url(#flyin-glass-soft) blur(7px) saturate(190%) brightness(1.10)!important;
+  backdrop-filter:url(#paperfly-glass-soft) blur(7px) saturate(190%) brightness(1.10)!important;
 }
 .exam-card,.finder-card,.code-card,.continue-banner{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
@@ -241,7 +241,7 @@ nav.main{--lens-bg:linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,
 .era-card{
   -webkit-backdrop-filter:blur(12px) saturate(185%) brightness(1.08)!important;
   backdrop-filter:blur(12px) saturate(185%) brightness(1.08)!important;
-  backdrop-filter:url(#flyin-glass-soft) blur(6px) saturate(185%) brightness(1.08)!important;
+  backdrop-filter:url(#paperfly-glass-soft) blur(6px) saturate(185%) brightness(1.08)!important;
   box-shadow:var(--lg-rim-light),0 18px 44px rgba(0,0,0,.48)!important;
 }
 
@@ -278,7 +278,7 @@ section.block{
 }
 
 /* =====================================================================
-   v14 — bare floating top + Papermunch Papers (cyan, Flyin counts)
+   v14 — bare floating top + Papermunch Papers (cyan, paperfly counts)
    ===================================================================== */
 /* one continuous page background: no black band behind the top,
    no strip, no line — header and hero share the same navy-black */
@@ -545,7 +545,7 @@ footer.site .wordmark .wing-ico{width:50px}
 .hero-stats{line-height:1.6}
 
 /* ===== advanced stylus desk: settings, selection, ruler, notes =====
-   Same Flyin dark Liquid Glass language; the site layout is unchanged. */
+   Same paperfly dark Liquid Glass language; the site layout is unchanged. */
 .pdf-page .page-live{position:absolute;inset:0;width:100%;height:100%;z-index:3;
   pointer-events:none}
 #panes[data-tool="select"] .pdf-page{cursor:default}
@@ -701,7 +701,7 @@ body:not(.desk-mode) .revision-pop,body:not(.desk-mode) .ink-cursor{display:none
 /* =====================================================================
    v15 — floating chrome never covers content (Vercel/phone fix)
    Header stays bare (no strip, no pill, no background): a dark halo
-   shadow keeps flyin/search/Study readable when light cards scroll
+   shadow keeps paperfly/search/Study readable when light cards scroll
    underneath, and content gets real top/bottom clearance so the
    floating header and bottom navbar never sit on top of it.
    ===================================================================== */
@@ -785,7 +785,7 @@ main{padding-top:10px}
   .seg-control button{flex:none;padding:11px 20px}
 }
 
-/* floating flyin logo/search never sit on the subject title or its
+/* floating paperfly logo/search never sit on the subject title or its
    yellow code pill: real clearance above the qualification and
    subject heads, header itself stays bare (no strip, no pill) */
 html{scroll-padding-top:92px}
@@ -794,4 +794,194 @@ html{scroll-padding-top:92px}
 @media (max-width:640px){
   #qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:40px}
   #qualPage .qual-hero-in::before,#subjectPage .lib-head-in::before{top:44px}
+}
+
+/* =====================================================================
+   v18 — paperfly. Papermunch scale: EVERY control row is ONE
+   horizontal line (nowrap, scrolls sideways inside itself), small
+   ~40px pills/tracks, nothing stretched full width, nothing wrapping
+   to a second line. Solid dark top bar like Papermunch so content
+   scrolls cleanly underneath; no "Also" rows anywhere.
+   ===================================================================== */
+.also-row,.also-chip{display:none!important}
+
+/* ---- top bar: solid, content scrolls under it ---- */
+header.site{position:sticky;top:0;z-index:60;pointer-events:auto;
+  padding:0!important;
+  background:rgba(4,6,12,.94)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(160%)!important;
+  backdrop-filter:blur(14px) saturate(160%)!important;
+  border:0!important;border-bottom:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+.header-in{width:min(1180px,calc(100% - 28px));padding:7px 0;gap:14px;
+  pointer-events:auto}
+header.site .wordmark,footer.site .wordmark{
+  font-family:"Baloo 2","Archivo",sans-serif;font-weight:800;
+  letter-spacing:-.02em;line-height:1;display:inline-flex;align-items:center;
+  gap:0;padding:2px 0;min-height:40px;background:none!important;border:0!important;
+  box-shadow:none!important;text-shadow:none;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+header.site .wordmark{font-size:1.5rem}
+footer.site .wordmark{font-size:1.4rem}
+.wordmark .paper{color:#fff}
+.wordmark .fly{color:#22d3ee}
+.wordmark .wing-ico{width:36px;height:auto;margin:0 3px 0 0;flex:none;
+  filter:drop-shadow(0 2px 8px rgba(34,211,238,.45))}
+footer.site .wordmark .wing-ico{width:34px}
+header.site nav.main button{text-shadow:none;padding:7px 11px;font-size:.92rem}
+header.site .header-actions .btn,header.site #uploadBtnTop{
+  text-shadow:none;height:38px;padding:0 8px;font-size:.95rem}
+header.site .header-search .icon-circle{
+  width:38px;height:38px;min-height:38px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.85)!important;background:none!important;
+  color:#fff;box-shadow:none!important}
+header.site .header-search .icon-circle svg{width:18px;height:18px;filter:none}
+main{padding-top:0}
+html{scroll-padding-top:64px;scroll-padding-bottom:110px}
+#qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:20px}
+#qualPage .qual-hero-in::before,#subjectPage .lib-head-in::before{top:24px}
+@media (max-width:860px){
+  header.site .wordmark{font-size:1.38rem;min-height:38px}
+  .wordmark .wing-ico{width:33px}
+  /* bottom navbar never covers the last rows */
+  body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.desk-mode{padding-bottom:0}
+  footer.site{padding-bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+
+/* ---- ONE horizontal line rows, small ---- */
+.most-pills,.seg-control,.qual-cat-chips,.paper-pills,
+.variant-sitting-row,.cat-chips{
+  display:flex;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;
+  max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.most-pills::-webkit-scrollbar,.seg-control::-webkit-scrollbar,
+.qual-cat-chips::-webkit-scrollbar,.paper-pills::-webkit-scrollbar,
+.variant-sitting-row::-webkit-scrollbar,.cat-chips::-webkit-scrollbar{display:none}
+.most-pills button,.seg-control button,.qual-cat-chips button,
+.paper-pills button,.cat-chips button{flex:none;white-space:nowrap}
+
+/* most-papers pills: small, one line */
+.most-label{font-size:.72rem;margin:2px 0 9px}
+.most-pills{gap:8px;margin:0 0 14px;padding-bottom:2px}
+.most-pills button{min-height:40px;height:40px;padding:4px 16px 4px 4px;
+  gap:9px;border-width:1.5px;font-size:.9rem}
+.most-pills .code-pill-y{padding:3px 11px;font-size:.8rem}
+
+/* qualification filter + sort + categories: small, one line each */
+.qual-tools{padding-top:16px}
+.qual-filter{min-height:46px;height:46px;padding:2px 18px;margin-bottom:12px;
+  border-width:1.5px}
+.qual-filter svg{width:18px;height:18px}
+.qual-filter input{font-size:.95rem;padding:8px 0}
+.seg-control{gap:8px;width:auto!important}
+.seg-control button{min-height:40px;height:40px;padding:0 18px;
+  border:1.5px solid #f4f5ff;border-radius:999px;background:#0b0b10;
+  color:#f4f5ff;font-weight:800;font-size:.9rem}
+.seg-control button.on{background:#fff8ec!important;border-color:#fff8ec;color:#15161c}
+.qual-cat-chips{gap:8px;margin:12px 0 4px;padding-bottom:2px}
+.qual-cat-chips button{min-height:40px;height:40px;padding:0 8px 0 16px;
+  gap:8px;border-width:1.5px;font-size:.9rem}
+.qual-cat-chips button .cnt{padding:1px 9px;font-size:.78rem}
+.cat-chips{gap:8px}
+.cat-chips button{padding:8px 15px;font-size:.88rem}
+
+/* subject filters: row 1 papers, row 2 variant+sitting+sort+pick+
+   download — each ONE horizontal line, Papermunch ~40px */
+.subject-filter-bar{margin:4px auto 18px;padding:14px 0 2px}
+.paper-pills{gap:8px;padding-bottom:2px}
+.paper-pills button{min-height:40px;height:40px;padding:0 18px;
+  border-width:1.5px;font-size:.92rem}
+.variant-sitting-row{gap:8px;margin-top:9px;padding-bottom:2px;
+  align-items:center}
+.variant-sitting-row .filter-seg.small,
+.variant-sitting-row .filter-seg.sitting-seg{
+  flex:none;display:inline-flex;flex-wrap:nowrap;align-items:stretch;
+  height:40px;border:1.5px solid #f4f5ff!important;border-radius:999px;
+  overflow:hidden;padding:0;background:#0b0b10!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.filter-seg .lg-lens,.seg-control .lg-lens{display:none!important}
+.filter-seg.small .seg-label{display:flex;align-items:center;flex:none;
+  padding:0 4px 0 15px;font-size:.66rem;letter-spacing:.12em}
+.filter-seg.small button,.filter-seg.small button[data-filter-variant]{
+  flex:none;min-height:0;height:100%;min-width:0;padding:0 14px;
+  border:0!important;border-radius:0;background:none;color:#f4f5ff;
+  font-weight:800;font-size:.88rem;white-space:nowrap;box-shadow:none}
+.filter-seg.small button[data-filter-variant]{padding:0 12px}
+.filter-seg.small button:hover{color:#a5f3fc;border-color:transparent}
+.filter-seg.small button.on{background:#fff8ec!important;color:#15161c}
+.variant-sitting-row .filter-pill,.variant-sitting-row .pick-btn,
+.variant-sitting-row .filter-select{
+  flex:none;display:inline-flex;align-items:center;gap:7px;
+  min-height:40px;height:40px;padding:0 16px;border-radius:999px;
+  border:1.5px solid #f4f5ff;background:#0b0b10;color:#f4f5ff;
+  font-weight:800;font-size:.88rem;white-space:nowrap;box-shadow:none}
+.variant-sitting-row .filter-pill svg,.variant-sitting-row .pick-btn svg{
+  width:15px;height:15px;flex:none}
+.variant-sitting-row .filter-pill.on{background:#22d3ee;border-color:#22d3ee;color:#06202b}
+.variant-sitting-row .pick-btn{background:#ffd02e;border-color:#ffd02e;color:#15161c}
+.variant-sitting-row .filter-select{appearance:none;-webkit-appearance:none;
+  padding-right:16px}
+
+/* ---- heads + subject rows: smaller ---- */
+.qual-hero h2,.lib-head h2{font-size:clamp(1.9rem,5vw,3.1rem);margin-top:12px;gap:12px}
+.qual-hero .subline,.lib-head .subline{font-size:clamp(1.05rem,2.4vw,1.35rem);margin-top:7px}
+.qual-hero .desc{font-size:.98rem;margin-top:14px}
+.qual-hero .counts,.lib-head .counts{margin-top:14px;font-size:.9rem}
+.subject-actions{margin-top:16px;gap:10px}
+.circle-btn{width:44px;height:44px;min-height:44px;border-width:1.5px}
+.circle-btn svg{width:20px;height:20px}
+.subject-group{margin-top:34px}
+.subject-group h2{font-size:clamp(1.55rem,3.6vw,2.1rem);gap:12px}
+.subject-group h2 .nsub{font-size:.8rem}
+.subject-group .rule{margin-top:12px;border-top-width:2px}
+.subject-row-wrap{padding:2px 0 10px}
+.subject-row{padding:10px 2px 2px}
+.subject-row .sname{font-size:1.08rem}
+.subject-row .scode{font-size:.92rem}
+.subject-row .smeta{font-size:.88rem;margin-top:5px}
+.group-toggle{width:38px;height:38px;min-height:38px}
+
+/* ---- papers list: compact Papermunch rows ---- */
+.era-subject-card{border-width:1.5px;border-radius:20px;margin-bottom:18px}
+.era-subject-head{padding:18px 20px 14px}
+.era-subject-head h2{font-size:1.55rem;gap:12px}
+.era-subject-head h2 .yrs{font-size:.88rem}
+.era-subject-head p{font-size:.9rem;margin-top:6px;line-height:1.5}
+.era-subject-body{padding:2px 20px 16px}
+.year-label{font-family:"Archivo",sans-serif;font-size:1rem;font-weight:900;
+  padding:14px 0 8px;border-bottom:1.5px solid rgba(34,211,238,.7)}
+.sitting-head{padding:12px 2px;gap:10px}
+.sitting-head b{font-size:1.05rem}
+.sitting-head .scode{font-size:.85rem}
+.sitting-head .n{font-size:.85rem}
+.sitting-body{padding:0 0 12px}
+.sitting-docs{display:flex;gap:18px;flex-wrap:wrap;padding:8px 0 2px}
+.doc-link{padding:2px 0;min-height:32px;color:#e7e9f7;font-weight:800;
+  font-size:.92rem;text-decoration:underline;text-underline-offset:4px;
+  text-decoration-color:rgba(231,233,247,.55)}
+.doc-link:hover{color:#22d3ee}
+.plabel{font-weight:800;font-size:.95rem;color:#fff;padding:10px 0 2px}
+.paper-line{display:flex;align-items:center;gap:10px;padding:6px 0;
+  flex-wrap:nowrap}
+.pline-sess{font-weight:800;font-size:.98rem;color:#fff;min-width:92px;flex:none}
+.paper-line .doc-ico{width:18px;height:18px;color:#9aa3c4;flex:none}
+.paper-line .vnum{font-family:"IBM Plex Mono",monospace;font-weight:700;
+  font-size:.95rem;color:#c9cee6;min-width:28px;flex:none}
+.paper-line .doc-btn{flex:none;min-height:38px;height:38px;min-width:58px;
+  padding:0 16px;border-radius:11px;border:1.5px solid #fff8ec;
+  font-weight:800;font-size:.9rem;box-shadow:none}
+.paper-line .doc-btn.qp{background:#fff8ec;color:#15161c}
+.paper-line .doc-btn.ms{background:none;border-color:#22d3ee;color:#22d3ee}
+.paper-line .doc-btn.missing{opacity:.5;border-style:dashed}
+.paper-line .doc-btn:hover{transform:none;box-shadow:none}
+.paper-line .star-paper{flex:none;width:36px;height:36px;min-height:36px}
+.paper-line .star-paper svg{width:17px;height:17px}
+.paper-line .unavail{color:#9aa3c4;font-size:.82rem;font-weight:700;white-space:nowrap}
+@media (max-width:640px){
+  .era-subject-head{padding:16px 16px 12px}
+  .era-subject-body{padding:2px 16px 14px}
+  .pline-sess{min-width:84px;font-size:.94rem}
+  .paper-line{gap:8px}
+  .paper-line .doc-btn{min-width:54px;padding:0 13px}
+  #qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:16px}
 }

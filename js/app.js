@@ -9,13 +9,13 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
 /* ================= saved on this device =================
    Favourite subjects, the first-visit picker being done, starred
    subjects/papers, the last paper opened (and its page) and recent
-   history persist in this browser on this device, so Flyin remembers
+   history persist in this browser on this device, so paperfly remembers
    you between visits. Uploaded PDFs themselves cannot be kept. */
-const FLYIN_STORE_KEY="flyin.v1";
-const flyinStore=(()=>{try{return JSON.parse(localStorage.getItem(FLYIN_STORE_KEY))||{}}catch(e){return{}}})();
+const PAPERFLY_STORE_KEY="flyin.v1";
+const paperflyStore=(()=>{try{return JSON.parse(localStorage.getItem(PAPERFLY_STORE_KEY))||{}}catch(e){return{}}})();
 function saveState(){
   try{
-    const data={...flyinStore};
+    const data={...paperflyStore};
     if(typeof favSubjects!=="undefined")data.favSubjects=favSubjects;
     if(typeof favSeen!=="undefined")data.favSeen=!!favSeen;
     if(typeof lib!=="undefined")data.starredSubjects=[...lib.favourites];
@@ -24,8 +24,8 @@ function saveState(){
       data.lastOpened={started:true,page:lastOpened.page,finished:!!lastOpened.finished,doc:lastOpened.doc};
     if(typeof openedHistory!=="undefined")
       data.openedHistory=openedHistory.filter(h=>!h.uploaded).slice(0,8);
-    localStorage.setItem(FLYIN_STORE_KEY,JSON.stringify(data));
-    Object.assign(flyinStore,data);
+    localStorage.setItem(PAPERFLY_STORE_KEY,JSON.stringify(data));
+    Object.assign(paperflyStore,data);
   }catch(e){}
 }
 
@@ -106,17 +106,17 @@ $$("[data-real-count]").forEach(el=>{
 
 /* ================= FAQ ================= */
 const FAQ=[
- ["Are these the boards' past papers?","[2]","Yes. Papers that open in the workspace are the board's question paper and mark scheme, all variants included: Cambridge variants 1, 2 and 3 (Feb/March is variant 2; (9-1) subjects are variants 1–2 in June, one variant in November), Edexcel regional R variants, tiers and unit alternatives. Cambridge June 2024 and Edexcel papers come from the boards' official sites; other Cambridge sittings come from the public past-paper archive. Rows marked unavailable have no copy in Flyin and offer the official page and PDF upload instead. Sittings that have not been released are not listed."],
+ ["Are these the boards' past papers?","[2]","Yes. Papers that open in the workspace are the board's question paper and mark scheme, all variants included: Cambridge variants 1, 2 and 3 (Feb/March is variant 2; (9-1) subjects are variants 1–2 in June, one variant in November), Edexcel regional R variants, tiers and unit alternatives. Cambridge June 2024 and Edexcel papers come from the boards' official sites; other Cambridge sittings come from the public past-paper archive. Rows marked unavailable have no copy in paperfly and offer the official page and PDF upload instead. Sittings that have not been released are not listed."],
  ["Where is IGCSE?","[1]","On the Papers page, under Cambridge International. Select Cambridge IGCSE and its subjects open on their own page; select a subject and its papers open on theirs, by year, sitting and variant."],
  ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its 0–100 stabilizer, thickness, opacity and presets. Ink stays anchored to its page, autosaves on this device separately for QP and MS, palm touches are rejected, and after a stylus is detected fingers scroll while the stylus writes."],
  ["Which Cambridge variant should I do?","[3]","Any of them. Cambridge sets a different version of each paper for different time zones, which is why you see 41, 42 and 43. They test the same syllabus to the same standard."],
  ["What does Mark done do?","[1]","It marks the paper as finished and saves that on this device, so Back to it and Continue studying show it as done next time you visit."],
  ["Are any of these leaked papers?","[2]","No. Everything here is a past paper released by its exam board after the exam."],
- ["What is the difference between 0625 and 0972?","[2]","They are two separate Cambridge IGCSE Physics syllabuses: 0625 is graded A*–G and Physics (9-1) 0972 is graded 9–1. Flyin lists them as separate subjects, each showing only its own papers. The same applies to Biology 0610 / 0970, Chemistry 0620 / 0971, Mathematics 0580 / 0980 and the rest."],
- ["Does Flyin remember where I left off?","[1]","Yes. Your favourite subjects, starred subjects and papers, and the last paper you opened (with its page) are saved locally on this device, so Back to it and Continue studying pick up where you left off."],
+ ["What is the difference between 0625 and 0972?","[2]","They are two separate Cambridge IGCSE Physics syllabuses: 0625 is graded A*–G and Physics (9-1) 0972 is graded 9–1. paperfly lists them as separate subjects, each showing only its own papers. The same applies to Biology 0610 / 0970, Chemistry 0620 / 0971, Mathematics 0580 / 0980 and the rest."],
+ ["Does paperfly remember where I left off?","[1]","Yes. Your favourite subjects, starred subjects and papers, and the last paper you opened (with its page) are saved locally on this device, so Back to it and Continue studying pick up where you left off."],
  ["How does search work?","[2]","Search understands subject names, A*–G codes (0625), (9-1) codes (0972), Edexcel codes (4PH1), paper numbers (0625 41), years, sessions and mark scheme."],
- ["Who owns the past papers?","[3]","The exam boards. Papers are embedded from the boards' official sites or the public past-paper archive and remain their copyright. Flyin is not affiliated with or endorsed by either board. The DMCA & Copyright policy in the footer explains how to send a takedown notice."],
- ["What happens to PDFs I upload?","[2]","They stay on your device for the session. Flyin has no account and does not store your files, so an uploaded PDF is gone when you close the tab."]
+ ["Who owns the past papers?","[3]","The exam boards. Papers are embedded from the boards' official sites or the public past-paper archive and remain their copyright. paperfly is not affiliated with or endorsed by either board. The DMCA & Copyright policy in the footer explains how to send a takedown notice."],
+ ["What happens to PDFs I upload?","[2]","They stay on your device for the session. paperfly has no account and does not store your files, so an uploaded PDF is gone when you close the tab."]
 ];
 $("#faqCard").innerHTML=FAQ.map((f,i)=>`
  <div class="faq-item ${i===1?"open":""}">
@@ -133,53 +133,53 @@ $$(".faq-q").forEach(q=>q.onclick=()=>{
 /* ================= legal: terms, privacy, DMCA, cookies, FAQ ================= */
 const LEGAL={
 terms:{title:"Terms of Service",body:`
- <p class="updated">Last updated 12 December 2026 · Flyin, made by flyx</p>
- <h3>1. What Flyin is</h3>
- <p>Flyin is a personal exam-study platform for finding, opening and annotating past papers from Cambridge International (IGCSE, AS &amp; A Level) and Pearson Edexcel (International GCSE (9-1), International AS &amp; A Level). By using Flyin you agree to these Terms, the Privacy Policy, the Cookie Policy, the Acceptable Use &amp; Academic Integrity policy and the DMCA &amp; Copyright policy.</p>
+ <p class="updated">Last updated 12 December 2026 · paperfly, made by flyx</p>
+ <h3>1. What paperfly is</h3>
+ <p>paperfly is a personal exam-study platform for finding, opening and annotating past papers from Cambridge International (IGCSE, AS &amp; A Level) and Pearson Edexcel (International GCSE (9-1), International AS &amp; A Level). By using paperfly you agree to these Terms, the Privacy Policy, the Cookie Policy, the Acceptable Use &amp; Academic Integrity policy and the DMCA &amp; Copyright policy.</p>
  <h3>2. No affiliation with the exam boards</h3>
- <p>Flyin is not affiliated with, sponsored or endorsed by Cambridge University Press &amp; Assessment, Cambridge International, or Pearson Education Limited. “Cambridge IGCSE” is a trademark of Cambridge University Press &amp; Assessment; “Edexcel” and “Pearson” are trademarks of Pearson Education Limited. Subject names and syllabus codes (including (9-1) codes) are used only to identify the qualifications students are studying for.</p>
+ <p>paperfly is not affiliated with, sponsored or endorsed by Cambridge University Press &amp; Assessment, Cambridge International, or Pearson Education Limited. “Cambridge IGCSE” is a trademark of Cambridge University Press &amp; Assessment; “Edexcel” and “Pearson” are trademarks of Pearson Education Limited. Subject names and syllabus codes (including (9-1) codes) are used only to identify the qualifications students are studying for.</p>
  <h3>3. Past papers and other board material</h3>
- <p>Question papers, mark schemes, examiner reports and grade thresholds remain the copyright of their exam board. Where Flyin shows a real paper, it is embedded from the board's official website for private study. You may not copy, redistribute, sell, or republish board material obtained through Flyin, and you must follow the board's own terms for any paper you download from them.</p>
+ <p>Question papers, mark schemes, examiner reports and grade thresholds remain the copyright of their exam board. Where paperfly shows a real paper, it is embedded from the board's official website for private study. You may not copy, redistribute, sell, or republish board material obtained through paperfly, and you must follow the board's own terms for any paper you download from them.</p>
  <h3>4. Your uploads and annotations</h3>
- <p>You keep ownership of PDFs you upload and notes you write. Uploads are opened in your browser for the session and are not stored by Flyin. You are responsible for only uploading material you have the right to use, and for keeping your own copies — closing the tab discards the session.</p>
+ <p>You keep ownership of PDFs you upload and notes you write. Uploads are opened in your browser for the session and are not stored by paperfly. You are responsible for only uploading material you have the right to use, and for keeping your own copies — closing the tab discards the session.</p>
  <h3>5. Academic integrity</h3>
- <p>Flyin only carries past papers released by the boards after the exam. Using Flyin to seek, share or store leaked, stolen or embargoed exam material is prohibited and may be reported to the relevant board. See Acceptable Use &amp; Academic Integrity.</p>
+ <p>paperfly only carries past papers released by the boards after the exam. Using paperfly to seek, share or store leaked, stolen or embargoed exam material is prohibited and may be reported to the relevant board. See Acceptable Use &amp; Academic Integrity.</p>
  <h3>6. Accuracy and availability</h3>
- <p>Flyin is provided “as is” for study support. Catalogue entries, codes and paper availability are maintained in good faith but may contain errors or change when boards update syllabuses; always check the board's official subject page before relying on a code, date or grade boundary. Flyin does not guarantee that any paper will be available, that embedded documents will load, or that using Flyin will improve any grade.</p>
+ <p>paperfly is provided “as is” for study support. Catalogue entries, codes and paper availability are maintained in good faith but may contain errors or change when boards update syllabuses; always check the board's official subject page before relying on a code, date or grade boundary. paperfly does not guarantee that any paper will be available, that embedded documents will load, or that using paperfly will improve any grade.</p>
  <h3>7. Liability</h3>
- <p>To the fullest extent permitted by law, Flyin and flyx are not liable for indirect or consequential loss arising from use of the site, including missed revision, incorrect catalogue information, or loss of uploaded files or annotations. Nothing in these Terms limits liability that cannot be limited by law.</p>
+ <p>To the fullest extent permitted by law, paperfly and flyx are not liable for indirect or consequential loss arising from use of the site, including missed revision, incorrect catalogue information, or loss of uploaded files or annotations. Nothing in these Terms limits liability that cannot be limited by law.</p>
  <h3>8. Changes</h3>
- <p>These Terms may be updated as Flyin grows; the date at the top shows the current version. Continuing to use Flyin after a change means you accept the updated Terms.</p>`},
+ <p>These Terms may be updated as paperfly grows; the date at the top shows the current version. Continuing to use paperfly after a change means you accept the updated Terms.</p>`},
 privacy:{title:"Privacy Policy",body:`
  <p class="updated">Last updated 12 December 2026</p>
- <h3>What Flyin collects</h3>
- <p>Flyin has no accounts and does not ask for your name, email or school. The last paper you opened and the page you were on are remembered only in your browser tab for the session, so the “Back to it” card can take you back. PDFs you upload are opened locally in your browser and are not sent to or stored by Flyin.</p>
+ <h3>What paperfly collects</h3>
+ <p>paperfly has no accounts and does not ask for your name, email or school. The last paper you opened and the page you were on are remembered only in your browser tab for the session, so the “Back to it” card can take you back. PDFs you upload are opened locally in your browser and are not sent to or stored by paperfly.</p>
  <h3>Third-party content</h3>
  <p>Past papers are embedded directly from Cambridge International's and Pearson's official websites, and fonts load from Google Fonts. Those providers may receive your IP address and browser information and may set their own cookies under their own privacy policies when their content loads.</p>
  <h3>Analytics and advertising</h3>
- <p>Flyin does not run advertising trackers. If privacy-respecting analytics are added in future, this policy and the Cookie Policy will be updated first.</p>
+ <p>paperfly does not run advertising trackers. If privacy-respecting analytics are added in future, this policy and the Cookie Policy will be updated first.</p>
  <h3>Children and students</h3>
- <p>Flyin is a study tool. Students should use it in line with their school's policies, and younger students with a parent or guardian's knowledge.</p>
+ <p>paperfly is a study tool. Students should use it in line with their school's policies, and younger students with a parent or guardian's knowledge.</p>
  <h3>Your rights</h3>
- <p>Because Flyin holds no account data about you, there is normally nothing to access, export or delete. Questions about this policy can be raised through the site owner, flyx.</p>`},
+ <p>Because paperfly holds no account data about you, there is normally nothing to access, export or delete. Questions about this policy can be raised through the site owner, flyx.</p>`},
 dmca:{title:"DMCA & Copyright",body:`
  <p class="updated">Last updated 12 December 2026 · Digital Millennium Copyright Act (17 U.S.C. § 512) and equivalent notice-and-takedown</p>
  <h3>Ownership</h3>
- <p>Past papers, mark schemes, examiner reports and grade thresholds belong to Cambridge University Press &amp; Assessment or Pearson Education Limited. Flyin embeds official documents from the boards' own sites for private study and claims no ownership of them. The Flyin name, wing artwork, interface and original 3D models are flyx's.</p>
+ <p>Past papers, mark schemes, examiner reports and grade thresholds belong to Cambridge University Press &amp; Assessment or Pearson Education Limited. paperfly embeds official documents from the boards' own sites for private study and claims no ownership of them. The paperfly name, wing artwork, interface and original 3D models are flyx's.</p>
  <h3>Sending a takedown notice</h3>
- <p>If you are a copyright owner (or authorised to act for one) and believe material on Flyin infringes your rights, send a notice to the site owner, flyx, identifying:</p>
+ <p>If you are a copyright owner (or authorised to act for one) and believe material on paperfly infringes your rights, send a notice to the site owner, flyx, identifying:</p>
  <ul>
   <li>the copyrighted work you say is infringed;</li>
-  <li>the exact Flyin page and document concerned (subject, code — A*–G or (9-1) — session, paper and variant);</li>
+  <li>the exact paperfly page and document concerned (subject, code — A*–G or (9-1) — session, paper and variant);</li>
   <li>your name, organisation, email address and phone number;</li>
   <li>a statement that you have a good-faith belief the use is not authorised by the owner, its agent, or the law;</li>
   <li>a statement, under penalty of perjury, that the information is accurate and you are authorised to act;</li>
   <li>your physical or electronic signature.</li>
  </ul>
  <p>Use this template:</p>
- <div class="template" id="dmcaTemplate">DMCA takedown notice — Flyin
+ <div class="template" id="dmcaTemplate">DMCA takedown notice — paperfly
 Copyrighted work:
-Flyin location (subject / code / session / paper):
+paperfly location (subject / code / session / paper):
 Your name &amp; organisation:
 Email / phone:
 I have a good-faith belief that the use described above is not authorised by the copyright owner, its agent, or the law. I declare, under penalty of perjury, that this notice is accurate and that I am authorised to act for the owner.
@@ -190,37 +190,37 @@ Signature / date:</div>
  <h3>Counter-notice</h3>
  <p>If you believe material was removed by mistake or misidentification, you may send a counter-notice with your contact details, identification of the removed material and its former location, a statement under penalty of perjury that you believe it was removed in error, your consent to the jurisdiction of the appropriate court, and your signature.</p>
  <h3>Repeat infringers &amp; uploads</h3>
- <p>Flyin does not host user uploads on a server, but anyone who repeatedly uses Flyin to distribute infringing or leaked exam material will be blocked from the service where technically possible and may be reported to the relevant exam board.</p>`},
+ <p>paperfly does not host user uploads on a server, but anyone who repeatedly uses paperfly to distribute infringing or leaked exam material will be blocked from the service where technically possible and may be reported to the relevant exam board.</p>`},
 cookies:{title:"Cookie Policy",body:`
  <p class="updated">Last updated 12 December 2026</p>
- <h3>Cookies Flyin sets</h3>
- <p>Flyin itself does not set advertising or tracking cookies. Your place in a paper (“Back to it” and the page number) is kept in tab memory for the session, not in a cookie.</p>
+ <h3>Cookies paperfly sets</h3>
+ <p>paperfly itself does not set advertising or tracking cookies. Your place in a paper (“Back to it” and the page number) is kept in tab memory for the session, not in a cookie.</p>
  <h3>Third-party cookies</h3>
  <p>Embedded PDFs from Cambridge International, Pearson and the public past-paper archive, and fonts from Google Fonts, may set cookies or similar technologies under those providers' own policies. Blocking third-party cookies in your browser may stop some embedded papers from loading; the unavailable notice on each paper links to the board's official page instead.</p>
  <h3>Managing cookies</h3>
- <p>You can clear or block cookies at any time in your browser settings. Doing so does not delete anything Flyin holds about you, because Flyin holds no account data.</p>`},
+ <p>You can clear or block cookies at any time in your browser settings. Doing so does not delete anything paperfly holds about you, because paperfly holds no account data.</p>`},
 acceptable:{title:"Acceptable Use & Academic Integrity",body:`
  <p class="updated">Last updated 12 December 2026</p>
- <h3>Use Flyin to study honestly</h3>
+ <h3>Use paperfly to study honestly</h3>
  <ul>
   <li>Only use past papers released by the exam boards after the exam.</li>
   <li>Never seek, upload, share or store leaked, stolen, embargoed or “predicted” live exam material. Anyone offering it is scamming you and risking your qualification.</li>
   <li>Only upload PDFs and notes you have the right to use.</li>
-  <li>Do not copy, scrape or redistribute the boards' papers or Flyin's catalogue, artwork or 3D models for commercial use.</li>
-  <li>Do not attempt to break, overload or gain unauthorised access to Flyin or the boards' sites.</li>
+  <li>Do not copy, scrape or redistribute the boards' papers or paperfly's catalogue, artwork or 3D models for commercial use.</li>
+  <li>Do not attempt to break, overload or gain unauthorised access to paperfly or the boards' sites.</li>
  </ul>
  <h3>Consequences</h3>
  <p>Breaches may lead to access being blocked and, for leaked-material offences, a report to the relevant exam board and your school or centre where known. Exam boards can disqualify candidates involved with leaked papers — it is never worth it.</p>`},
 accessibility:{title:"Accessibility",body:`
  <p class="updated">Last updated 12 December 2026</p>
- <p>Flyin aims to be usable with keyboard, touch and Apple Pencil: search works from the top bar, subject cards and papers are reachable by keyboard, the desk toolbar has labelled controls, and page arrows move through a paper without dragging. The 3D wing and subject models are decorative study aids — every subject, code (including (9-1) codes) and paper is also available as text.</p>
- <p>Embedded board PDFs keep whatever accessibility features the board published them with. If something in Flyin blocks your studying — contrast, focus order, a control you cannot reach — tell flyx what you were trying to do and it will be treated as a bug, not a preference.</p>`},
+ <p>paperfly aims to be usable with keyboard, touch and Apple Pencil: search works from the top bar, subject cards and papers are reachable by keyboard, the desk toolbar has labelled controls, and page arrows move through a paper without dragging. The 3D wing and subject models are decorative study aids — every subject, code (including (9-1) codes) and paper is also available as text.</p>
+ <p>Embedded board PDFs keep whatever accessibility features the board published them with. If something in paperfly blocks your studying — contrast, focus order, a control you cannot reach — tell flyx what you were trying to do and it will be treated as a bug, not a preference.</p>`},
 faq:{title:"FAQ — Fair questions",body:""}
 };
 function openLegal(key){
   if(!LEGAL[key])key="terms";
   $("#legalTitle").textContent=LEGAL[key].title;
-  $("#legalKicker").textContent=key==="faq"?"Answer all questions":"Flyin legal · made by flyx";
+  $("#legalKicker").textContent=key==="faq"?"Answer all questions":"paperfly legal · made by flyx";
   $("#legalTabs").innerHTML=Object.keys(LEGAL).map(k=>
     `<button data-legal-tab="${k}" class="${k===key?"on":""}">${LEGAL[k].title.split(" — ")[0]}</button>`).join("");
   $("#legalBody").innerHTML=key==="faq"
@@ -257,14 +257,14 @@ document.addEventListener("keydown",e=>{
 /* ================= Papers: home -> qualification -> subject =================
    Tapping Papers opens its own page ("Which exam is yours?"), tapping a
    qualification opens that qualification's subject list, tapping a subject
-   opens its papers with filters. Counts are computed from Flyin's actual
+   opens its papers with filters. Counts are computed from paperfly's actual
    catalogue (subjects, catalogue entries, sittings, available papers). */
 const lib={page:"home",shelf:0,subject:0,query:"",qualQuery:"",sort:"subject",category:null,
   qualOpen:false,subjectOpen:false,qualRenderedFor:-1,subjectRenderedFor:"",modelPicks:{},headModelPick:null,
   era:null,codeTab:"cambridge",code91Mode:false,topicsOpen:false,
   fPaper:"all",fVariant:"all",fSitting:"all",fYear:"all",fSort:"newest",
-  favourites:new Set(Array.isArray(flyinStore.starredSubjects)?flyinStore.starredSubjects:[])};
-let starredPapers=Array.isArray(flyinStore.starredPapers)?flyinStore.starredPapers:[];
+  favourites:new Set(Array.isArray(paperflyStore.starredSubjects)?paperflyStore.starredSubjects:[])};
+let starredPapers=Array.isArray(paperflyStore.starredPapers)?paperflyStore.starredPapers:[];
 function shelf(){return SHELVES[lib.shelf]}
 const fmtN=n=>n.toLocaleString("en-GB");
 function subjectMatches(s,q){
@@ -325,13 +325,6 @@ function categoryFor(sub){
 function categoriesFor(sh){
   return CATEGORIES.map(name=>({name,
     count:sh.subjects.filter(s=>categoryFor(s)===name).length})).filter(c=>c.count>0);
-}
-function alsoChips(sub){
-  const chips=[];
-  const us={"0580":"0444","0500":"0524"}[sub[1]];
-  if(sub[4])chips.push([is91(sub)?"A*–G":"9-1",sub[4]]);
-  if(us)chips.push(["US",us]);
-  return chips;
 }
 const ERAS=[
  {id:"recent",name:"Recent",yrs:"2024–2026",years:[2026,2025,2024],
@@ -540,16 +533,12 @@ function randomModelFor(i,sub){
 }
 function subjectRowHTML(i,sub,j){
   const sh=SHELVES[i],real=realCountFor(sub[1]);
-  const also=alsoChips(sub);
   return `<div class="subject-row-wrap">
     <button class="subject-row" data-subject-card="${i}|${j}"
       aria-label="Open ${esc(sub[0])} ${esc(sub[1])} past papers">
       <span class="sline"><span class="sname">${esc(sub[0])}</span><span class="leader" aria-hidden="true"></span><span class="scode">${esc(displayCode(i,sub))}</span></span>
       <span class="smeta">${yearRange(sub)} · ${real?fmtN(real)+" papers":fmtN(catalogueEntries(sh,sub))+" catalogue papers"}</span>
     </button>
-    ${also.length?`<span class="also-row"><span>Also</span>
-      ${also.map(([label,code])=>`<button class="also-chip" data-also="${i}|${j}|${label}|${code}"><b>${label}</b> ${code}</button>`).join("")}
-    </span>`:""}
   </div>`;
 }
 function renderQualList(){
@@ -584,7 +573,7 @@ function renderQualList(){
     }).join("");
   }
   placeExpansions();
-  if(window.flyinSubject3D)window.flyinSubject3D.observeAll();
+  if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 }
 function renderQualPage(){
   lib.qualRenderedFor=lib.shelf;
@@ -681,8 +670,6 @@ function renderSubjectFilterBar(){
         <button data-filter-sitting="all" class="${lib.fSitting==="all"?"on":""}">Any sitting</button>
         ${sessList.map(name=>`<button data-filter-sitting="${esc(name)}" class="${lib.fSitting===name?"on":""}">${sessShort[name]||name}</button>`).join("")}
       </span>
-    </div>
-    <div class="filter-extras">
       <select class="filter-select" id="filterYear" aria-label="Filter by year">
         <option value="all" ${lib.fYear==="all"?"selected":""}>All years</option>
         ${YEARS.slice().sort((a,b)=>b-a).map(y=>`<option value="${y}" ${lib.fYear===String(y)?"selected":""}>${y}</option>`).join("")}
@@ -725,28 +712,29 @@ function renderSubjectResults(){
           const open=true;firstSitting=false; /* every sitting open by default */
           const papers=[...new Set(rows.map(e=>e.paper))].sort((a,b)=>a-b);
           const r0=rows.find(e=>e.real);
+          const chosen=lib.fPaper!=="all";
+          const docIco='<svg class="doc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>';
+          const line=e=>`<div class="paper-line">
+                    ${chosen?`<span class="pline-sess">${sessName}</span>`:""}${docIco}<span class="vnum">${e.paper}${e.variant}</span>
+                    <button class="doc-btn qp${e.real?"":" missing"}" title="${e.real?"Question paper — opens in the workspace":"Unavailable in paperfly — see options"}" data-open="${year}|${sessName}|${e.paper}|${e.variant}|qp">QP</button>
+                    <button class="doc-btn ms${e.real?"":" missing"}" title="${e.real?"Mark scheme — opens in the workspace":"Unavailable in paperfly — see options"}" data-open="${year}|${sessName}|${e.paper}|${e.variant}|ms">MS</button>
+                    <button class="star-paper${isStarredPaper(year,sessName,e.paper,e.variant)?" on":""}" data-star-paper="${year}|${sessName}|${e.paper}|${e.variant}" aria-label="Star Paper ${e.paper}${e.variant} ${sessName} ${year} for your dashboard" aria-pressed="${isStarredPaper(year,sessName,e.paper,e.variant)}">${STAR_SVG}</button>
+                    ${e.real?"":`<span class="unavail">Unavailable</span>`}
+                  </div>`;
           return `<div class="sitting${open?" open":""}">
-            <button class="sitting-head" data-sitting-toggle="1" aria-expanded="${open}">
+            ${chosen?"":`<button class="sitting-head" data-sitting-toggle="1" aria-expanded="${open}">
               <b>${sessName}</b><span class="scode">${sessCode}${String(year).slice(2)}</span>
               <span class="n">${rows.length} paper${rows.length===1?"":"s"}${r0?"":" · unavailable"}</span>
               <svg class="chev ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
+            </button>`}
             <div class="sitting-body">
-              ${r0&&(r0.real.gt||r0.real.er)?`<div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px 0 4px">
-                ${r0.real.gt?`<button class="chip gt" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|gt">Grade thresholds</button>`:""}
-                ${r0.real.er?`<button class="chip er" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|er">Examiner report</button>`:""}
+              ${r0&&(r0.real.gt||r0.real.er)?`<div class="sitting-docs">
+                ${r0.real.gt?`<button class="doc-link" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|gt">Grade thresholds</button>`:""}
+                ${r0.real.er?`<button class="doc-link" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|er">Examiner report</button>`:""}
               </div>`:""}
               ${papers.map(paper=>`
-                <div class="paper-row"><div class="plabel">Paper ${paper}</div>
-                <div class="variants">${rows.filter(e=>e.paper===paper).map(e=>`
-                  <span class="variant">
-                    <span class="vnum">${paper}${e.variant}</span>
-                    <button class="doc-btn qp${e.real?"":" missing"}" title="${e.real?"Question paper — opens in the workspace":"Unavailable in Flyin — see options"}" data-open="${year}|${sessName}|${paper}|${e.variant}|qp">QP</button>
-                    <button class="doc-btn ms${e.real?"":" missing"}" title="${e.real?"Mark scheme — opens in the workspace":"Unavailable in Flyin — see options"}" data-open="${year}|${sessName}|${paper}|${e.variant}|ms">MS</button>
-                    <button class="star-paper${isStarredPaper(year,sessName,paper,e.variant)?" on":""}" data-star-paper="${year}|${sessName}|${paper}|${e.variant}" aria-label="Star Paper ${paper}${e.variant} ${sessName} ${year} for your dashboard" aria-pressed="${isStarredPaper(year,sessName,paper,e.variant)}">${STAR_SVG}</button>
-                    ${e.real?"":`<span class="unavail">Unavailable</span>`}
-                  </span>`).join("")}
-                </div></div>`).join("")}
+                ${chosen?"":`<div class="plabel">Paper ${paper}</div>`}
+                ${rows.filter(e=>e.paper===paper).map(line).join("")}`).join("")}
             </div>
           </div>`;
         }).join("")}`).join("")}
@@ -805,10 +793,10 @@ function renderLibrary(){
   const sessList=sh.sessions.map(s=>s[0]).join(", ").replace(/, ([^,]*)$/," and $1");
   $("#subjectAbout").innerHTML=`
     <h2>About these papers</h2>
-    <p>${esc(qualTitle(sh))} ${esc(sub[0])} (${esc(sub[1])}): <b>${fmtN(total)} catalogue papers</b> across <b>${sittings} sittings, ${yearRange(sub)}</b>, each question paper listed with its mark scheme.${real?` <b>${fmtN(real)}</b> open directly in the workspace, covering every variant the board set.`:" None are available in Flyin yet; each row offers the official subject page and PDF upload."}</p>
+    <p>${esc(qualTitle(sh))} ${esc(sub[0])} (${esc(sub[1])}): <b>${fmtN(total)} catalogue papers</b> across <b>${sittings} sittings, ${yearRange(sub)}</b>, each question paper listed with its mark scheme.${real?` <b>${fmtN(real)}</b> open directly in the workspace, covering every variant the board set.`:" None are available in paperfly yet; each row offers the official subject page and PDF upload."}</p>
     <p>${esc(sub[0])} is examined in <b>${esc(sessList)}</b> and consists of <b>${esc(paperList)}</b>.${sh.variants?" The two-digit number is the paper and variant: 42 is Paper 4, variant 2. Variants are the same paper set for different time zones.":""}</p>
     <p>Select <b>QP</b> for a question paper and <b>MS</b> for its mark scheme. Both open in the workspace, side by side if you prefer, with pen, highlighter and eraser for mouse, finger or Apple Pencil.</p>`;
-  if(window.flyinSubject3D)window.flyinSubject3D.observeAll();
+  if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 }
 function pickRandomPaper(){
   const sh=shelf(),sub=sh.subjects[lib.subject];
@@ -825,16 +813,16 @@ function pickRandomPaper(){
 function downloadThese(){
   const sh=shelf(),sub=sh.subjects[lib.subject];
   const entries=filteredEntries(sh,sub);
-  const lines=[`Flyin — ${qualTitle(sh)} ${sub[0]} (${sub[1]})`,
+  const lines=[`paperfly — ${qualTitle(sh)} ${sub[0]} (${sub[1]})`,
     `${entries.length} catalogue papers matching your filters`,""];
   entries.forEach(e=>{
     lines.push(`${sub[1]}/${e.paper}${e.variant} · ${e.sess} ${e.year}`+
-      (e.real?`\n  QP: ${e.real.qp}\n  MS: ${e.real.ms}`:" · unavailable in Flyin"));
+      (e.real?`\n  QP: ${e.real.qp}\n  MS: ${e.real.ms}`:" · unavailable in paperfly"));
   });
   const blob=new Blob([lines.join("\n")],{type:"text/plain"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
-  a.download=`flyin-${sub[1]}-papers.txt`;
+  a.download=`paperfly-${sub[1]}-papers.txt`;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   toast(`Downloaded the list of ${entries.length} papers`);
@@ -842,12 +830,6 @@ function downloadThese(){
 
 /* ---- Papers interactions ---- */
 document.addEventListener("click",e=>{
-  const also=e.target.closest("[data-also]");
-  if(also){
-    const[i,j,label,code]=also.dataset.also.split("|");
-{const found=subjectByCode(+i,code);if(found)openSubject(+i,found.j)}
-    return;
-  }
   const card=e.target.closest("[data-subject-card]");
   if(card){
     if(card.dataset.dragged&&Date.now()-+card.dataset.dragged<350)return;
@@ -1089,7 +1071,7 @@ function attachLiveSearch(input){
       const d=docFromSearch(parsed);
       const real=realFor(d.code,d.year,d.sess,d.paper,d.variant);
       hits=[{label:`${d.subject} Paper ${d.paper}${d.variant} — ${d.sess} ${d.year}`,
-        sub:`${d.qual} · ${real?"question paper + mark scheme":isUnreleased(d.year,d.sess)?"not yet released":"unavailable in Flyin"}`,
+        sub:`${d.qual} · ${real?"question paper + mark scheme":isUnreleased(d.year,d.sess)?"not yet released":"unavailable in paperfly"}`,
         code:d.code+" "+d.paper+d.variant,act:()=>openDocument(d)},
         ...hits.filter(h=>h.label!==`${d.subject} Paper ${d.paper}${d.variant} — ${d.sess} ${d.year}`)];
     }
@@ -1140,8 +1122,8 @@ document.addEventListener("keydown",e=>{
 /* ================= continue finishing your past paper =================
    Remembers the last paper opened and the page it was on, saved on
    this device between visits. */
-let lastOpened=(flyinStore.lastOpened&&flyinStore.lastOpened.started&&flyinStore.lastOpened.doc)
-  ?flyinStore.lastOpened
+let lastOpened=(paperflyStore.lastOpened&&paperflyStore.lastOpened.started&&paperflyStore.lastOpened.doc)
+  ?paperflyStore.lastOpened
   :{started:false,page:1,finished:false,
     doc:{shelf:0,board:"Cambridge",qual:"Cambridge IGCSE",qualShort:"IGCSE",
       subject:"Physics",code:"0625",code91:"",year:"2024",sess:"May/June",
@@ -1237,8 +1219,8 @@ function renderStarred(){
 
 /* ================= dashboard =================
    Papers actually opened are listed, remembered on this device. */
-let openedHistory=Array.isArray(flyinStore.openedHistory)
-  ?flyinStore.openedHistory.filter(h=>h&&!h.uploaded&&h.doc):[];
+let openedHistory=Array.isArray(paperflyStore.openedHistory)
+  ?paperflyStore.openedHistory.filter(h=>h&&!h.uploaded&&h.doc):[];
 function historyTitle(h){
   if(h.uploaded)return h.title;
   const d=h.doc;
@@ -1271,12 +1253,12 @@ function renderDashboardLists(){
 }
 renderDashboardLists();
 /* ================= favourite subjects (first-visit onboarding) =================
-   Asked once, the first time Flyin opens on this device; the chosen
+   Asked once, the first time paperfly opens on this device; the chosen
    subjects — and only those — appear in Your subjects. The choice and
    the fact the picker was completed are saved on this device, so it
    never asks again. Edit them any time from the dashboard. */
-let favSubjects=Array.isArray(flyinStore.favSubjects)?flyinStore.favSubjects:[];
-let favSeen=!!flyinStore.favSeen,pickerShelf=0;
+let favSubjects=Array.isArray(paperflyStore.favSubjects)?paperflyStore.favSubjects:[];
+let favSeen=!!paperflyStore.favSeen,pickerShelf=0;
 function favCardHTML(key){
   const[i,j]=key.split("|").map(Number),sh=SHELVES[i],sub=sh.subjects[j];
   if(!sub)return"";
