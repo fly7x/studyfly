@@ -218,50 +218,80 @@ function engineMesh(){
 }
 
 
-/* ---- feathered wing (footer) ---- */
+/* ---- feathered wing (hero + footer) ---- */
+/* Soft plumage texture: white centre, pale-cyan shaded edges and base,
+   fine barb lines — overlapping feathers read as layered plumage with
+   shadow depth, never as hard white spikes. */
 const featherTex=canvasTex(256,512,(g,w,h)=>{
   const lg=g.createLinearGradient(0,h,0,0);
-  lg.addColorStop(0,"#edf3fa");lg.addColorStop(.55,"#ffffff");lg.addColorStop(1,"#f2fbff");
+  lg.addColorStop(0,"#c9e2ee");lg.addColorStop(.35,"#eef7fb");
+  lg.addColorStop(.72,"#ffffff");lg.addColorStop(1,"#f4fcff");
   g.fillStyle=lg;g.fillRect(0,0,w,h);
-  g.strokeStyle="rgba(130,155,190,.36)";g.lineWidth=2;
-  for(let i=0;i<26;i++){
-    const y=h-18-i*(h-40)/26;
-    g.beginPath();g.moveTo(w/2,y);g.quadraticCurveTo(w*.18,y-26,8,y-58);g.stroke();
-    g.beginPath();g.moveTo(w/2,y);g.quadraticCurveTo(w*.82,y-26,w-8,y-58);g.stroke();
+  /* shaded feather edges so each layer separates softly */
+  const eg=g.createLinearGradient(0,0,w,0);
+  eg.addColorStop(0,"rgba(43,110,145,.34)");eg.addColorStop(.26,"rgba(43,110,145,0)");
+  eg.addColorStop(.74,"rgba(43,110,145,0)");eg.addColorStop(1,"rgba(43,110,145,.26)");
+  g.fillStyle=eg;g.fillRect(0,0,w,h);
+  /* fine barbs sweeping down-and-out from the shaft */
+  g.lineCap="round";
+  for(let i=0;i<44;i++){
+    const y=h-14-i*(h-36)/44;
+    g.strokeStyle="rgba(96,140,170,"+(.10+.10*((i*7)%3)/2)+")";g.lineWidth=2.4;
+    g.beginPath();g.moveTo(w/2,y);
+    g.quadraticCurveTo(w*.20,y-20,6,y-64);g.stroke();
+    g.beginPath();g.moveTo(w/2,y);
+    g.quadraticCurveTo(w*.80,y-20,w-6,y-64);g.stroke();
   }
+  /* soft highlight down the middle, pale cyan shaft */
+  const hg=g.createLinearGradient(0,0,w,0);
+  hg.addColorStop(.34,"rgba(255,255,255,0)");hg.addColorStop(.5,"rgba(255,255,255,.5)");
+  hg.addColorStop(.66,"rgba(255,255,255,0)");
+  g.fillStyle=hg;g.fillRect(0,0,w,h);
   const shaft=g.createLinearGradient(0,h,0,0);
-  shaft.addColorStop(0,"#8fb4c9");shaft.addColorStop(1,"#d9e9f2");
-  g.strokeStyle=shaft;g.lineWidth=5;g.lineCap="round";
-  g.beginPath();g.moveTo(w/2,h-4);g.lineTo(w/2,14);g.stroke();
+  shaft.addColorStop(0,"rgba(110,160,190,.85)");shaft.addColorStop(1,"rgba(190,220,235,.55)");
+  g.strokeStyle=shaft;g.lineWidth=4;
+  g.beginPath();g.moveTo(w/2,h-4);g.lineTo(w/2,26);g.stroke();
 });
 function featherMesh(len,wid,mat){
+  /* Broad feather with a rounded, fringed-looking tip — the sides stay
+     wide most of the length and curve in gently, so no spike/porcupine
+     silhouette. Slight asymmetry like a real flight feather. */
   const s=new THREE.Shape();
   s.moveTo(0,0);
-  s.bezierCurveTo(wid*.52,len*.10,wid*.48,len*.42,wid*.10,len*.90);
-  s.quadraticCurveTo(wid*.04,len*.97,0,len);
-  s.quadraticCurveTo(-wid*.08,len*.92,-wid*.16,len*.72);
-  s.bezierCurveTo(-wid*.44,len*.40,-wid*.36,len*.10,0,0);
-  const geo=new THREE.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,
-    bevelThickness:.018,bevelSize:.018,bevelSegments:1,steps:1});
+  s.bezierCurveTo(wid*.54,len*.08,wid*.52,len*.38,wid*.34,len*.72);
+  s.bezierCurveTo(wid*.24,len*.88,wid*.13,len*.96,0,len);
+  s.bezierCurveTo(-wid*.15,len*.95,-wid*.26,len*.86,-wid*.34,len*.68);
+  s.bezierCurveTo(-wid*.48,len*.38,-wid*.40,len*.09,0,0);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,
+    bevelThickness:.02,bevelSize:.02,bevelSegments:2,steps:1,
+    curveSegments:14});
   const pos=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<uv.count;i++)
     uv.setXY(i,pos.getX(i)/wid+.5,pos.getY(i)/len);
-  const m=shadowed(new THREE.Mesh(geo,mat));
+  const m=new THREE.Mesh(geo,mat);
+  /* receive soft shading from neighbours, but cast no hard spike
+     shadows across the plumage */
+  m.castShadow=false;m.receiveShadow=true;
   return m;
 }
 function buildFeatherWing(){
   /* The paperfly wing, built to the logo's silhouette: shoulder low at
-     the left, broad layered plumage sweeping up to a fringed tip at the
-     top right, long flight feathers pointing right and down. A plate
-     textured with flyx's exact wing image sits behind the individual
-     3D feathers so the detail and outline match the icon exactly. */
+     the left, broad soft layered plumage sweeping up to a fringed tip
+     at the top right, long flight feathers pointing right and down.
+     Feathers only — NO backing plate/sheet behind them; the renderer
+     is transparent so the wing floats on the page's dark background
+     exactly like the header icon. A deep under-layer of very broad
+     pale-cyan feathers fills the silhouette and gives shadow depth. */
   const g=new THREE.Group();
-  const tints=[0xffffff,0xfbfdff,0xf2f8fc,0xeaf4fa,0xe2eff7,0xf7fbfd];
+  const tints=[0xffffff,0xf6fcff,0xeaf6fc,0xdef1fa,0xeef7fb,0xfbfdff];
   const mats=tints.map(c=>new THREE.MeshPhysicalMaterial({map:featherTex,color:c,
-    roughness:.6,metalness:.02,clearcoat:.2,side:THREE.DoubleSide,
-    emissive:0xd7e4ee,emissiveMap:featherTex,emissiveIntensity:.22}));
-  const plain=new THREE.MeshPhysicalMaterial({color:0xf6fafd,roughness:.6,
-    metalness:.02,clearcoat:.2,side:THREE.DoubleSide});
+    roughness:.78,metalness:0,clearcoat:.08,side:THREE.DoubleSide,
+    emissive:0xcfe2ee,emissiveMap:featherTex,emissiveIntensity:.16}));
+  const deepMat=new THREE.MeshPhysicalMaterial({map:featherTex,color:0xcfe6f2,
+    roughness:.85,metalness:0,clearcoat:.04,side:THREE.DoubleSide,
+    emissive:0x9fc6da,emissiveMap:featherTex,emissiveIntensity:.12});
+  const plain=new THREE.MeshPhysicalMaterial({color:0xeef6fa,roughness:.75,
+    metalness:0,clearcoat:.08,side:THREE.DoubleSide});
   const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
   let seed=0;
   /* arm curve the feathers grow from: shoulder -> leading edge -> tip */
@@ -273,79 +303,71 @@ function buildFeatherWing(){
     const f=featherMesh(len,wid,mat||mats[seed%mats.length]);
     f.position.set(x,y,z);
     f.rotation.z=angle-Math.PI/2;
-    f.rotation.y=-.08+rnd(seed+9)*.16;
-    f.rotation.x=(rnd(seed+20)-.5)*.12;
+    f.rotation.y=-.05+rnd(seed+9)*.10;
+    f.rotation.x=(rnd(seed+20)-.5)*.08;
     seed++;g.add(f);return f;
   };
-  /* exact-icon back plates (layered for depth when it turns) */
-  const plateMat=new THREE.MeshStandardMaterial({transparent:true,alphaTest:.03,
-    roughness:.65,metalness:0,side:THREE.DoubleSide,depthWrite:false,
-    emissive:0xffffff,emissiveIntensity:.55});
-  plateMat.opacity=.8;const plateMat2=plateMat.clone();plateMat2.opacity=.7;
-  const plate=new THREE.Mesh(new THREE.PlaneGeometry(5.95,5.35),plateMat);
-  plate.position.set(.12,.02,.2);plate.renderOrder=2;g.add(plate);
-  const plate2=new THREE.Mesh(new THREE.PlaneGeometry(5.85,5.26),plateMat2);
-  plate2.position.set(.16,.05,-.12);plate2.renderOrder=-1;g.add(plate2);
-  const setTex=tex=>{
-    if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
-    tex.anisotropy=8;
-    [plateMat,plateMat2].forEach(m=>{m.map=tex;m.emissiveMap=tex;m.needsUpdate=true});
-  };
-  new THREE.TextureLoader().load("assets/wing.png",setTex,undefined,()=>{
-    new THREE.TextureLoader().load("wing.png",setTex,undefined,()=>{});
-  });
+  /* deep under-plumage: extra-broad feathers behind everything, pale
+     cyan in shadow, so the silhouette is full and soft-edged */
+  for(let i=0;i<18;i++){
+    const t=i/17,base=armPt(t*.94);
+    const angle=-.50+.68*Math.pow(t,1.1)+(rnd(i+200)-.5)*.06;
+    const len=1.55+1.45*Math.pow(Math.sin(Math.PI*(.08+.8*t)),1.1);
+    addFeather(base.x-.06,base.y-.05,-.20-t*.06,angle,len,.92,deepMat);
+  }
   /* primary flight feathers: longest through the middle/upper wing,
-     tips forming the trailing edge from lower-left to top-right */
-  for(let i=0;i<26;i++){
-    const t=i/25,base=armPt(t*.94);
-    const angle=-.58+.74*Math.pow(t,1.1)+(rnd(i)-.5)*.12;
-    const len=1.7+1.75*Math.pow(Math.sin(Math.PI*(.08+.8*t)),1.15)+(rnd(i+40)-.5)*.34;
-    addFeather(base.x,base.y,.16-t*.24,angle,len,.37-t*.06);
+     broad and heavily overlapped, tips forming the trailing edge */
+  for(let i=0;i<30;i++){
+    const t=i/29,base=armPt(t*.94);
+    const angle=-.52+.68*Math.pow(t,1.1)+(rnd(i)-.5)*.07;
+    const len=1.5+1.5*Math.pow(Math.sin(Math.PI*(.08+.8*t)),1.1)+(rnd(i+40)-.5)*.22;
+    addFeather(base.x,base.y,.02-t*.14,angle,len,.60-t*.08);
   }
   /* secondaries layered over the primaries, toward the leading edge */
-  for(let i=0;i<22;i++){
-    const t=i/21,base=armPt(t*.9);
-    const angle=-.52+.82*Math.pow(t,1.1)+(rnd(i+80)-.5)*.08;
-    const len=(1.55+1.6*Math.pow(Math.sin(Math.PI*(.1+.78*t)),1.1))*.85;
-    addFeather(base.x-.14,base.y+.22,.32-t*.16,angle,len,.34);
+  for(let i=0;i<26;i++){
+    const t=i/25,base=armPt(t*.9);
+    const angle=-.47+.74*Math.pow(t,1.1)+(rnd(i+80)-.5)*.06;
+    const len=(1.4+1.45*Math.pow(Math.sin(Math.PI*(.1+.78*t)),1.1))*.86;
+    addFeather(base.x-.13,base.y+.20,.18-t*.10,angle,len,.54);
   }
   /* covert rows: dense scalloped plumage along the leading edge */
-  for(let row=0;row<3;row++){
-    for(let i=0;i<16-row;i++){
-      const t=i/(15-row),base=armPt(t*.96);
-      const angle=-.34+.72*t+(rnd(i+row*31+120)-.5)*.1;
-      addFeather(base.x-.3-row*.2,base.y+.44+row*.17,.44+row*.1,
-        angle,1.12-row*.18,.33,mats[(i+row*2)%mats.length]);
+  for(let row=0;row<4;row++){
+    for(let i=0;i<17-row;i++){
+      const t=i/(16-row),base=armPt(t*.96);
+      const angle=-.32+.66*t+(rnd(i+row*31+120)-.5)*.07;
+      addFeather(base.x-.28-row*.17,base.y+.40+row*.16,.30+row*.08,
+        angle,1.05-row*.15,.50,mats[(i+row*2)%mats.length]);
     }
   }
-  /* fringed tip feathers reaching up-right */
-  for(let i=0;i<8;i++){
-    const t=.8+i*.028,base=armPt(Math.min(t,1));
-    addFeather(base.x-.1,base.y+.08,.02-i*.02,.3+i*.075,2.3-i*.13,.26);
+  /* fringed tip feathers reaching up-right, soft and overlapping */
+  for(let i=0;i<9;i++){
+    const t=.8+i*.025,base=armPt(Math.min(t,1));
+    addFeather(base.x-.08,base.y+.06,-.04-i*.015,.24+i*.06,2.0-i*.11,.42);
   }
   /* left shoulder plume: feathers standing up the near-vertical edge */
-  for(let i=0;i<10;i++){
-    const t=i/9;
-    addFeather(-2.58+t*.34,-1.28+t*2.05,.34-t*.1,1.18-t*.5,1.05+t*.4,.27);
+  for(let i=0;i<12;i++){
+    const t=i/11;
+    addFeather(-2.56+t*.32,-1.26+t*2.0,.22-t*.08,1.12-t*.48,.98+t*.36,.44);
   }
   /* downy base fanning down-left, like the icon's lower corner */
-  for(let i=0;i<9;i++){
-    const t=i/8;
-    addFeather(-2.42+t*.55,-1.08-t*.14,.4,-1.85+t*.95,.95+t*.35,.27);
+  for(let i=0;i<10;i++){
+    const t=i/9;
+    addFeather(-2.40+t*.52,-1.06-t*.12,.28,-1.78+t*.9,.88+t*.3,.44);
   }
   /* leading-edge arm + soft shoulder the plumage grows from */
   const armCurve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.5,-1.18,.3),new THREE.Vector3(-2.05,-.1,.38),
-    new THREE.Vector3(-1.35,.85,.36),new THREE.Vector3(-.25,1.5,.3),
-    new THREE.Vector3(.85,1.86,.2),new THREE.Vector3(1.55,2.02,.1)
+    new THREE.Vector3(-2.5,-1.18,.18),new THREE.Vector3(-2.05,-.1,.26),
+    new THREE.Vector3(-1.35,.85,.24),new THREE.Vector3(-.25,1.5,.18),
+    new THREE.Vector3(.85,1.86,.08),new THREE.Vector3(1.5,2.0,0)
   ]);
-  g.add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(armCurve,44,.09,12),plain)));
+  g.add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(armCurve,44,.085,12),plain)));
   const shoulder=shadowed(new THREE.Mesh(new THREE.SphereGeometry(.32,24,18),plain));
   shoulder.scale.set(.82,1.3,.55);shoulder.rotation.z=.35;
-  shoulder.position.set(-2.42,-.95,.3);g.add(shoulder);
-  /* match the icon's proportions (taller, less stretched than a plane wing) */
-  g.scale.set(.86,1.07,1);
-  g.position.x=.1;
+  shoulder.position.set(-2.42,-.95,.18);g.add(shoulder);
+  /* match the icon's proportions (taller, less stretched than a plane
+     wing); centred in its canvas above the Past Papers card */
+  g.scale.set(.86,1.05,1);
+  g.position.x=-.12;
   return g;
 }
 
@@ -1644,8 +1666,8 @@ function makeStage(canvas,build,opts){
   return job;
 }
 const STAGES=[
- ["wingCanvas",buildFeatherWing,{direct:true,shadowSize:1024,rx:.07,ry:-.16,sway:.38,dist:8.9,scale:1,minDist:6,maxDist:15,auto:true,groundY:-2.95,camX:0,camY:.55,lookY:0,baseY:-.08}],
- ["footerWing",buildFeatherWing,{fps:30,pr:1.5,rx:.06,ry:-.14,sway:.38,dist:8.5,scale:1,minDist:6,maxDist:14,auto:true,groundY:-2.95,camX:0,camY:.5,lookY:0,baseY:-.05}],
+ ["wingCanvas",buildFeatherWing,{direct:true,shadowSize:1024,rx:.05,ry:-.10,sway:.20,dist:9.2,minDist:6,maxDist:15,auto:true,groundY:-2.95,camX:0,camY:.55,lookY:0,baseY:-.08}],
+ ["footerWing",buildFeatherWing,{fps:30,pr:1.5,rx:.05,ry:-.10,sway:.20,dist:8.8,minDist:6,maxDist:14,auto:true,groundY:-2.95,camX:0,camY:.5,lookY:0,baseY:-.05}],
  ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:16.8,minDist:10,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
  ["modelEngine",buildEngineModel,{fps:30,pr:1.4,rx:.12,ry:-.7,dist:8.6,minDist:5,maxDist:14,auto:true,groundY:-2.3,camY:1.1}],
  ["modelTail",buildTail,{fps:30,pr:1.4,rx:.14,ry:-.75,dist:10.5,minDist:6,maxDist:17,auto:true,groundY:-2.2,camY:1.6,lookY:.4}],

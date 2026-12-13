@@ -1154,3 +1154,45 @@ body{overflow-anchor:none}
   .made-by .made-ref{margin:0 auto}
   #footerWing{height:188px}
 }
+
+/* =====================================================================
+   v22 — logo raised in the top bar + bird-wing flap on the header
+   wing; hero/footer 3D wing is feathers only on a transparent canvas
+   (no white backing sheet — that plate is gone from models3d.js)
+   ===================================================================== */
+/* logo sat low in the bar, baseline near the bottom edge: lift the
+   whole wordmark up and centre it against search/Study */
+header.site .header-in{align-items:center;padding-top:5px;padding-bottom:7px}
+header.site .wordmark{transform:translateY(-3px);align-items:center}
+@media (hover:hover){
+  header.site .wordmark:hover{transform:translateY(-3px) scale(1.035)}
+}
+header.site .wordmark:active{transform:translateY(-3px) scale(1.03)}
+
+/* the wing after "paperfly" flaps like a bird's: two soft beats from
+   its shoulder (lower-left base of the wing image), a little lift/bob
+   with each beat, then a glide. Gentle loop, faster on hover. */
+header.site .wordmark .wing-ico{
+  transform-origin:16% 84%;
+  filter:drop-shadow(0 2px 7px rgba(34,211,238,.38));
+  animation:paperflyWingFlap 3.2s ease-in-out infinite;
+  will-change:transform}
+@keyframes paperflyWingFlap{
+  0%,100%{transform:rotate(0deg) translateY(0)}
+  14%{transform:rotate(-8deg) translateY(-2.5px)}
+  30%{transform:rotate(5deg) translateY(1px)}
+  44%{transform:rotate(-4.5deg) translateY(-1.5px)}
+  58%{transform:rotate(2deg) translateY(.5px)}
+  74%{transform:rotate(-1.5deg) translateY(-.5px)}
+}
+@media (hover:hover){
+  header.site .wordmark:hover .wing-ico{animation-duration:1.05s}
+}
+@media (prefers-reduced-motion:reduce){
+  header.site .wordmark .wing-ico{animation:none}
+}
+
+/* 3D wing canvases stay transparent — wing floats on the dark page,
+   centred above the Past Papers card, never on a white sheet */
+#wingCanvas,#footerWing{background:transparent}
+#wingCanvas{display:block;margin-left:auto;margin-right:auto}
