@@ -1643,8 +1643,33 @@ wake();
 }
 if(window.THREE)boot();
 else{
-  const start=()=>{const sc=document.createElement("script");
-    sc.src="assets/three.min.js";sc.onload=boot;document.body.appendChild(sc)};
+  /* Local bundle first; split-file/static deploys that miss the
+     assets folder fall through to the same three.js release on CDN
+     (classic build, sets window.THREE) instead of leaving every
+     model dead. Each source gets one retry before moving on. */
+  const sources=[
+    "assets/three.min.js",
+    "three.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"];
+  const start=()=>{
+    let i=0,tried=0;
+    const next=()=>{
+      if(window.THREE){try{boot()}catch(e){}return}
+      if(i>=sources.length)return;
+      const sc=document.createElement("script");
+      sc.src=sources[i];
+      sc.onload=()=>{
+        if(window.THREE){try{boot()}catch(e){}}
+        else{i++;tried=0;next()}};
+      sc.onerror=()=>{
+        sc.remove();
+        if(tried<1){tried++;setTimeout(next,350)}
+        else{i++;tried=0;next()}};
+      document.body.appendChild(sc);
+    };
+    next();
+  };
   const idle=()=>{if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:900});else setTimeout(start,60)};
   if(document.readyState==="loading")addEventListener("DOMContentLoaded",idle);
   else idle();

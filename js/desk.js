@@ -203,14 +203,30 @@ let pdfJsPromise=null;
 function loadPdfJs(){
   if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
   if(pdfJsPromise)return pdfJsPromise;
+  /* Local copy first; if the hosted copy is missing the assets folder
+     (split-file deploys), fall back to the same PDF.js version on CDN
+     so papers still render in the desk instead of the viewer. */
+  const sources=[
+    ["assets/pdf.min.js","assets/pdf.worker.min.js"],
+    ["pdf.min.js","pdf.worker.min.js"],
+    ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"],
+    ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+     "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"]];
   pdfJsPromise=new Promise((resolve,reject)=>{
-    const sc=document.createElement("script");
-    sc.src="assets/pdf.min.js";
-    sc.onload=()=>{
-      try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="assets/pdf.worker.min.js"}catch(e){}
-      resolve(window.pdfjsLib)};
-    sc.onerror=()=>{pdfJsPromise=null;reject(new Error("PDF reader failed to load"))};
-    document.head.appendChild(sc);
+    const tryNext=i=>{
+      if(i>=sources.length){pdfJsPromise=null;
+        reject(new Error("PDF reader failed to load"));return}
+      const sc=document.createElement("script");
+      sc.src=sources[i][0];
+      sc.onload=()=>{
+        if(!window.pdfjsLib){tryNext(i+1);return}
+        try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=sources[i][1]}catch(e){}
+        resolve(window.pdfjsLib)};
+      sc.onerror=()=>tryNext(i+1);
+      document.head.appendChild(sc);
+    };
+    tryNext(0);
   });
   return pdfJsPromise;
 }
@@ -223,18 +239,32 @@ function loadPdfJs(){
    no-progress stall timeout, fetched PDFs are cached in memory and in
    IndexedDB so reopening is instant, and the viewer fallback engages
    automatically if every route fails — never a manual "Try viewer". */
+/* Learned per session: once /api/pdf has served a paper, public
+   proxies wait long enough that they are effectively never contacted
+   on the server deploy; once it has 404'd (no server route here),
+   they start immediately instead of paying the head-start delay. */
+let pdfApiState="unknown"; /* unknown | ok | missing */
 function pdfRoutes(url){
   const enc=encodeURIComponent(url);
+  const proxyDelay=pdfApiState==="ok"?6000:pdfApiState==="missing"?0:800;
   /* Routes verified live 2026-12-13 against Physics (9-1) 0972/42
      May/June 2026 QP+MS: proxy.cors.dev (keyless, ACAO echo, ~1.3s)
      and corsproxy.link (ACAO *, ~1.5s) both serve the real PDF.
      allorigins (522) and codetabs (521) were down that day, so they
      only join the race late. Pearson sends ACAO:* itself. */
+  /* Same-origin server route FIRST: on the Vercel deploy /api/pdf
+     fetches the PDF server-side, so no CORS proxy is involved and
+     ink overlays the real desk pages. Where no such route exists
+     (Muse preview, plain static host) it 404s instantly, the race
+     discards it (non-OK / not %PDF-), and the proxies below take
+     over — they get a short delay so the server route wins cleanly
+     when it exists instead of racing public proxies every time. */
   const routes=[
-    {u:"https://proxy.cors.dev/"+url,stall:14000},
-    {u:"https://corsproxy.link/?url="+enc,stall:14000}];
+    {u:"/api/pdf?url="+enc,stall:16000,tag:"api"},
+    {u:"https://proxy.cors.dev/"+url,stall:14000,delay:proxyDelay},
+    {u:"https://corsproxy.link/?url="+enc,stall:14000,delay:proxyDelay}];
   if(/qualifications\.pearson\.com/.test(url))
-    routes.unshift({u:url,stall:14000});
+    routes.splice(1,0,{u:url,stall:14000});
   else routes.push(
     {u:"https://api.codetabs.com/v1/proxy?quest="+enc,stall:9000,delay:3000},
     {u:"https://api.allorigins.win/raw?url="+enc,stall:9000,delay:3000});
@@ -323,6 +353,7 @@ function fetchRace(url,onProgress){
   return new Promise((resolve,reject)=>{
     const ctrls=routes.map(()=>new AbortController());
     const timers=[];
+    const pending=[];
     let settled=false,failed=0,lastErr=null,bestPct=0;
     const progress=(loaded,total)=>{
       if(!onProgress)return;
@@ -335,17 +366,29 @@ function fetchRace(url,onProgress){
       if(failed>=routes.length){settled=true;reject(lastErr||new Error("Could not fetch the paper"))}
     };
     routes.forEach((route,i)=>{
+      let started=false;
       const start=()=>{
-        if(settled)return;
+        if(settled||started)return;started=true;
         fetchAttempt(route,progress,ctrls[i].signal).then(buf=>{
+          if(route.tag==="api")pdfApiState="ok";
           if(settled)return;
           settled=true;
           timers.forEach(clearTimeout);
           ctrls.forEach((c,j)=>{if(j!==i)c.abort()});
           resolve(buf);
-        },fail);
+        },err=>{
+          if(route.tag==="api"){
+            if(/HTTP 404|HTTP 405|HTTP 501/.test(err&&err.message||""))
+              pdfApiState="missing";
+            /* server route failed: release the delayed routes now
+               instead of making the paper wait out their delay */
+            pending.splice(0).forEach(fn=>fn());
+          }
+          fail(err);
+        });
       };
-      if(route.delay)timers.push(setTimeout(start,route.delay));
+      if(route.delay){pending.push(start);
+        timers.push(setTimeout(start,route.delay));}
       else start();
     });
     /* hard cap: never spin forever */

@@ -653,8 +653,9 @@ function filteredEntries(sh,sub){
 }
 function sessionOrder(sh){
   const chrono=sh.board==="Cambridge"?["Feb/March","May/June","Oct/Nov"]:["January","May/June","November","October"];
-  const list=sh.sessions.slice().sort((a,b)=>chrono.indexOf(a[0])-chrono.indexOf(b[0]));
-  return lib.fSort==="newest"?list.reverse():list;
+  /* Feb/March first within every year, then May/June, then Oct/Nov
+     (years themselves still follow the newest/oldest sort). */
+  return sh.sessions.slice().sort((a,b)=>chrono.indexOf(a[0])-chrono.indexOf(b[0]));
 }
 function renderSubjectFilterBar(){
   const sh=shelf(),sub=sh.subjects[lib.subject];
@@ -665,7 +666,7 @@ function renderSubjectFilterBar(){
     download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>',
     x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'};
   const sessOrder=sh.board==="Cambridge"
-    ?["May/June","Oct/Nov","Feb/March"]:["January","May/June","October","November"];
+    ?["Feb/March","May/June","Oct/Nov"]:["January","May/June","October","November"];
   const sessList=sessOrder.filter(n=>sh.sessions.some(x=>x[0]===n));
   const variants=variantOptions(sh,sub);
   $("#subjectFilterBar").innerHTML=`<div class="subject-filter-in" role="group" aria-label="Filter papers">
@@ -721,7 +722,7 @@ function renderSubjectResults(){
         ${sessionOrder(sh).map(([sessName,sessCode])=>{
           const rows=entries.filter(e=>e.year===year&&e.sess===sessName);
           if(!rows.length)return"";
-          const open=firstSitting;firstSitting=false;
+          const open=true;firstSitting=false; /* every sitting open by default */
           const papers=[...new Set(rows.map(e=>e.paper))].sort((a,b)=>a-b);
           const r0=rows.find(e=>e.real);
           return `<div class="sitting${open?" open":""}">
