@@ -1144,3 +1144,13 @@ header.site{width:100%;left:0;right:0;box-sizing:border-box}
 body{overflow-anchor:none}
 .wordmark .wing-ico{mix-blend-mode:normal;filter:none;width:52px;height:40px}
 @media (max-width:860px){.wordmark .wing-ico{width:48px;height:37px}#wingCanvas{height:252px}}
+
+/* v21 — logo order paperfly+wing, footer wing larger/centred */
+.wordmark .wing-ico{margin:0 0 0 6px}
+.made-by{justify-content:center}
+#footerWing{width:min(360px,100%);height:196px;flex:none;margin:0 auto}
+@media (max-width:640px){
+  .made-by{flex-direction:column;text-align:center}
+  .made-by .made-ref{margin:0 auto}
+  #footerWing{height:188px}
+}
