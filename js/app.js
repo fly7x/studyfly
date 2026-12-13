@@ -646,6 +646,21 @@ function sessionOrder(sh){
      (years themselves still follow the newest/oldest sort). */
   return sh.sessions.slice().sort((a,b)=>chrono.indexOf(a[0])-chrono.indexOf(b[0]));
 }
+
+/* filter in place: re-rendering must never move the page or the
+   horizontal filter rows (no jump back / to top) */
+function keepPlace(fn){
+  const y=window.scrollY,x=window.scrollX;
+  const rows=$$(".paper-pills,.variant-sitting-row,.seg-control,.qual-cat-chips,.most-pills")
+    .map(el=>[el.className,el.scrollLeft]);
+  fn();
+  const restore=()=>{
+    $$(".paper-pills,.variant-sitting-row,.seg-control,.qual-cat-chips,.most-pills")
+      .forEach((el,i)=>{if(rows[i])el.scrollLeft=rows[i][1]});
+    if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,left:x,behavior:"instant"});
+  };
+  restore();requestAnimationFrame(restore);
+}
 function renderSubjectFilterBar(){
   const sh=shelf(),sub=sh.subjects[lib.subject];
   const sessShort={"May/June":"May/Jun","Oct/Nov":"Oct/Nov","Feb/March":"Feb/Mar","October":"Oct","November":"Nov","January":"Jan"};
@@ -864,7 +879,7 @@ document.addEventListener("click",e=>{
   const sortBtn=e.target.closest("[data-qual-sort]");
   if(sortBtn){lib.sort=sortBtn.dataset.qualSort;
     $$("[data-qual-sort]").forEach(b=>b.classList.toggle("on",b===sortBtn));
-    renderQualList();return}
+    keepPlace(renderQualList);return}
   const qualCat=e.target.closest("[data-qual-cat]");
   if(qualCat){
     lib.category=lib.category===qualCat.dataset.qualCat?null:qualCat.dataset.qualCat;
@@ -874,17 +889,17 @@ document.addEventListener("click",e=>{
     renderQualList();return;
   }
   const fp=e.target.closest("[data-filter-paper]");
-  if(fp){lib.fPaper=fp.dataset.filterPaper;renderSubjectFilterBar();renderSubjectResults();return}
+  if(fp){lib.fPaper=fp.dataset.filterPaper;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
   const fv=e.target.closest("[data-filter-variant]");
-  if(fv){lib.fVariant=fv.dataset.filterVariant;renderSubjectFilterBar();renderSubjectResults();return}
+  if(fv){lib.fVariant=fv.dataset.filterVariant;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
   const fs=e.target.closest("[data-filter-sitting]");
-  if(fs){lib.fSitting=fs.dataset.filterSitting;renderSubjectFilterBar();renderSubjectResults();return}
+  if(fs){lib.fSitting=fs.dataset.filterSitting;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
   if(e.target.closest("[data-filter-sort]")){
     lib.fSort=lib.fSort==="newest"?"oldest":"newest";
-    renderSubjectFilterBar();renderSubjectResults();return}
+    keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
   if(e.target.closest("[data-clear-filters]")){
     lib.fPaper="all";lib.fVariant="all";lib.fSitting="all";lib.fYear="all";lib.era=null;
-    renderLibrary();return}
+    keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
   const sitting=e.target.closest("[data-sitting-toggle]");
   if(sitting){
     const wrap=sitting.parentElement;wrap.classList.toggle("open");
@@ -921,7 +936,7 @@ document.addEventListener("input",e=>{
   if(e.target.id==="qualFilter"){lib.qualQuery=e.target.value;renderQualList()}
 });
 document.addEventListener("change",e=>{
-  if(e.target.id==="filterYear"){lib.fYear=e.target.value;renderSubjectResults()}
+  if(e.target.id==="filterYear"){lib.fYear=e.target.value;keepPlace(renderSubjectResults)}
 });
 document.addEventListener("submit",e=>{
   if(e.target.id==="qualFilterForm")e.preventDefault();

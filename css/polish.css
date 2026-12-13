@@ -985,3 +985,162 @@ html{scroll-padding-top:64px;scroll-padding-bottom:110px}
   .paper-line .doc-btn{min-width:54px;padding:0 13px}
   #qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:16px}
 }
+
+/* =====================================================================
+   v19 — live Vercel phone fixes: opaque chrome, Papermunch-small
+   subject pills, no overlaps/clipping. Loaded last, authoritative.
+   ===================================================================== */
+/* 1) header: fully opaque dark bar, nothing shows through on scroll */
+header.site{background:#04060c!important;background-image:none!important;
+  opacity:1!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border-bottom:1px solid rgba(255,255,255,.16)!important}
+.header-in{background:#04060c!important;opacity:1!important}
+header.site .header-search.open{background:#0a0f1e!important;opacity:1!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* 2) subject filters: Papermunch small — 38px, 14px, content-width
+   tracks, one horizontal scroll line per row, Feb/Mar first (order
+   already set in app.js) */
+.subject-filter-bar{padding:12px 0 2px}
+.paper-pills{gap:7px}
+.paper-pills button{min-height:38px!important;height:38px;padding:0 15px;
+  font-size:14px;border-width:1.5px;line-height:1}
+.variant-sitting-row{gap:7px;margin-top:8px}
+.variant-sitting-row .filter-seg.small,
+.variant-sitting-row .filter-seg.sitting-seg{
+  flex:0 0 auto;width:fit-content;max-width:none;height:38px;
+  border-width:1.5px!important}
+.filter-seg.small .seg-label{padding:0 2px 0 12px;font-size:10px;
+  letter-spacing:.1em;line-height:1}
+.filter-seg.small button,.filter-seg.small button[data-filter-variant]{
+  flex:0 0 auto;min-height:0!important;height:100%;padding:0 11px;
+  font-size:14px;line-height:1}
+.filter-seg.small button[data-filter-variant]{padding:0 10px}
+.variant-sitting-row .filter-pill,.variant-sitting-row .pick-btn,
+.variant-sitting-row .filter-select{
+  min-height:38px!important;height:38px;padding:0 13px;font-size:14px;
+  border-width:1.5px;line-height:1}
+.variant-sitting-row .filter-pill svg,.variant-sitting-row .pick-btn svg{
+  width:14px;height:14px}
+/* same small scale for the other one-line control rows */
+.seg-control button,.most-pills button,.qual-cat-chips button,
+.cat-chips button{min-height:38px!important;height:38px;font-size:14px}
+.most-pills button{padding:3px 14px 3px 3px}
+.qual-cat-chips button{padding:0 7px 0 14px}
+.cat-chips button{padding:0 13px}
+
+/* 3) bottom nav: opaque, and last rows always clear it */
+.mobile-nav{background:#070a14!important;background-image:none!important;
+  opacity:1!important;border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.65)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.mobile-nav button{color:#e8ecfa}
+.mobile-nav button.on{background:#ffd02e!important;color:#15161c!important}
+@media (max-width:860px){
+  body{padding-bottom:calc(122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.desk-mode{padding-bottom:0}
+  footer.site{padding-bottom:calc(72px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  main{padding-bottom:18px}
+}
+
+/* 4) Edexcel / qualification cards: yellow code pill never overlaps
+   the title text — pill sits in normal flow, title wraps clear */
+.shelf .code-pill{position:static!important;display:inline-flex;
+  align-items:center;margin:0 0 12px;transform:none!important}
+.shelf .kicker,.shelf h3{padding-right:0!important;max-width:100%}
+.shelf h3{overflow-wrap:break-word}
+.qual-card-head h3{overflow-wrap:break-word;padding-right:0}
+.qual-card-head .code-pill-y{display:inline-flex;align-items:center;
+  margin:12px 0 10px;transform:none!important;vertical-align:middle}
+.qual-hero h2,.lib-head h2{display:flex;flex-wrap:wrap;align-items:center;
+  column-gap:14px;row-gap:8px}
+.qual-hero h2 .code-pill-y,.lib-head h2 .code-pill-y{flex:none;
+  transform:none!important;margin:0;font-size:.92rem;padding:5px 15px;
+  line-height:1.25}
+
+/* 5) section headings (3D models / Aircraft models) align with the
+   page padding, never clipped flush to the edge */
+html,body{overflow-x:clip}
+.wrap{box-sizing:border-box}
+section.block.wrap{width:min(1180px,calc(100% - 40px));margin-left:auto;
+  margin-right:auto}
+.sec-head{padding-left:2px;padding-right:2px;box-sizing:border-box}
+@media (max-width:640px){
+  section.block.wrap{width:calc(100% - 28px)}
+  .sec-head{padding-left:2px}
+}
+
+/* 6) model cards: stage clips cleanly, canvas centred */
+.model-card .stage{overflow:hidden}
+.model-card canvas{display:block;margin:0 auto;max-width:100%}
+
+/* 7) desk title fits a phone */
+.desk-title{flex:1 1 0;min-width:0}
+.desk-title b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){
+  .desk-bar{gap:7px;padding-left:10px;padding-right:10px}
+  .desk-title b{font-size:.82rem;letter-spacing:-.01em}
+  .desk-title span{font-size:.72rem}
+  .desk-actions{gap:5px}
+}
+
+/* =====================================================================
+   v20 — hero wing clean, his wing logo, dashboard unified dark
+   ===================================================================== */
+/* his exact feathered-wing image, black blended into the dark bar */
+.wordmark .wing-ico{width:46px;height:36px;object-fit:cover;
+  object-position:50% 46%;mix-blend-mode:screen;border-radius:0;
+  margin:0 5px 0 0;filter:drop-shadow(0 2px 8px rgba(34,211,238,.35))}
+footer.site .wordmark .wing-ico{width:44px;height:34px}
+@media (max-width:860px){.wordmark .wing-ico{width:42px;height:33px}}
+
+/* hero model sits in its own space above the card, never over text */
+.hero-visual{display:flex;flex-direction:column}
+#wingCanvas{height:340px;margin-bottom:-46px;z-index:1}
+.exam-stack{margin-top:0;z-index:2}
+@media (max-width:860px){
+  #wingCanvas{height:228px;margin-bottom:4px}
+  .exam-stack{margin:0 2px}
+  .hero-visual{margin-top:6px}
+}
+
+/* dashboard: every card full consistent width, dark glass, no grey wash */
+header.site{width:100%;left:0;right:0;box-sizing:border-box}
+#view-dashboard .wrap{width:min(1180px,calc(100% - 40px));margin:0 auto;
+  box-sizing:border-box}
+#view-dashboard .page-head{width:100%}
+#view-dashboard .continue-banner,#view-dashboard .panel,
+#view-dashboard .dash-grid,#view-dashboard .shortcuts{width:100%;
+  box-sizing:border-box}
+#view-dashboard .dash-grid{grid-template-columns:1fr 1fr}
+#view-dashboard .card,#view-dashboard .panel.card,
+#view-dashboard .continue-banner.card{
+  background:linear-gradient(155deg,rgba(34,48,80,.92),rgba(8,13,26,.96) 60%,rgba(6,38,54,.94))!important;
+  border:1px solid rgba(165,243,252,.30)!important;color:#f2f6ff!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.5)!important}
+#view-dashboard .card h2,#view-dashboard .card h3,
+#view-dashboard .continue-banner h2{color:#fff!important}
+#view-dashboard .card p,#view-dashboard .panel .sub,
+#view-dashboard .cont-sub,#view-dashboard .shortcut span{color:#aeb9d4!important}
+#view-dashboard .cont-title{color:#fff}
+#view-dashboard .continue-card,#view-dashboard .row-item,
+#view-dashboard .starred-row,#view-dashboard .subject{
+  background:rgba(255,255,255,.06)!important;color:#f2f6ff!important;
+  border:1px solid rgba(255,255,255,.16)!important;width:100%;
+  box-sizing:border-box}
+#view-dashboard .continue-card b,#view-dashboard .row-item b{color:#fff}
+#view-dashboard .empty{color:#aeb9d4}
+#view-dashboard .empty b{color:#fff}
+@media (max-width:860px){
+  #view-dashboard .wrap{width:calc(100% - 28px)}
+  #view-dashboard .dash-grid{grid-template-columns:1fr}
+  #view-dashboard .page-head{flex-direction:column;align-items:stretch}
+  #view-dashboard .search-pill{width:100%;box-sizing:border-box}
+  #view-dashboard .panel{padding:22px 18px}
+}
+/* filters never trigger scroll anchoring jumps */
+body{overflow-anchor:none}
+.wordmark .wing-ico{mix-blend-mode:normal;filter:none;width:52px;height:40px}
+@media (max-width:860px){.wordmark .wing-ico{width:48px;height:37px}#wingCanvas{height:252px}}

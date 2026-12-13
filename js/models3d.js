@@ -44,13 +44,14 @@ const liveryTex=canvasTex(2048,1024,(g,w,h)=>{
   /* wordmark near nose */
   [[.435,-Math.PI/2],[.09,Math.PI/2]].forEach(([u,rot])=>{
     g.save();g.translate(u*w,h*.30);g.rotate(rot);
-    g.font="900 68px Archivo,Arial,sans-serif";g.textAlign="center";
-    g.fillStyle="#151c36";g.fillText("fly",-58,0);
-    g.fillStyle="#0891c9";g.fillText("in",52,0);g.restore();
+    g.font="900 54px Archivo,Arial,sans-serif";g.textAlign="left";
+    const pw=g.measureText("paper").width,fw=g.measureText("fly").width;
+    g.fillStyle="#151c36";g.fillText("paper",-(pw+fw)/2,0);
+    g.fillStyle="#0891c9";g.fillText("fly",-(pw+fw)/2+pw,0);g.restore();
   });
   g.save();g.translate(w*.44,h*.90);g.rotate(-Math.PI/2);
   g.font="700 30px 'IBM Plex Mono',monospace";g.fillStyle="#5b6482";
-  g.textAlign="center";g.fillText("FLY-0625",0,0);g.restore();
+  g.textAlign="center";g.fillText("PF-0625",0,0);g.restore();
 });
 const tailTex=canvasTex(512,512,(g,w,h)=>{
   const lg=g.createLinearGradient(0,h,w,0);
@@ -91,7 +92,7 @@ const wingTex=canvasTex(1024,1024,(g,w,h)=>{
   g.fillText("NO STEP",26,h*.535);
   /* registration + cyan tip band */
   g.font="700 40px 'IBM Plex Mono',monospace";g.fillStyle="#5b6482";
-  g.fillText("FLY-0625",w*.55,h*.24);
+  g.fillText("PF-0625",w*.55,h*.24);
   const tg=g.createLinearGradient(w*.86,0,w,0);
   tg.addColorStop(0,"rgba(34,211,238,0)");tg.addColorStop(1,"rgba(34,211,238,.9)");
   g.fillStyle=tg;g.fillRect(w*.86,0,w*.14,h);
@@ -100,9 +101,10 @@ const nacelleTex=canvasTex(1024,512,(g,w,h)=>{
   g.fillStyle="#fbfcfe";g.fillRect(0,0,w,h);
   g.fillStyle="#0891c9";g.fillRect(0,h*.62,w,h*.20);
   g.fillStyle="#ffd02e";g.fillRect(0,h*.82,w,h*.05);
-  g.font="900 74px Archivo,Arial,sans-serif";g.textAlign="center";
-  g.fillStyle="#151c36";g.fillText("fly",w*.44,h*.42);
-  g.fillStyle="#0891c9";g.fillText("in",w*.565,h*.42);
+  g.font="900 58px Archivo,Arial,sans-serif";g.textAlign="left";
+  const npw=g.measureText("paper").width,nfw=g.measureText("fly").width;
+  g.fillStyle="#151c36";g.fillText("paper",w/2-(npw+nfw)/2,h*.42);
+  g.fillStyle="#0891c9";g.fillText("fly",w/2-(npw+nfw)/2+npw,h*.42);
 });
 const spinnerTex=canvasTex(256,256,(g,w,h)=>{
   g.fillStyle="#f4f6fb";g.fillRect(0,0,w,h);
@@ -323,7 +325,7 @@ function buildDetailedWing(){
   /* spoilers on the upper surface */
   [.22,.38,.54,.70].forEach(f=>{
     const chord=base.rootChord+(base.tipChord-base.rootChord)*f;
-    const sp=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.20,.035,.78),MAT.navy));
+    const sp=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.20,.018,.78),MAT.slat));
     sp.position.set(base.leRoot-base.sweep*f-chord*.60,
       base.dihedral*Math.pow(f,1.6)+airfoilY(.60,base.thick)*chord+.035,f*base.span);
     sp.rotation.y=Math.atan2(base.sweep,base.span)*.9;
@@ -432,7 +434,7 @@ function buildPlane(){
     ail.scale.z=side;plane.add(ail);
     [.28,.46,.64].forEach(f=>{
       const chord=2.9-1.85*f;
-      const sp=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.2,.03,.55),MAT.navy));
+      const sp=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.18,.016,.7),MAT.slat));
       sp.position.set(1.15-1.55*f-chord*.6,-.30+.42*Math.pow(f,1.6)+
         airfoilY(.6,.11)*chord+.03,side*f*4.7);
       sp.rotation.y=side*Math.atan2(1.55,4.7)*.9;sp.rotation.z=.08;
@@ -540,7 +542,7 @@ function buildPlane(){
   calc.position.set(3.7,-2.29,-2.55);calc.rotation.y=-.5;plane.add(calc);
   /* graduation cap perched on the nose */
   const cap=new THREE.Group();
-  const board=shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.25,.06,1.25),MAT.navy));
+  const board=shadowed(new THREE.Mesh(new THREE.BoxGeometry(chord*.18,.016,.7),MAT.slat));
   cap.add(board);
   const skull=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.34,.40,.30,24),MAT.navy));
   skull.position.y=-.16;cap.add(skull);
@@ -627,7 +629,7 @@ function buildWingletModel(){
   const nav=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),
     new THREE.MeshBasicMaterial({color:0x22dd77}));
   nav.position.set(-.35,1.02,6.74);g.add(nav);g.userData.beacon=nav;
-  g.position.set(.4,-.5,-5.0);
+  g.position.set(.15,-.75,-5.05);
   return g;
 }
 function buildProp(){
@@ -680,7 +682,7 @@ function buildNose(){
   });
   const pitot=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.02,.028,.5,10),MAT.metal));
   pitot.geometry.rotateZ(Math.PI/2.2);pitot.position.set(2.5,-.45,.62);g.add(pitot);
-  g.position.set(-.5,0,0);
+  g.position.set(-.62,-.05,0);
   return g;
 }
 
@@ -1598,14 +1600,14 @@ function makeStage(canvas,build,opts){
   return job;
 }
 const STAGES=[
- ["wingCanvas",buildDetailedWing,{direct:true,shadowSize:1024,rx:.44,ry:-.58,dist:10.3,scale:1.1,minDist:7.5,maxDist:20,auto:true,groundY:-3.9,camX:.4,camY:2.2,lookY:-.15,baseY:-.94}],
+ ["wingCanvas",buildDetailedWing,{direct:true,shadowSize:1024,rx:.22,ry:-.62,dist:13.2,scale:.92,minDist:7.5,maxDist:20,auto:true,groundY:-3.9,camX:.2,camY:2.0,lookY:-.1,baseY:-.55}],
  ["footerWing",buildFeatherWing,{fps:30,pr:1.3,rx:.18,ry:-.35,dist:8.4,scale:.92,minDist:5.5,maxDist:13,auto:true,groundY:-2.6,camX:.2,camY:.7,lookY:.25,baseY:-.25}],
  ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:16.8,minDist:10,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
  ["modelEngine",buildEngineModel,{fps:30,pr:1.4,rx:.12,ry:-.7,dist:8.6,minDist:5,maxDist:14,auto:true,groundY:-2.3,camY:1.1}],
  ["modelTail",buildTail,{fps:30,pr:1.4,rx:.14,ry:-.75,dist:10.5,minDist:6,maxDist:17,auto:true,groundY:-2.2,camY:1.6,lookY:.4}],
- ["modelWinglet",buildWingletModel,{fps:30,pr:1.4,rx:.3,ry:-.85,dist:10,minDist:6,maxDist:16,auto:true,groundY:-2.4,camY:2.0,lookY:.3}],
+ ["modelWinglet",buildWingletModel,{fps:30,pr:1.4,rx:.3,ry:-.85,dist:12.6,scale:.94,minDist:7,maxDist:19,auto:true,groundY:-2.6,camX:-2.1,camY:2.2,lookY:.35}],
  ["modelProp",buildProp,{fps:30,pr:1.4,rx:.1,ry:-.55,dist:8.8,minDist:5,maxDist:14,auto:true,groundY:-2.5,camY:.8}],
- ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:10.5,minDist:6,maxDist:17,auto:true,groundY:-2.1,camY:1.2}]
+ ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:12.2,scale:.92,minDist:7,maxDist:19,auto:true,groundY:-2.2,camY:1.25,lookY:-.05}]
 ];
 if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 STAGES.forEach(([id,build,opts],stageIndex)=>{
