@@ -673,8 +673,7 @@ function setSplit(on){
 }
 $("#tabPaper").onclick=()=>showTab("paper");
 $("#tabMs").onclick=()=>showTab("ms");
-$("#splitToggle").onclick=()=>{setSplit(!split);
-  toast(split?"Side by side: question paper + mark scheme":"Single-document view")};
+$("#splitToggle").onclick=()=>setSplit(!split);
 (function(){
   const div=$("#divider"),panes=$("#panes");let drag=false;
   div.addEventListener("pointerdown",e=>{drag=true;div.setPointerCapture(e.pointerId)});
@@ -747,15 +746,19 @@ function currentPdfPage(k){
 }
 function updatePageVal(){
   const k=activePane,sc=scrollEl(k),wrap=wrapEl(k),pages=pageCount(k);
+  let cur;
   if(isRealPane(k)){
-    const cur=pdfState[k].pages?currentPdfPage(k):(pdfState[k].page||1);
+    cur=pdfState[k].pages?currentPdfPage(k):(pdfState[k].page||1);
     pdfState[k].page=cur;
     if(k==="paper"){pdfPage=cur;if(lastOpened.started&&!lastOpened.uploaded)rememberPage(cur)}
-    return;
+  }else{
+    const pageH=(wrap.offsetHeight*zoom[k])/pages;
+    cur=Math.min(pages,Math.max(1,Math.floor((sc.scrollTop+sc.clientHeight*.35)/Math.max(pageH,1))+1));
+    if(lastOpened.started)rememberPage(cur);
   }
-  const pageH=(wrap.offsetHeight*zoom[k])/pages;
-  const cur=Math.min(pages,Math.max(1,Math.floor((sc.scrollTop+sc.clientHeight*.35)/Math.max(pageH,1))+1));
-  if(lastOpened.started)rememberPage(cur);
+  const pv=$("#pageVal");
+  if(pv){const label=cur+" / "+pages;
+    if(pv.textContent!==label)pv.textContent=label}
 }
 function goToPage(n,instant,keyOverride){
   n=Math.max(1,n);
@@ -807,7 +810,7 @@ const inkDefaultSettings={
   shapes:{color:PEN_COLORS[0],thickness:3.6,opacity:100,fill:false},
   eraser:{mode:"stroke",size:34},
   select:{mode:"lasso"},
-  fingerMode:"auto",toolbar:"floating",hiddenTools:[],
+  fingerMode:"auto",hiddenTools:[],
   favouriteColors:[],recentColors:[],presets:[],
   stamp:"tick",stickyColor:STICKY_COLORS[0]
 };
@@ -830,8 +833,8 @@ try{inkSettings=mergeInkSettings(inkDefaultSettings,
 function saveInkSettings(){
   try{localStorage.setItem(INK_SETTINGS_KEY,JSON.stringify(inkSettings))}catch(e){}
 }
-let tool="hand",shapeType="arrow",optionsOpen=false,hintShown=false,penHintShown=false;
-let stylusSeen=false,stylusHintShown=false,answerMode=false;
+let tool="hand",shapeType="arrow",optionsOpen=false;
+let stylusSeen=false,stylusHintShown=false;
 let penActive=false,penLiftedAtGlobal=0;
 const inkState={
   paper:{objects:[],undo:[],redo:[]},
@@ -924,23 +927,23 @@ function saveAnnotationNow(k,identity,objects){
   const record={key:annotationRecordKey(identity,k),docKey:identity.key,pane:k,
     meta:cloneInk(identity.meta||{}),uploaded:!!identity.uploaded,
     objects:cloneInk(objects||inkState[k].objects),updatedAt:Date.now()};
-  setInkSaveStatus("Saving ink on this device…");
+  setInkSaveStatus("Saving notes on this device…");
   annotationSaveQueue=annotationSaveQueue
     .then(()=>writeAnnotationRecord(record))
     .then(()=>{
       if(annotationDoc.key===identity.key){
         const t=new Date(record.updatedAt);
-        setInkSaveStatus("Ink autosaved on this device · "+
+        setInkSaveStatus("Notes autosaved on this device · "+
           t.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
       }
     })
-    .catch(()=>setInkSaveStatus("Ink could not be saved on this device"));
+    .catch(()=>setInkSaveStatus("Notes could not be saved on this device"));
   return annotationSaveQueue;
 }
 function scheduleAnnotationSave(k){
   if(!annotationReady[k])return;
   clearTimeout(annotationSaveTimers[k]);
-  setInkSaveStatus("Saving ink on this device…");
+  setInkSaveStatus("Saving notes on this device…");
   annotationSaveTimers[k]=setTimeout(()=>saveAnnotationNow(k),55);
 }
 function flushAnnotationSaves(){
@@ -962,13 +965,13 @@ async function loadAnnotationPane(k,token,identity){
   if(pending.length)scheduleAnnotationSave(k);
   if(loaded.length&&annotationRestoredToastFor!==identity.key){
     annotationRestoredToastFor=identity.key;
-    toast("Saved ink restored");
+    toast("Saved notes restored");
   }
   if(record&&record.updatedAt){
     const t=new Date(record.updatedAt);
-    setInkSaveStatus("Ink autosaved on this device · "+
+    setInkSaveStatus("Notes autosaved on this device · "+
       t.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
-  }else setInkSaveStatus("Ink autosaves on this device");
+  }else setInkSaveStatus("Notes autosave on this device");
 }
 function beginAnnotationSession(identity){
   if(annotationDoc.key===identity.key&&annotationReady.paper&&annotationReady.ms){
@@ -981,7 +984,7 @@ function beginAnnotationSession(identity){
   inkState.ms={objects:[],undo:[],redo:[]};
   inkSelection={k:activePane||"paper",page:null,ids:new Set()};
   const token=++annotationLoadToken;
-  setInkSaveStatus("Loading saved ink…");
+  setInkSaveStatus("Loading saved notes…");
   redrawInk("paper");redrawInk("ms");syncUndo();updateSelectionBar();
   loadAnnotationPane("paper",token,identity);
   loadAnnotationPane("ms",token,identity);
@@ -1010,11 +1013,11 @@ function commitLiveInk(k,before,page){
   }
   redrawPage(k,page);redrawOverlays(k);syncUndo();return false;
 }
-function undoInk(k){
+function undoInk(k,silent){
   k=k||activePane;
   const st=inkState[k];if(!st.undo.length)return;
   st.redo.push(snapshotInk(k));st.objects=st.undo.pop();
-  inkSelection.ids.clear();afterInkChange(k);toast("Undo");
+  inkSelection.ids.clear();afterInkChange(k);if(!silent)toast("Undo");
 }
 function redoInk(k){
   k=k||activePane;
@@ -1534,7 +1537,7 @@ function colorDots(colors,current,group,translucent){
 }
 function quickColorHTML(group,current,palette,translucent){
   const colours=uniqueColors([...(inkSettings.favouriteColors||[]),
-    ...(inkSettings.recentColors||[]),...palette]).slice(0,9);
+    ...(inkSettings.recentColors||[]),...palette]).slice(0,7);
   const fav=(inkSettings.favouriteColors||[]).includes(String(current).toLowerCase());
   return colorDots(colours,current,group,translucent)+
     '<label class="custom-color" title="Custom colour" aria-label="Custom colour">'+
@@ -1559,7 +1562,7 @@ function presetHTML(){
     '<button class="preset-chip" data-preset="'+i+'" title="Apply preset">'+
     '<i style="background:'+esc(p.color)+'"></i>'+esc(p.name)+'</button>').join("");
 }
-function renderToolOptions(scrollToOptions){
+function renderToolOptions(){
   const box=$("#toolOptions");let html="";
   if(tool==="pen"||tool==="pencil"){
     const s=currentToolSettings();
@@ -1599,15 +1602,11 @@ function renderToolOptions(scrollToOptions){
       (inkClipboard.length?'<button class="preset-chip" data-paste-ink="1">Paste</button>':"");
   }
   box.innerHTML=html;
-  box.hidden=!html||!optionsOpen;
-  if(html&&optionsOpen&&scrollToOptions){
-    requestAnimationFrame(()=>{
-      const bar=$("#deskToolbar");
-      const sel=bar.querySelector('.tool[data-tool="'+tool+'"]');
-      const target=sel?sel.offsetLeft-14:Math.max(0,box.offsetLeft-150);
-      bar.scrollTo({left:Math.max(0,target),behavior:"smooth"});
-    });
-  }
+  /* two dock states only: small pill, or pill expanded in place
+     with this tool's colours/sizes — the dock sizes itself to fit,
+     nothing scrolls sideways and nothing is clipped */
+  $("#dockOptions").hidden=!optionsOpen;
+  $("#deskToolbar").classList.toggle("expanded",optionsOpen);
 }
 function showToolHint(message,ms){
   const hint=$("#toolHint");
@@ -1619,19 +1618,11 @@ function showToolHint(message,ms){
 function setTool(t,keepOptions){
   tool=t;
   if(t!=="select")clearSelection();
-  if(!keepOptions)optionsOpen=["pen","pencil","highlighter","shapes","eraser","select"].includes(t);
+  if(!keepOptions)optionsOpen=t!=="hand";
   $$("#deskToolbar .tool[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));
   $("#panes").dataset.tool=t;
   $$(".pane-scroll").forEach(sc=>sc.classList.toggle("hand",t==="hand"));
-  renderToolOptions(true);
-  if(t==="pen"&&!penHintShown){
-    penHintShown=true;hintShown=true;
-    showToolHint("Hold the pen tool for stabilizer settings.",3200);
-  }else if(optionsOpen&&!hintShown){
-    hintShown=true;
-    showToolHint(stylusSeen?"Stylus writes. Fingers scroll.":
-      "Your finger writes. Two fingers scroll.",3000);
-  }
+  renderToolOptions();
   updateSelectionBar();
 }
 function rememberColor(color){
@@ -1690,8 +1681,6 @@ $("#toolOptions").addEventListener("click",e=>{
   if(sh){
     shapeType=sh.dataset.shape;renderToolOptions();
     if(shapeType==="image")chooseInkImage(null);
-    else if(shapeType==="ruler")showToolHint("Drag on the paper to measure with the ruler.",2600);
-    else if(shapeType==="qmark")showToolHint("Tap beside a question to bookmark or mark it.",2800);
   }
 });
 $("#toolOptions").addEventListener("input",e=>{
@@ -1722,7 +1711,7 @@ $$("#deskToolbar .tool[data-tool]").forEach(btn=>{
     const t=btn.dataset.tool;
     closeToolSettings();
     if(t===tool&&["pen","pencil","highlighter","shapes","eraser","select"].includes(t)){
-      optionsOpen=!optionsOpen;renderToolOptions(optionsOpen);return;
+      optionsOpen=!optionsOpen;renderToolOptions();return;
     }
     setTool(t);
   });
@@ -1745,11 +1734,7 @@ function segmentedRow(label,key,options,current){
 function toolbarSettingsHTML(){
   const hideable=[["pencil","Pencil"],["highlighter","Highlighter"],
     ["shapes","Shapes"],["select","Select"],["eraser","Eraser"]];
-  return '<div class="settings-divider"></div><h4>Toolbar</h4>'+
-    segmentedRow("Layout","toolbar",
-      [["floating","Floating"],["docked","Docked"],["top","Top"]],inkSettings.toolbar)+
-    segmentedRow("Fingers","fingerMode",
-      [["auto","Auto"],["scroll","Scroll"],["write","Write"]],inkSettings.fingerMode)+
+  return '<div class="settings-divider"></div><h4>Dock</h4>'+
     '<div class="setting-block"><span class="setting-label">Show tools</span>'+
     '<div class="tool-visibility">'+hideable.map(([id,label])=>
       '<label><input type="checkbox" data-tool-visible="'+id+'" aria-label="Show '+label+' tool"'+
@@ -1762,7 +1747,7 @@ function openToolSettings(t){
   $("#selectionBar").hidden=true;
   const box=$("#toolSettings");
   const previousScroll=box.hidden?0:box.scrollTop;
-  const titles={hand:"Toolbar settings",pen:"Pen settings",pencil:"Pencil settings",
+  const titles={hand:"Dock settings",pen:"Pen settings",pencil:"Pencil settings",
     highlighter:"Highlighter settings",shapes:"Shape settings",
     eraser:"Eraser settings",select:"Selection settings"};
   let body="";
@@ -1802,7 +1787,7 @@ function openToolSettings(t){
   }else if(settingsTool==="select"){
     body+=segmentedRow("Selection","mode",[["lasso","Lasso"],["object","Object"]],
       inkSettings.select.mode);
-    body+='<p class="settings-note">Drag selected ink to move it. Corner handles resize; the round handle rotates.</p>';
+    body+='<p class="settings-note">Drag selected notes to move them. Corner handles resize; the round handle rotates.</p>';
   }
   body+=toolbarSettingsHTML();
   box.innerHTML='<div class="settings-head"><div><b>'+titles[settingsTool]+'</b>'+
@@ -1842,8 +1827,7 @@ $("#toolSettings").addEventListener("click",e=>{
   const seg=e.target.closest("[data-setting-seg]");
   if(seg){
     const key=seg.dataset.settingSeg,value=seg.dataset.value;
-    if(key==="toolbar"||key==="fingerMode")inkSettings[key]=value;
-    else inkSettings[settingsTool][key]=value;
+    inkSettings[settingsTool][key]=value;
     saveInkSettings();applyToolbarSettings();syncDeskMenu();
     openToolSettings(settingsTool);renderToolOptions();return;
   }
@@ -1874,8 +1858,6 @@ $("#toolSettings").addEventListener("click",e=>{
   }
 });
 function applyToolbarSettings(){
-  document.body.classList.toggle("toolbar-docked",inkSettings.toolbar==="docked");
-  document.body.classList.toggle("toolbar-top",inkSettings.toolbar==="top");
   $$("#deskToolbar .tool[data-tool]").forEach(btn=>{
     btn.hidden=(inkSettings.hiddenTools||[]).includes(btn.dataset.tool);
   });
@@ -2202,97 +2184,53 @@ async function renderRevisionCollection(){
 }
 $("#revisionClose").onclick=()=>{$("#revisionPop").hidden=true};
 
-/* ---------- desk menu: finger mode, answer mode, clear, download ---------- */
+/* ---------- desk menu: clear notes, download ---------- */
 function syncDeskMenu(){
-  const finger=$("#menuFinger span");
-  if(finger)finger.textContent="Fingers: "+
-    (inkSettings.fingerMode==="auto"?(stylusSeen?"scroll (stylus detected)":"auto"):
-     inkSettings.fingerMode);
-  const toolbar=$("#menuToolbar span");
-  if(toolbar)toolbar.textContent="Toolbar: "+inkSettings.toolbar;
-  const answer=$("#menuAnswer span");
-  if(answer)answer.textContent=answerMode?"Answer mode: on":"Answer mode";
   const clear=$("#menuClear span");
-  if(clear&&!$("#menuClear").dataset.armed)
-    clear.textContent="Clear ink + notes on this "+
-      (activePane==="ms"?"mark scheme":"document");
+  if(clear)clear.textContent="Clear notes on this "+
+    (activePane==="ms"?"mark scheme":"document");
 }
-function armClearButton(btn,label,action){
-  const span=btn.querySelector("span");
-  if(btn.dataset.armed){
-    delete btn.dataset.armed;clearTimeout(btn._armTimer);
-    if(span)span.textContent=label;
-    action();return;
-  }
-  btn.dataset.armed="1";
-  if(span)span.textContent="Tap again to clear — undo still works";
-  clearTimeout(btn._armTimer);
-  btn._armTimer=setTimeout(()=>{
-    delete btn.dataset.armed;if(span)span.textContent=label;syncDeskMenu();
-  },6000);
+/* Clearing is instant — no warning. A yellow pill offers to put
+   the notes straight back. */
+let notesToastTimer=null;
+function showPutBackNotes(panes){
+  const t=$("#toast");
+  clearTimeout(toastTimer);clearTimeout(notesToastTimer);
+  t.innerHTML='<span>Notes cleared — put back notes?</span>'+
+    '<button type="button" id="putBackNotes">Put back</button>';
+  t.classList.add("show","notes-undo");
+  const hide=()=>{t.classList.remove("show","notes-undo")};
+  notesToastTimer=setTimeout(hide,8000);
+  $("#putBackNotes").onclick=()=>{
+    clearTimeout(notesToastTimer);hide();
+    panes.forEach(k=>undoInk(k,true));
+    toast("Notes put back");
+  };
 }
 function clearInkScope(scope){
   inkSelection.ids.clear();
-  if(scope==="page"){
-    const page=currentPdfPage(activePane)||pdfState[activePane].page||1;
-    mutateInk(activePane,()=>{
-      inkState[activePane].objects=inkState[activePane].objects
-        .filter(o=>o.page!==page);
-    },page);
-    toast("Ink + notes cleared from page "+page);
-  }else if(scope==="both"){
-    ["paper","ms"].forEach(k=>mutateInk(k,()=>{inkState[k].objects=[]}));
-    toast("Ink + notes cleared from QP + MS");
-  }else{
-    mutateInk(activePane,()=>{inkState[activePane].objects=[]});
-    toast("Ink + notes cleared from this "+
-      (activePane==="ms"?"mark scheme":"document"));
-  }
+  const panes=scope==="both"?["paper","ms"]:[activePane];
+  const page=scope==="page"?
+    (currentPdfPage(activePane)||pdfState[activePane].page||1):null;
+  const count=panes.reduce((n,k)=>n+inkState[k].objects
+    .filter(o=>page===null||o.page===page).length,0);
+  if(!count){toast("No notes to clear");updateSelectionBar();return}
+  panes.forEach(k=>mutateInk(k,()=>{
+    inkState[k].objects=page===null?[]:
+      inkState[k].objects.filter(o=>o.page!==page);
+  },page||undefined));
   updateSelectionBar();syncDeskMenu();
+  showPutBackNotes(panes);
 }
-$("#menuClearPage").onclick=e=>{
-  armClearButton(e.currentTarget,"Clear ink + notes on this page",()=>{
-    clearInkScope("page");$("#menuPop").classList.remove("show");
-  });
-};
-$("#menuClear").onclick=e=>{
-  armClearButton(e.currentTarget,"Clear ink + notes on this document",()=>{
-    clearInkScope("document");$("#menuPop").classList.remove("show");
-  });
-};
-$("#menuClearBoth").onclick=e=>{
-  armClearButton(e.currentTarget,"Clear ink + notes on QP + MS",()=>{
-    clearInkScope("both");$("#menuPop").classList.remove("show");
-  });
-};
-$("#menuFinger").onclick=()=>{
-  const modes=["auto","scroll","write"];
-  inkSettings.fingerMode=modes[(modes.indexOf(inkSettings.fingerMode)+1)%modes.length];
-  saveInkSettings();syncDeskMenu();
-  toast(inkSettings.fingerMode==="scroll"?"Fingers scroll. Stylus writes.":
-    inkSettings.fingerMode==="write"?"Fingers write again.":
-    stylusSeen?"Auto: fingers scroll after stylus detection.":
-    "Auto: finger writes until a stylus is detected.");
-};
-$("#menuToolbar").onclick=()=>{
-  const modes=["floating","docked","top"];
-  inkSettings.toolbar=modes[(modes.indexOf(inkSettings.toolbar)+1)%modes.length];
-  saveInkSettings();applyToolbarSettings();syncDeskMenu();
-  toast("Toolbar: "+inkSettings.toolbar);
-};
+$("#menuClearPage").onclick=()=>{
+  $("#menuPop").classList.remove("show");clearInkScope("page")};
+$("#menuClear").onclick=()=>{
+  $("#menuPop").classList.remove("show");clearInkScope("document")};
+$("#menuClearBoth").onclick=()=>{
+  $("#menuPop").classList.remove("show");clearInkScope("both")};
 $("#menuRevision").onclick=()=>{
   $("#menuPop").classList.remove("show");
   $("#revisionPop").hidden=false;renderRevisionCollection();
-};
-$("#menuAnswer").onclick=()=>{
-  answerMode=!answerMode;syncDeskMenu();
-  $("#menuPop").classList.remove("show");
-  if(answerMode){
-    setTool("pen");
-    if(window.innerWidth>900&&!split)setSplit(true);
-    if(!timerInt)$("#timerBtn").click();
-    showToolHint("Answer mode: pen ready, fingers scroll, timer running.",3200);
-  }else toast("Answer mode off");
 };
 $("#menuDownloadPage").onclick=()=>{
   $("#menuPop").classList.remove("show");
@@ -2307,9 +2245,9 @@ $("#menuDownloadPage").onclick=()=>{
   ctx.drawImage(pdfCanvas,0,0);
   ctx.drawImage(inkCanvas,0,0,out.width,out.height);
   const a=document.createElement("a");
-  a.download="paperfly-page-"+page+"-with-ink.png";
+  a.download="paperfly-page-"+page+"-with-notes.png";
   a.href=out.toDataURL("image/png");a.click();
-  toast("Page downloaded with ink");
+  toast("Page downloaded with notes");
 };
 
 /* ---------- stylus, finger and palm input ---------- */
@@ -2322,7 +2260,7 @@ function markStylusDetected(){
   stylusSeen=true;syncDeskMenu();
   if(first&&!stylusHintShown){
     stylusHintShown=true;
-    showToolHint("Stylus detected — palm rejected. Fingers scroll.",4200);
+    showToolHint("Stylus detected — palm rejected",2600);
   }
 }
 function tiltAmount(e){
@@ -2863,7 +2801,6 @@ function drawLiveSegments(k,action){
             action.x1=recognized.x1;action.y1=recognized.y1;
             action.points=null;
             overlayState.live=action;redrawOverlay(k,action.page);
-            showToolHint("Shape snapped — drag to adjust, lift to keep.",1800);
           },560);
         }
       }else{
@@ -2998,8 +2935,7 @@ $("#doneBtn").onclick=e=>{
 $("#menuBtn").onclick=()=>{
   const m=$("#menuPop"),open=m.classList.toggle("show");
   $("#menuBtn").setAttribute("aria-expanded",open);syncDeskMenu()};
-$("#menuSplit").onclick=()=>{$("#menuPop").classList.remove("show");setSplit(!split);
-  toast(split?"Side by side: question paper + mark scheme":"Single-document view")};
+$("#menuSplit").onclick=()=>{$("#menuPop").classList.remove("show");setSplit(!split)};
 $("#menuOrig").onclick=()=>{$("#menuPop").classList.remove("show");
   const o=$("#wsOpenOrig");
   if(o&&o.href&&!o.hidden)window.open(o.href,"_blank","noopener");
@@ -3056,7 +2992,7 @@ $("#calcBtn").onclick=()=>{
    so nothing ever triggers twice. */
 (function(){
   const UI=".desk-bar,.desk-toolbar,#selectionBar,#toolSettings,"+
-    "#calcPop,#menuPop,#revisionPop,#zoomPill,#textPop";
+    "#calcPop,#menuPop,#revisionPop,#toast,#textPop";
   let down=null,suppress=null;
   document.addEventListener("pointerdown",e=>{
     if(e.pointerType!=="pen"||!e.target.closest)return;
@@ -3085,13 +3021,28 @@ $("#calcBtn").onclick=()=>{
   },true);
 })();
 
-/* ---------- zoom pill (bottom left) ---------- */
+/* ---------- zoom controls inside the dock ---------- */
 $("#zoomIn").onclick=()=>setZoom(activePane,zoom[activePane]*1.2);
 $("#zoomOut").onclick=()=>setZoom(activePane,zoom[activePane]/1.2);
 $("#zoomVal").onclick=()=>setZoom(activePane,1);
 syncZoomPill();
 
-/* ---------- calculator: drag anywhere, resize from the corner ---------- */
+/* ---------- calculator: drag anywhere; corner resize scales the
+   WHOLE calculator (display, buttons, fonts together) via transform,
+   so rows are never clipped or removed ---------- */
+const CALC_W=272,CALC_H=440;
+function calcScale(){
+  const v=parseFloat($("#calcPop").dataset.scale);
+  return isFinite(v)&&v>0?v:1;
+}
+function applyCalcScale(scale){
+  const c=$("#calcPop");
+  const max=Math.min(1.55,(innerWidth-12)/CALC_W,(innerHeight-12)/CALC_H);
+  scale=Math.max(.62,Math.min(Math.max(.62,max),scale));
+  c.dataset.scale=scale;
+  c.style.transform="scale("+scale+")";
+  return scale;
+}
 function clampCalc(){
   const c=$("#calcPop");if(!c.classList.contains("show"))return;
   const r=c.getBoundingClientRect();
@@ -3113,7 +3064,7 @@ function clampCalc(){
   grip.addEventListener("pointerdown",e=>{
     const r=pop.getBoundingClientRect();
     drag={mode:"resize",id:e.pointerId,x:e.clientX,y:e.clientY,
-      w:r.width,h:r.height};
+      scale:calcScale()};
     pop.style.left=r.left+"px";pop.style.top=r.top+"px";pop.style.right="auto";
     try{grip.setPointerCapture(e.pointerId)}catch(err){}
     e.preventDefault();e.stopPropagation();
@@ -3128,10 +3079,10 @@ function clampCalc(){
       pop.style.top=Math.min(Math.max(6,e.clientY-drag.dy),
         Math.max(6,innerHeight-r.height-6))+"px";
     }else{
-      pop.style.width=Math.min(Math.max(220,drag.w+e.clientX-drag.x),
-        innerWidth-16)+"px";
-      pop.style.height=Math.min(Math.max(320,drag.h+e.clientY-drag.y),
-        innerHeight-16)+"px";
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      const scale=drag.scale+
+        (dx*CALC_W+dy*CALC_H)/(CALC_W*CALC_W+CALC_H*CALC_H);
+      applyCalcScale(scale);
       clampCalc();
     }
   };

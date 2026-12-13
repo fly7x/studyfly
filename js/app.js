@@ -3,7 +3,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastTimer;
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");
+function toast(msg){const t=$("#toast");t.textContent=msg;
+  t.classList.remove("notes-undo");t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200)}
 
 /* ================= saved on this device =================
@@ -108,7 +109,7 @@ $$("[data-real-count]").forEach(el=>{
 const FAQ=[
  ["Are these the boards' past papers?","[2]","Yes. Papers that open in the workspace are the board's question paper and mark scheme, all variants included: Cambridge variants 1, 2 and 3 (Feb/March is variant 2; (9-1) subjects are variants 1–2 in June, one variant in November), Edexcel regional R variants, tiers and unit alternatives. Cambridge June 2024 and Edexcel papers come from the boards' official sites; other Cambridge sittings come from the public past-paper archive. Rows marked unavailable have no copy in paperfly and offer the official page and PDF upload instead. Sittings that have not been released are not listed."],
  ["Where is IGCSE?","[1]","On the Papers page, under Cambridge International. Select Cambridge IGCSE and its subjects open on their own page; select a subject and its papers open on theirs, by year, sitting and variant."],
- ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its 0–100 stabilizer, thickness, opacity and presets. Ink stays anchored to its page, autosaves on this device separately for QP and MS, palm touches are rejected, and after a stylus is detected fingers scroll while the stylus writes."],
+ ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its 0–100 stabilizer, thickness, opacity and presets. Notes stay anchored to their page, autosave on this device separately for QP and MS, and palm touches are rejected while you write with a stylus."],
  ["Which Cambridge variant should I do?","[3]","Any of them. Cambridge sets a different version of each paper for different time zones, which is why you see 41, 42 and 43. They test the same syllabus to the same standard."],
  ["What does Mark done do?","[1]","It marks the paper as finished and saves that on this device, so Back to it and Continue studying show it as done next time you visit."],
  ["Are any of these leaked papers?","[2]","No. Everything here is a past paper released by its exam board after the exam."],
