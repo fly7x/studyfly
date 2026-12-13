@@ -1,0 +1,310 @@
+/* Liquid Glass material layers */
+
+/* ===== Liquid Glass everywhere + cyan + Papermunch smoothness =====
+   Translucent surfaces, backdrop blur/saturation, specular top highlight,
+   inner rim light and soft depth shadows — PDF pages stay clean white. */
+:root{
+  --glass-dark:linear-gradient(150deg,rgba(56,72,110,.42),rgba(10,16,32,.55) 55%,rgba(6,40,56,.5));
+  --glass-light:linear-gradient(150deg,rgba(255,255,255,.92),rgba(224,242,254,.78) 60%,rgba(207,250,254,.85));
+  --glass-rim:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.08),inset 1px 0 0 rgba(255,255,255,.14);
+  --glass-shadow:0 18px 44px rgba(0,0,0,.5),0 3px 12px rgba(0,0,0,.35);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+body{background-color:#000;
+  background-image:
+    radial-gradient(900px 520px at 12% -6%,rgba(6,182,212,.20),transparent 62%),
+    radial-gradient(820px 560px at 96% 4%,rgba(37,99,235,.18),transparent 62%),
+    radial-gradient(760px 620px at 50% 108%,rgba(14,116,144,.16),transparent 62%),
+    radial-gradient(rgba(148,197,255,.16) 1.1px,transparent 1.3px);
+  background-size:auto,auto,auto,22px 22px;background-attachment:fixed,fixed,fixed,scroll}
+::selection{background:rgba(34,211,238,.55);color:#fff}
+:focus-visible{outline:3px solid var(--cyan-bright)}
+html{scroll-padding-top:84px}
+.view.on{animation:viewIn .55s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.997)}to{opacity:1;transform:none}}
+button,a,.card,.qual-card,.back-card,.era-card,.subject-row,.sitting-head{
+  transition:transform .38s var(--ease),box-shadow .38s var(--ease),
+    background-color .3s var(--ease),color .25s var(--ease),border-color .3s var(--ease),opacity .3s var(--ease)}
+button:active{transform:scale(.965)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(#0e7490,#155e75);border-radius:99px;border:2px solid #000}
+::-webkit-scrollbar-track{background:#05070d}
+
+/* glass surfaces — dark */
+header.site,.mobile-nav,.desk-bar,.subject-filter-bar{
+  background:linear-gradient(180deg,rgba(20,30,52,.62),rgba(4,8,18,.66));
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  backdrop-filter:url(#flyin-glass) blur(14px) saturate(180%);
+  border-bottom:1px solid rgba(165,243,252,.28);box-shadow:var(--glass-rim),0 12px 34px rgba(0,0,0,.45)}
+.announce{background:linear-gradient(90deg,rgba(8,47,73,.85),rgba(12,20,40,.85),rgba(8,47,73,.85));
+  -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);
+  border-bottom:1px solid rgba(34,211,238,.45)}
+.qual-card,.back-card,.era-subject-card,.subject-model,.topic-panel,.made-by,.era-note{
+  background:var(--glass-dark);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid rgba(165,243,252,.30);box-shadow:var(--glass-rim),var(--glass-shadow)}
+.back-card:hover,.qual-card:hover{transform:translateY(-3px);
+  box-shadow:var(--glass-rim),0 24px 52px rgba(0,0,0,.55),0 0 0 1px rgba(34,211,238,.35)}
+.desk-toolbar{background:linear-gradient(160deg,rgba(40,56,92,.55),rgba(8,14,28,.62));
+  -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+  border:1px solid rgba(165,243,252,.35);box-shadow:var(--glass-rim),0 20px 46px rgba(0,0,0,.55)}
+.mobile-nav{border-top:1px solid rgba(165,243,252,.30);border-bottom:0}
+.mobile-nav button.on{background:linear-gradient(160deg,#ffe066,#ffd02e);color:#151c36;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 22px rgba(255,208,46,.28)}
+.toast{background:linear-gradient(160deg,rgba(224,242,254,.94),rgba(207,250,254,.9));color:#083344;
+  border:1px solid rgba(255,255,255,.7);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:var(--glass-rim),0 20px 44px rgba(0,0,0,.5)}
+
+/* glass surfaces — light (cards keep dark readable text) */
+.card,.exam-card,.finder-card,.legal-modal,.search-results,.tool-pop,.calc-pop,.menu-pop,.text-pop{
+  background:var(--glass-light);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid rgba(255,255,255,.75);box-shadow:var(--glass-rim),var(--glass-shadow)}
+.continue-banner{background:linear-gradient(120deg,rgba(255,255,255,.94) 45%,rgba(207,250,254,.9))}
+.era-card{border:1px solid rgba(255,255,255,.8);box-shadow:var(--glass-rim),var(--glass-shadow)}
+.era-card.recent{background:linear-gradient(155deg,#ecfeff,#cffafe 70%)}
+.era-card.past{background:linear-gradient(155deg,#fffdf4,#fef9e7 70%)}
+.era-card.ancient{background:linear-gradient(155deg,#fff8d6,#ffefc2 70%)}
+.era-card:hover{transform:translateY(-3px) scale(1.005)}
+.era-subject-head.recent{background:linear-gradient(155deg,#ecfeff,#cffafe 75%)}
+.qual-card-head.blue{background:linear-gradient(150deg,#e0f2fe,#bae6fd 75%)}
+.qual-card-head.cyan{background:linear-gradient(150deg,#ecfeff,#a5f3fc 75%)}
+.qual-card-head .open-hint{color:#0e7490}
+.code-section{background:linear-gradient(160deg,#ffe066,#ffd02e 60%,#f5c518)}
+.code-card{background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(236,254,255,.92));
+  border:1px solid rgba(255,255,255,.8);box-shadow:var(--glass-rim),var(--glass-shadow)}
+.code-string .seg.p{background:#cffafe}
+
+/* glass controls */
+.btn,.icon-circle,.circle-btn,.back-links button,.legal-tabs button,.code-tabs button,
+.shelf-tabs button,.subject-chips button,.filter-pill,.qual-cat-chips button,.cat-chips button,
+.topic-chips button,.most-pills button,.also-chip,.filter-select,.doc-btn,.chip,.badge,.code-chip{
+  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px rgba(0,0,0,.32)}
+.btn{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(224,242,254,.88));border:1px solid rgba(255,255,255,.8)}
+.btn:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 14px 30px rgba(0,0,0,.4)}
+.btn-cyan{background:linear-gradient(155deg,#22d3ee,#0891c9 60%,#2563eb);color:#fff;border:1px solid rgba(165,243,252,.8)}
+.btn-yellow,.revise-btn,.pick-btn{background:linear-gradient(160deg,#ffe066,#ffd02e 65%,#f5c518);
+  border:1px solid rgba(255,255,255,.75)}
+.icon-circle,.circle-btn{background:linear-gradient(160deg,rgba(56,72,110,.5),rgba(10,16,32,.6));
+  border:1px solid rgba(165,243,252,.4);color:#fff}
+.filter-pill,.qual-cat-chips button,.cat-chips button,.topic-chips button,.most-pills button,
+.back-links button,.filter-select,.also-chip{
+  background:linear-gradient(160deg,rgba(56,72,110,.42),rgba(10,16,32,.55));
+  border:1px solid rgba(165,243,252,.38);color:#fff}
+.filter-pill:hover,.qual-cat-chips button:hover,.cat-chips button:hover,.topic-chips button:hover,
+.most-pills button:hover,.back-links button:hover{border-color:rgba(34,211,238,.85);color:#a5f3fc;
+  transform:translateY(-2px)}
+.filter-pill.on{background:linear-gradient(155deg,#22d3ee,#0891c9 65%,#2563eb);color:#fff;
+  border-color:rgba(207,250,254,.9)}
+.qual-cat-chips button.on{background:linear-gradient(155deg,#155e75,#0e7490);color:#fff;
+  border-color:rgba(34,211,238,.9)}
+.qual-cat-chips button .cnt{background:linear-gradient(160deg,#ffe066,#ffd02e)}
+.seg-control,.filter-seg,.desk-tabs{background:linear-gradient(160deg,rgba(40,56,92,.45),rgba(8,14,28,.55));
+  -webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);
+  border:1px solid rgba(165,243,252,.38);box-shadow:var(--glass-rim),0 10px 26px rgba(0,0,0,.35)}
+.seg-control button,.filter-seg button{background:transparent}
+.seg-control button.on,.filter-seg button.on{background:linear-gradient(160deg,#fffdf4,#fef9e7);
+  box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(0,0,0,.3)}
+.doc-btn.qp{background:linear-gradient(155deg,#164e63,#083344);color:#fff;border-color:rgba(165,243,252,.6)}
+.doc-btn.ms{color:#0e7490;border-color:rgba(8,145,201,.65);background:rgba(207,250,254,.75)}
+.chip.qp{background:linear-gradient(155deg,#164e63,#083344)}
+.chip.ms{color:#22d3ee;border-color:rgba(34,211,238,.7)}
+.code-pill-y{background:linear-gradient(160deg,#ffe066,#ffd02e 65%,#f5c518);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 20px rgba(0,0,0,.35)}
+.real-badge{background:linear-gradient(155deg,#22c55e,#15803d);border-color:rgba(255,255,255,.6)}
+
+/* glass search */
+.papers-search,.hero-search,.search-pill{background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(224,242,254,.9));
+  border:1px solid rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:var(--glass-rim),0 20px 44px rgba(0,0,0,.45)}
+.papers-search .go,.hero-search .go,.header-search .icon-circle{
+  background:linear-gradient(155deg,#22d3ee,#0891c9 65%,#2563eb);color:#fff;border:1px solid rgba(207,250,254,.85)}
+.qual-filter,.header-search{background:linear-gradient(160deg,rgba(56,72,110,.45),rgba(10,16,32,.58));
+  border:1px solid rgba(165,243,252,.45);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:var(--glass-rim),0 14px 34px rgba(0,0,0,.4)}
+.qual-filter:focus-within,.papers-search:focus-within,.header-search:focus-within{
+  border-color:rgba(34,211,238,.95);box-shadow:var(--glass-rim),0 0 0 4px rgba(34,211,238,.22),0 18px 40px rgba(0,0,0,.45)}
+.search-results button:hover,.search-results button.active{background:rgba(207,250,254,.85)}
+.search-results .sr-code{color:#0e7490}
+
+/* Papermunch-scale type + rows */
+.wordmark .in{color:#22d3ee}
+nav.main button.on{background:linear-gradient(160deg,#ffe066,#ffd02e);color:#151c36}
+.subject-group h2 .nsub{color:#22d3ee}
+.subject-row{border-radius:18px;padding:20px 14px}
+.subject-row:hover{background:linear-gradient(150deg,rgba(56,72,110,.34),rgba(10,16,32,.42));
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+.subject-row .sname{font-size:1.38rem}
+.subject-row:hover .sname{color:#67e8f9}
+.subject-row .leader{border-bottom:3px dotted rgba(103,232,249,.45)}
+.subject-row .scode{color:#e7e9f7;font-size:1.12rem}
+.subject-row .smeta{font-size:1.02rem}
+.qual-row:hover{color:#67e8f9}
+.qual-row.real-row .rn{color:#a5f3fc}
+.year-label{border-bottom:2.5px solid rgba(34,211,238,.75)}
+.sitting-head:hover b{color:#67e8f9}
+.sitting.open .sitting-body{animation:sitIn .45s var(--ease)}
+@keyframes sitIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#libResults .era-subject-card,.subject-group{animation:viewIn .5s var(--ease)}
+.hero,.papers-hero,.qual-hero,.lib-head{
+  background-image:linear-gradient(90deg,transparent 54px,rgba(34,211,238,.5) 54px,rgba(34,211,238,.5) 56px,transparent 56px),
+    repeating-linear-gradient(transparent 0 31px,rgba(120,180,255,.16) 31px 32px)}
+.model-card .stage,.subject-model{background:linear-gradient(160deg,rgba(14,32,56,.72),rgba(4,10,22,.8))}
+.subject-model .cap{color:#a5f3fc}
+.legal-overlay{background:rgba(2,8,18,.62);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+.desk-pill{background:linear-gradient(160deg,rgba(56,72,110,.45),rgba(10,16,32,.55));
+  border:1px solid rgba(165,243,252,.35);color:#fff;
+  -webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+.desk-pill.on{background:linear-gradient(160deg,#ffe066,#ffd02e);color:#151c36}
+.desk-tabs button.on{background:linear-gradient(160deg,#ffffff,#e0f2fe);color:#083344}
+.desk-done{background:linear-gradient(155deg,#22d3ee,#0891c9 65%,#2563eb);color:#fff}
+@media (prefers-reduced-motion:reduce){
+  .view.on,.sitting.open .sitting-body,#libResults .era-subject-card,.subject-group{animation:none}
+  button,a,.card,.qual-card,.back-card,.era-card{transition:none}
+}
+
+
+/* ===== Liquid Glass, after bilalgursen/liquid-glass =====
+   The reference draws glass in WebGL2 (React): a clear body that bends what
+   slides behind its rim, a bright specular edge, saturation lift, and
+   controls that swell under the pointer. This static page reproduces that
+   material with the browser's own refraction: SVG displacement in
+   backdrop-filter (Chromium) over blur+saturate (Safari fallback), specular
+   rims, pointer-tracked highlights, press-swell springs, and coloured light
+   behind the glass so the bend is visible on black. PDFs stay clean. */
+:root{
+  --lg-spring:cubic-bezier(.34,1.56,.64,1);
+  --lg-rim:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.14),
+    inset 1px 0 0 rgba(255,255,255,.22),inset -1px 0 0 rgba(255,255,255,.10),
+    inset 0 0 0 1px rgba(190,242,255,.28);
+  --lg-rim-light:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),
+    inset 1px 0 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.55);
+  --lg-shadow:0 24px 54px rgba(0,0,0,.55),0 4px 16px rgba(0,0,0,.4);
+}
+/* coloured light behind the glass */
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;
+  filter:blur(70px);pointer-events:none;will-change:transform}
+body::before{width:62vmax;height:62vmax;left:-18vmax;top:-26vmax;
+  background:radial-gradient(circle at 35% 35%,rgba(34,211,238,.5),rgba(37,99,235,.28) 55%,transparent 72%);
+  animation:lgDrift 26s ease-in-out infinite alternate}
+body::after{width:56vmax;height:56vmax;right:-20vmax;bottom:-28vmax;
+  background:radial-gradient(circle at 60% 40%,rgba(20,184,166,.42),rgba(8,145,201,.26) 55%,transparent 72%);
+  animation:lgDrift 32s ease-in-out infinite alternate-reverse}
+@keyframes lgDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
+
+/* clear glass body: dark */
+header.site,.mobile-nav,.desk-bar,.subject-filter-bar,.desk-toolbar,
+.qual-card,.back-card,.era-subject-card,.subject-model,.topic-panel,.made-by,.era-note,
+.qual-filter,.header-search,.seg-control,.filter-seg,.desk-tabs,.legal-overlay{
+  background:
+    radial-gradient(420px 220px at var(--gx,50%) var(--gy,-40%),rgba(207,250,254,.20),transparent 65%),
+    linear-gradient(150deg,rgba(148,197,255,.20),rgba(10,18,36,.34) 52%,rgba(8,60,80,.30));
+  -webkit-backdrop-filter:blur(22px) saturate(210%) brightness(1.14);
+  backdrop-filter:blur(22px) saturate(210%) brightness(1.14);
+  box-shadow:var(--lg-rim),var(--lg-shadow)}
+header.site,.mobile-nav,.subject-filter-bar,.desk-toolbar{
+  backdrop-filter:url(#flyin-glass) blur(10px) saturate(210%) brightness(1.14)}
+.papers-search,.hero-search,.search-pill,.legal-modal,.search-results,.tool-pop,.calc-pop,.menu-pop{
+  backdrop-filter:url(#flyin-glass-soft) blur(12px) saturate(200%) brightness(1.08)}
+/* clear glass body: light (readable dark text) */
+.card,.exam-card,.finder-card,.legal-modal,.search-results,.tool-pop,.calc-pop,.menu-pop,.text-pop,
+.papers-search,.hero-search,.search-pill,.code-card,.continue-banner{
+  background:
+    radial-gradient(420px 220px at var(--gx,50%) var(--gy,-40%),rgba(255,255,255,.65),transparent 65%),
+    linear-gradient(150deg,rgba(255,255,255,.66),rgba(224,242,254,.46) 55%,rgba(207,250,254,.56));
+  -webkit-backdrop-filter:blur(20px) saturate(200%) brightness(1.08);
+  box-shadow:var(--lg-rim-light),var(--lg-shadow)}
+.era-card{box-shadow:var(--lg-rim-light),var(--lg-shadow)}
+.toast{box-shadow:var(--lg-rim-light),var(--lg-shadow);
+  -webkit-backdrop-filter:blur(20px) saturate(200%);backdrop-filter:blur(20px) saturate(200%)}
+
+/* glass controls: swell under the pointer, spring on press (repo: "press") */
+.btn,.icon-circle,.circle-btn,.back-links button,.legal-tabs button,.code-tabs button,
+.shelf-tabs button,.subject-chips button,.filter-pill,.qual-cat-chips button,.cat-chips button,
+.topic-chips button,.most-pills button,.also-chip,.filter-select,.doc-btn,.chip,.badge,.code-chip,
+nav.main button,.mobile-nav button,.seg-control button,.filter-seg button,.desk-tabs button,.desk-pill{
+  transition:transform .45s var(--lg-spring),box-shadow .35s var(--ease),
+    background-color .3s var(--ease),color .25s var(--ease),border-color .3s var(--ease)}
+.btn,.filter-pill,.qual-cat-chips button,.cat-chips button,.topic-chips button,.most-pills button,
+.back-links button,.shelf-tabs button,.subject-chips button,.legal-tabs button,.code-tabs button,
+.icon-circle,.circle-btn,.desk-pill{
+  background:
+    radial-gradient(240px 140px at var(--gx,50%) var(--gy,-60%),rgba(207,250,254,.28),transparent 65%),
+    linear-gradient(155deg,rgba(148,197,255,.26),rgba(10,18,36,.38) 55%,rgba(8,60,80,.34));
+  -webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.12);
+  backdrop-filter:blur(14px) saturate(200%) brightness(1.12);
+  box-shadow:var(--lg-rim),0 10px 26px rgba(0,0,0,.38)}
+.btn{background:
+    radial-gradient(240px 140px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.8),transparent 65%),
+    linear-gradient(155deg,rgba(255,255,255,.88),rgba(224,242,254,.7));
+  box-shadow:var(--lg-rim-light),0 12px 30px rgba(0,0,0,.4)}
+.btn-cyan{background:
+    radial-gradient(240px 140px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.45),transparent 65%),
+    linear-gradient(155deg,rgba(34,211,238,.92),rgba(8,145,201,.92) 60%,rgba(37,99,235,.92))}
+.btn-yellow,.revise-btn,.pick-btn{background:
+    radial-gradient(240px 140px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.75),transparent 65%),
+    linear-gradient(160deg,rgba(255,224,102,.96),rgba(255,208,46,.94) 65%,rgba(245,197,24,.94));
+  box-shadow:var(--lg-rim-light),0 12px 30px rgba(0,0,0,.42)}
+@media (hover:hover){
+  .btn:hover,.filter-pill:hover,.qual-cat-chips button:hover,.cat-chips button:hover,
+  .topic-chips button:hover,.most-pills button:hover,.back-links button:hover,
+  .shelf-tabs button:hover,.subject-chips button:hover,.icon-circle:hover,.circle-btn:hover,
+  .desk-pill:hover,nav.main button:hover{transform:scale(1.045)}
+  .back-card:hover,.qual-card:hover{transform:translateY(-3px) scale(1.008)}
+}
+button:active{transform:scale(1.06)}
+.mobile-nav button:active,.seg-control button:active,.filter-seg button:active,
+.desk-tabs button:active,.sitting-head:active,.subject-row:active{transform:scale(1.03)}
+
+/* travelling lens on segmented controls + tab bar (repo: "travel") */
+.seg-control button.on,.filter-seg button.on,.desk-tabs button.on{
+  background:
+    radial-gradient(200px 120px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.9),transparent 65%),
+    linear-gradient(160deg,rgba(255,253,244,.96),rgba(224,242,254,.92));
+  box-shadow:var(--lg-rim-light),0 8px 22px rgba(0,0,0,.38);transform:scale(1.05)}
+.filter-pill.on,.qual-cat-chips button.on{
+  background:
+    radial-gradient(200px 120px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.5),transparent 65%),
+    linear-gradient(155deg,rgba(34,211,238,.94),rgba(8,145,201,.94) 65%,rgba(37,99,235,.94));
+  box-shadow:var(--lg-rim),0 10px 26px rgba(8,145,201,.45);transform:scale(1.05)}
+.mobile-nav{border-radius:26px}
+.mobile-nav button.on{
+  background:
+    radial-gradient(160px 100px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.85),transparent 65%),
+    linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,.95));
+  box-shadow:var(--lg-rim-light),0 10px 26px rgba(255,208,46,.35);transform:scale(1.07)}
+nav.main button.on{
+  background:
+    radial-gradient(160px 100px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.85),transparent 65%),
+    linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,.95));
+  box-shadow:var(--lg-rim-light),0 8px 22px rgba(255,208,46,.3)}
+
+/* search grows into its results (repo: "find") */
+.papers-search,.hero-search,.header-search,.qual-filter{
+  transition:transform .5s var(--lg-spring),box-shadow .4s var(--ease),border-color .3s var(--ease)}
+.papers-search:focus-within,.hero-search:focus-within{transform:scale(1.018)}
+.search-results{animation:lgGrow .45s var(--lg-spring);transform-origin:top center}
+@keyframes lgGrow{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+.legal-modal{animation:lgRise .5s var(--lg-spring)}
+@keyframes lgRise{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .search-results,.legal-modal{animation:none}
+  button:active,.mobile-nav button.on,.seg-control button.on{transform:none}
+}
+@media (max-width:560px){
+  .hero-search input{font-size:.94rem}
+  .hero-search{padding-left:16px}
+}
+#wsOpenOrig{color:#67e8f9;font-weight:800;font-size:.85rem;white-space:nowrap}
+.qual-card,.back-card,.era-subject-card,.shelf.card,.how-card,.banner.card{
+  backdrop-filter:url(#flyin-glass-soft) blur(10px) saturate(205%) brightness(1.12)}
+.chip,.doc-btn,.badge,.code-chip,.also-chip{
+  -webkit-backdrop-filter:blur(10px) saturate(200%) brightness(1.1);
+  backdrop-filter:blur(10px) saturate(200%) brightness(1.1);
+  box-shadow:var(--lg-rim),0 6px 18px rgba(0,0,0,.3)}

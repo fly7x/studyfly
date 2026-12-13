@@ -1,0 +1,545 @@
+/* =====================================================================
+   Flyin polish layer — loaded last, authoritative.
+   1. Floating top: NO bar, NO line, NO background strip. The logo,
+      nav, search and Study pills float over pure page background.
+   2. Liquid Glass (after bilalgursen/liquid-glass + the demo):
+      clear body, bright specular rim, chromatic edge fringe,
+      saturation lift, press-swell springs, travelling lens.
+      True backdrop refraction (SVG displacement) is applied where
+      the browser supports it (Chromium); iOS/iPad Safari cannot do
+      SVG backdrop-filter, so there the same surfaces use
+      blur + saturate + brightness with the identical rim/fringe.
+   3. Speed: backdrop blur ONLY on surfaces that float over scrolling
+      content. In-flow cards/chips get the glass look from gradients
+      and rims alone — blur over a black page is invisible anyway,
+      it just costs frames on iPad.
+   ===================================================================== */
+:root{
+  --lg-spring:cubic-bezier(.34,1.45,.5,1);
+  --lg-ease:cubic-bezier(.22,1,.36,1);
+  /* specular rim: bright top edge, soft side light, dark underside,
+     cyan/blue chromatic fringe on the left/right edges */
+  --lg-rim:
+    inset 0 1px 0 rgba(255,255,255,.65),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 1px 0 0 rgba(103,232,249,.28),
+    inset -1px 0 0 rgba(96,165,250,.22),
+    inset 0 0 0 1px rgba(190,242,255,.16);
+  --lg-rim-light:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.30),
+    inset 1px 0 0 rgba(103,232,249,.45),
+    inset -1px 0 0 rgba(96,165,250,.35),
+    inset 0 0 0 1px rgba(255,255,255,.45);
+  --lg-drop:0 16px 40px rgba(0,0,0,.48),0 3px 12px rgba(0,0,0,.35);
+  --lg-body:
+    radial-gradient(320px 160px at var(--gx,50%) var(--gy,-60%),rgba(207,250,254,.22),transparent 65%),
+    linear-gradient(155deg,rgba(148,197,255,.20),rgba(10,18,36,.42) 52%,rgba(8,60,80,.34));
+  --lg-body-light:
+    radial-gradient(320px 160px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.75),transparent 65%),
+    linear-gradient(155deg,rgba(255,255,255,.90),rgba(224,242,254,.78) 58%,rgba(207,250,254,.84));
+}
+
+/* ---------- page background: static light, no animated blobs ---------- */
+body{
+  background-color:#000;
+  background-image:
+    radial-gradient(880px 520px at 10% -8%,rgba(6,182,212,.17),transparent 62%),
+    radial-gradient(820px 560px at 98% 2%,rgba(37,99,235,.15),transparent 62%),
+    radial-gradient(760px 620px at 50% 112%,rgba(14,116,144,.13),transparent 62%),
+    radial-gradient(rgba(148,197,255,.13) 1.1px,transparent 1.3px);
+  background-size:auto,auto,auto,22px 22px;
+  background-attachment:scroll;
+}
+body::before,body::after{display:none!important;animation:none!important}
+
+/* cheap transitions only: transform + opacity + colour, never shadow */
+button,a,.card,.qual-card,.back-card,.era-card,.subject-row,.sitting-head,
+.subject-card,.filter-pill,.doc-btn,.chip{
+  transition:transform .32s var(--lg-spring),background-color .22s var(--lg-ease),
+    color .2s var(--lg-ease),border-color .22s var(--lg-ease),opacity .22s var(--lg-ease);
+}
+
+/* ---------- THE TOP: nothing connecting the pills, no line ---------- */
+header.site,.header-in{
+  background:none!important;background-color:transparent!important;
+  border:0!important;outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+header.site::before,header.site::after,
+.header-in::before,.header-in::after{content:none!important;display:none!important}
+.announce{display:none!important}
+/* section heads lose their full-width ruled lines too */
+.hero,.papers-hero,.qual-hero,.lib-head{
+  border-top:0!important;border-bottom:0!important;
+  background-image:
+    radial-gradient(760px 420px at 86% -10%,rgba(34,211,238,.14),transparent 62%),
+    radial-gradient(620px 380px at 4% 0%,rgba(37,99,235,.12),transparent 62%);
+  background-color:transparent;
+}
+footer.site{border-top:0!important}
+
+/* ---------- floating glass: logo · nav · search · Study ---------- */
+header.site .wordmark,header.site nav.main,header.site .header-search,
+header.site .header-actions .btn,.mobile-nav,.desk-toolbar,
+.search-results,.legal-modal,.toast{
+  background:var(--lg-body)!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:var(--lg-rim),var(--lg-drop)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(190%) brightness(1.12);
+  backdrop-filter:blur(16px) saturate(190%) brightness(1.12);
+  /* Chromium: real refraction bending what slides behind the rim */
+  backdrop-filter:url(#flyin-glass) blur(7px) saturate(190%) brightness(1.12);
+}
+header.site .wordmark{border-radius:999px!important;color:#fff}
+header.site nav.main{border-radius:999px!important;position:relative}
+header.site .header-search{border-radius:999px!important}
+header.site .header-actions .btn{border-radius:999px!important;color:#fff}
+header.site .header-actions .btn-cyan{
+  background:
+    radial-gradient(240px 130px at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,.45),transparent 65%),
+    linear-gradient(155deg,rgba(34,211,238,.88),rgba(8,145,201,.88) 60%,rgba(37,99,235,.88))!important;
+  box-shadow:var(--lg-rim),0 14px 34px rgba(8,145,201,.42)!important;
+}
+.mobile-nav{border-radius:999px!important}
+.desk-toolbar{
+  background:
+    radial-gradient(420px 180px at var(--gx,50%) var(--gy,-70%),rgba(207,250,254,.16),transparent 65%),
+    linear-gradient(160deg,rgba(42,52,78,.72),rgba(10,12,20,.80))!important;
+}
+.search-results,.legal-modal{
+  background:var(--lg-body-light)!important;
+  box-shadow:var(--lg-rim-light),var(--lg-drop)!important;
+  backdrop-filter:url(#flyin-glass-soft) blur(9px) saturate(190%) brightness(1.06);
+}
+.toast{
+  background:var(--lg-body-light)!important;color:#083344!important;
+  box-shadow:var(--lg-rim-light),var(--lg-drop)!important;
+}
+
+/* ---------- in-flow glass look WITHOUT backdrop blur (speed) ---------- */
+.card,.qual-card,.back-card,.era-card,.era-subject-card,.subject-card,
+.subject-model,.topic-panel,.made-by,.era-note,.exam-card,.finder-card,
+.code-card,.continue-banner,.subject-filter-bar,.seg-control,.filter-seg,
+.desk-tabs,.papers-search,.hero-search,.search-pill,.qual-filter,
+.btn,.icon-circle,.circle-btn,.back-links button,.legal-tabs button,
+.code-tabs button,.shelf-tabs button,.subject-chips button,.filter-pill,
+.qual-cat-chips button,.cat-chips button,.topic-chips button,
+.most-pills button,.also-chip,.filter-select,.doc-btn,.chip,.badge,
+.code-chip,.subject-row:hover,.legal-overlay,.desk-pill,.group-toggle,
+.subj-chev,.back-step,.star-btn,.star-paper,.fav-card,.fav-overlay{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+/* readable light cards: bright frosted glass, dark text that reads */
+.card,.exam-card,.finder-card,.code-card,.continue-banner{
+  background:linear-gradient(115deg,rgba(255,255,255,.42),transparent 42%),linear-gradient(155deg,rgba(255,255,255,.88),rgba(226,242,255,.74) 58%,rgba(207,250,254,.82));
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:var(--lg-rim-light),0 18px 44px rgba(0,0,0,.46);
+  color:var(--ink);
+}
+.card p,.exam-card p,.how-card p,.shelf>p,.trio p,.banner p,
+.model-card .meta p,.faq-a{color:#3d4767}
+.kicker{color:#54608a}
+.sec-head p{color:#a7b2d4}
+/* dark glass cards: clear body over black, rim does the work */
+.qual-card,.back-card,.era-subject-card,.topic-panel,.made-by,.era-note,
+.subject-card,.subject-filter-bar{
+  background:linear-gradient(115deg,rgba(207,250,254,.14),transparent 45%),linear-gradient(155deg,rgba(56,72,110,.28),rgba(10,16,32,.44) 55%,rgba(6,40,56,.36));
+  border:1px solid rgba(165,243,252,.26);
+  box-shadow:var(--lg-rim),0 18px 44px rgba(0,0,0,.46);
+}
+.seg-control,.filter-seg,.desk-tabs{
+  background:linear-gradient(160deg,rgba(40,56,92,.42),rgba(8,14,28,.52));
+  border:1px solid rgba(165,243,252,.30);
+  box-shadow:var(--lg-rim),0 10px 26px rgba(0,0,0,.34);
+  position:relative;
+}
+.papers-search,.hero-search,.search-pill{
+  background:var(--lg-body-light);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:var(--lg-rim-light),0 20px 44px rgba(0,0,0,.44);
+}
+.qual-filter{
+  background:linear-gradient(160deg,rgba(56,72,110,.40),rgba(10,16,32,.52));
+  border:1px solid rgba(165,243,252,.40);
+  box-shadow:var(--lg-rim),0 14px 34px rgba(0,0,0,.38);
+}
+
+/* ---------- press: swell like the demo, spring back ---------- */
+@media (hover:hover){
+  .btn:hover,.filter-pill:hover,.icon-circle:hover,.circle-btn:hover,
+  header.site .wordmark:hover{transform:scale(1.035)}
+  .back-card:hover,.qual-card:hover,.subject-card:hover{transform:translateY(-3px)}
+}
+button:active{transform:scale(1.045)}
+.mobile-nav button:active,.seg-control button:active,.filter-seg button:active,
+.desk-tabs button:active,nav.main button:active,.sitting-head:active,
+.subject-row:active,.desk-toolbar .tool:active{transform:scale(1.02)}
+.desk-toolbar .tool{transition:transform .3s var(--lg-spring),background-color .2s,color .2s}
+
+/* ---------- travelling lens (glass.js moves .lg-lens) ---------- */
+.lg-lens{
+  position:absolute;left:0;top:0;z-index:0;pointer-events:none;
+  border-radius:999px;opacity:0;
+  background:var(--lens-bg,linear-gradient(160deg,#ffe066,#ffd02e));
+  box-shadow:var(--lg-rim-light),0 8px 22px rgba(0,0,0,.34);
+  transition:transform .5s var(--lg-spring),width .5s var(--lg-spring),
+    height .5s var(--lg-spring),opacity .25s;
+  will-change:transform,width;
+}
+.lg-lens-host{position:relative}
+.lg-lens-host>button{position:relative;z-index:1}
+nav.main{--lens-bg:linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,.95))}
+.mobile-nav{--lens-bg:linear-gradient(160deg,rgba(255,224,102,.97),rgba(255,208,46,.95))}
+.seg-control,.filter-seg,.desk-tabs{
+  --lens-bg:linear-gradient(160deg,rgba(255,253,244,.97),rgba(224,242,254,.94))}
+.lg-lens-host>button.on{background:transparent!important;box-shadow:none!important;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .lg-lens{transition:none}
+  button:active,.btn:hover{transform:none}
+}
+/* honour reduced transparency: solid surfaces, same layout */
+@media (prefers-reduced-transparency:reduce){
+  header.site .wordmark,header.site nav.main,header.site .header-search,
+  .mobile-nav,.desk-toolbar{
+    background:#0b1122!important;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+
+/* large dark cards: real frosted glass (few on screen, worth the blur) */
+.qual-card,.back-card,.era-subject-card,.subject-filter-bar{
+  -webkit-backdrop-filter:blur(14px) saturate(185%) brightness(1.10)!important;
+  backdrop-filter:blur(14px) saturate(185%) brightness(1.10)!important;
+  backdrop-filter:url(#flyin-glass-soft) blur(8px) saturate(185%) brightness(1.10)!important;
+}
+/* favourite picker never scrolls sideways */
+.fav-card{overflow-x:clip;max-width:100%}
+.fav-picks,.fav-shelves,.fav-actions{max-width:100%}
+.fav-pick{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* lens hosts keep their own positioning (bottom navbar stays fixed) */
+.mobile-nav.lg-lens-host{position:fixed}
+
+/* main cards: clear frosted glass you can see the page glow through.
+   Displacement refraction in Chromium, blur+saturate in Safari.
+   Exam/finder/code cards stay nearer-opaque: they read as paper. */
+.card{
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.50),transparent 42%),
+    radial-gradient(520px 260px at var(--gx,50%) var(--gy,-40%),rgba(255,255,255,.55),transparent 65%),
+    linear-gradient(155deg,rgba(255,255,255,.70),rgba(219,242,255,.55) 58%,rgba(207,250,254,.64))!important;
+  border:1px solid rgba(207,250,254,.55)!important;
+  box-shadow:var(--lg-rim-light),0 20px 48px rgba(0,0,0,.50)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.10)!important;
+  backdrop-filter:blur(14px) saturate(190%) brightness(1.10)!important;
+  backdrop-filter:url(#flyin-glass-soft) blur(7px) saturate(190%) brightness(1.10)!important;
+}
+.exam-card,.finder-card,.code-card,.continue-banner{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.era-card{
+  -webkit-backdrop-filter:blur(12px) saturate(185%) brightness(1.08)!important;
+  backdrop-filter:blur(12px) saturate(185%) brightness(1.08)!important;
+  backdrop-filter:url(#flyin-glass-soft) blur(6px) saturate(185%) brightness(1.08)!important;
+  box-shadow:var(--lg-rim-light),0 18px 44px rgba(0,0,0,.48)!important;
+}
+
+/* dark clear glass for the main cards: page glow bends through them,
+   bright specular rim + cyan/blue fringe on the edges */
+.how-card,.shelf,.trio .card,.faq-card,.cta,.model-card,.banner.card{
+  background:
+    linear-gradient(115deg,rgba(207,250,254,.20),transparent 42%),
+    radial-gradient(520px 260px at var(--gx,50%) var(--gy,-40%),rgba(103,232,249,.20),transparent 65%),
+    linear-gradient(155deg,rgba(86,110,160,.30),rgba(10,18,36,.46) 55%,rgba(8,60,80,.38))!important;
+  border:1px solid rgba(165,243,252,.34)!important;
+  box-shadow:var(--lg-rim),0 22px 52px rgba(0,0,0,.55)!important;
+  color:#f2f6ff;
+}
+.how-card h3,.shelf h3,.trio h3,.cta h2,.model-card .meta h3,.banner h3{color:#f4f7ff}
+.how-card p,.shelf>p,.trio p,.cta p,.model-card .meta p,.banner p{color:#aeb9d4}
+.how-card .link{color:#e6eefc}
+.shelf .kicker,.trio .kicker,.banner .kicker{color:#7dd3fc}
+.shelf .subjects{border-top:1px solid rgba(255,255,255,.28)}
+.shelf .subjects button{color:#e6eefc;border-bottom:1px solid rgba(255,255,255,.14)}
+.shelf .subjects button:hover{color:#67e8f9}
+.shelf .subjects .code{color:#8fd8f2}
+.shelf .count{color:#9aa3c4}
+.shelf .all{color:#22d3ee}
+.faq-item{border-bottom:1px solid rgba(255,255,255,.14)}
+.faq-q{color:#f2f6ff}
+.faq-q .n{color:#7dd3fc}
+.faq-q .marks{color:#9aa3c4}
+.faq-item.open .faq-q{background:rgba(34,211,238,.16);color:#fff}
+.faq-a{color:#c3cde6}
+section.block{
+  background-image:radial-gradient(640px 320px at 12% 0%,rgba(6,182,212,.10),transparent 62%),
+    radial-gradient(560px 300px at 92% 18%,rgba(37,99,235,.09),transparent 62%);
+}
+
+/* =====================================================================
+   v14 — bare floating top + Papermunch Papers (cyan, Flyin counts)
+   ===================================================================== */
+/* one continuous page background: no black band behind the top,
+   no strip, no line — header and hero share the same navy-black */
+body{background-color:#04060c;
+  background-image:
+    radial-gradient(900px 540px at 12% -6%,rgba(6,182,212,.20),transparent 62%),
+    radial-gradient(840px 560px at 96% 0%,rgba(37,99,235,.16),transparent 62%),
+    radial-gradient(760px 620px at 50% 112%,rgba(14,116,144,.13),transparent 62%),
+    radial-gradient(rgba(148,197,255,.13) 1.1px,transparent 1.3px);
+  background-size:auto,auto,auto,22px 22px}
+.hero,.papers-hero,.qual-hero,.lib-head{background-color:transparent!important;
+  background-image:none!important;border:0!important}
+
+/* logo + nav + search float bare on the page: NO glass pill,
+   NO background, NO border, NO shadow behind any of them */
+header.site{padding:14px 0 8px}
+header.site .wordmark,header.site nav.main,header.site .header-search,
+header.site .header-search .icon-circle{
+  background:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+header.site .wordmark{padding:4px 2px;min-height:44px;gap:0;
+  font-size:1.55rem;font-weight:900;letter-spacing:-.045em;color:#fff}
+.wordmark{gap:0}
+.wordmark .fly{color:#fff}
+.wordmark .in{color:#22d3ee}
+.wordmark .wing-ico{width:46px;height:auto;margin-left:3px;flex:none;
+  filter:drop-shadow(0 3px 10px rgba(34,211,238,.45))}
+footer.site .wordmark{font-size:1.5rem}
+footer.site .wordmark .wing-ico{width:42px}
+header.site nav.main{padding:0;gap:4px}
+header.site nav.main .lg-lens{display:none!important}
+header.site nav.main button{color:#c9d4ea;font-weight:800;padding:9px 14px;border-radius:999px}
+header.site nav.main button:hover{color:#fff}
+header.site nav.main button.on{color:#22d3ee;background:none!important;box-shadow:none!important}
+header.site .header-search{height:auto;padding:0;gap:6px}
+header.site .header-search input{color:#fff;width:150px}
+header.site .header-search input::placeholder{color:#7e8aa8}
+header.site .header-search .icon-circle{width:42px;height:42px;min-height:42px;color:#fff}
+header.site .header-search .icon-circle svg{width:23px;height:23px}
+header.site .header-search .icon-circle:hover{color:#22d3ee}
+header.site #uploadBtnTop{background:none!important;border:0!important;
+  box-shadow:none!important;color:#c9d4ea;font-weight:800;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+header.site #uploadBtnTop:hover{color:#fff}
+@media (max-width:860px){
+  header.site .wordmark{font-size:1.38rem;padding:4px 0;min-height:42px}
+  .wordmark .wing-ico{width:40px}
+  header.site .header-actions .btn{height:42px;padding:0 20px}
+  header.site .header-search.open{background:rgba(8,13,26,.97)!important;
+    border:1px solid rgba(255,255,255,.22)!important;border-radius:999px!important;
+    padding:4px 6px 4px 18px;box-shadow:0 18px 44px rgba(0,0,0,.55)!important}
+}
+
+/* ---------- Papers home: board card, light header, hairline rows ---------- */
+.qual-card{background:#0b0b10!important;border:2px solid #f4f5ff!important;
+  border-radius:28px;overflow:hidden;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 22px 52px rgba(0,0,0,.5)!important}
+.qual-card-head{padding:28px 30px 24px}
+.qual-card-head.blue{background:#dbe7ff}.qual-card-head.cyan{background:#cffafe}
+.qual-card-head h3{color:#151c36}
+.qual-card-head .counts{font-family:"IBM Plex Mono",monospace;color:#3d4767;font-weight:600}
+.qual-rows{padding:6px 30px 2px}
+.qual-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  width:100%;text-align:left;padding:17px 2px;color:#f4f5ff;
+  border-bottom:1px solid #26262e;font-size:1.12rem;font-weight:800}
+.qual-row:hover .rn{color:#22d3ee}
+.qual-row .rc{font-family:"IBM Plex Mono",monospace;color:#9aa3c4;font-weight:600;font-size:.95rem;flex:none}
+.cat-chips{display:flex;gap:9px;flex-wrap:wrap;padding:20px 30px 6px}
+.cat-chips button{padding:9px 17px;border-radius:999px;border:1.5px solid #3a3f52;
+  color:#e7e9f7;font-weight:700;background:none}
+.cat-chips button:hover{border-color:#22d3ee;color:#22d3ee}
+.all-subjects{display:inline-flex;align-items:center;gap:9px;margin:14px 30px 26px;
+  padding:8px 0;color:#22d3ee;font-weight:900;font-size:1.12rem}
+.all-subjects svg{width:20px;height:20px}
+.all-subjects:hover{color:#67e8f9}
+
+/* ---------- qualification + subject heads ---------- */
+#qualPage .qual-hero-in,#subjectPage .lib-head-in{position:relative;
+  padding-left:30px}
+#qualPage .qual-hero-in::before,#subjectPage .lib-head-in::before{
+  content:"";position:absolute;left:0;top:34px;bottom:30px;width:2.5px;
+  background:linear-gradient(180deg,#22d3ee,rgba(34,211,238,.15))}
+.crumbs{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;
+  letter-spacing:.14em;font-size:.88rem;font-weight:700;color:#9aa3c4}
+.crumbs .slash{color:#22d3ee}
+.qual-hero h2,.lib-head h2{font-size:clamp(2.3rem,6vw,4rem);font-weight:900;
+  color:#fff;line-height:1.04;letter-spacing:-.03em;margin-top:16px;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.qual-hero .subline,.lib-head .subline{font-size:clamp(1.15rem,2.6vw,1.55rem);
+  font-weight:800;color:#c9cee6;margin-top:10px}
+.qual-hero .desc{color:#c9cee6;font-size:1.05rem;line-height:1.65;
+  max-width:64ch;margin:20px 0 0;font-weight:600}
+.qual-hero .counts,.lib-head .counts{font-family:"IBM Plex Mono",monospace;
+  font-weight:600;color:#e7e9f7;margin-top:22px;line-height:1.7;font-size:.98rem}
+.subject-actions{display:flex;gap:12px;margin-top:24px;align-items:center}
+.circle-btn{width:54px;height:54px;min-height:54px;border-radius:50%;
+  display:grid;place-items:center;color:#e7e9f7;background:none;
+  border:2px solid #4a5068}
+.circle-btn svg{width:23px;height:23px}
+.circle-btn:hover{border-color:#22d3ee;color:#22d3ee}
+.circle-btn.star-circle.on{color:#15161c;background:#ffd02e;border-color:#ffd02e}
+.circle-btn.star-circle.on svg{fill:#15161c}
+
+/* ---------- qualification tools, in screenshot order ---------- */
+.most-label{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;
+  letter-spacing:.16em;font-size:.85rem;font-weight:700;color:#9aa3c4;margin:6px 0 14px}
+.most-pills{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;margin:0 0 22px;
+  padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.most-pills::-webkit-scrollbar{display:none}
+.most-pills button{flex:none;display:inline-flex;align-items:center;gap:12px;
+  min-height:52px;padding:7px 22px 7px 7px;border-radius:999px;
+  border:1.5px solid #3a3f52;background:#0b0b10;color:#f4f5ff;font-weight:800}
+.most-pills button:hover{border-color:#22d3ee}
+.most-pills .code-pill-y{box-shadow:none;padding:6px 15px}
+.qual-filter{display:flex;align-items:center;gap:12px;min-height:58px;
+  padding:6px 22px;border-radius:999px;border:2px solid #f4f5ff;
+  background:#0b0b10;max-width:100%;margin-bottom:18px}
+.qual-filter svg{width:21px;height:21px;color:#9aa3c4;flex:none}
+.qual-filter input{flex:1;min-width:0;border:0;outline:none;background:none;
+  color:#fff;font-weight:600;font-size:1.02rem;padding:12px 0}
+.qual-filter input::placeholder{color:#7e8aa8}
+.seg-control{display:inline-flex;flex-wrap:nowrap;max-width:100%;
+  border:2px solid #f4f5ff;border-radius:999px;overflow:hidden;padding:0;
+  background:#0b0b10;box-shadow:none}
+.seg-control button{min-height:52px;padding:13px 26px;font-weight:800;
+  color:#f4f5ff;background:none;border-radius:0}
+.seg-control button.on{background:#fff8ec!important;color:#15161c}
+.qual-cat-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;
+  margin:18px 0 8px;padding-bottom:4px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.qual-cat-chips::-webkit-scrollbar{display:none}
+.qual-cat-chips button{flex:none;display:inline-flex;align-items:center;gap:10px;
+  min-height:50px;padding:10px 12px 10px 22px;border-radius:999px;
+  border:2px solid #f4f5ff;background:#0b0b10;color:#f4f5ff;font-weight:800}
+.qual-cat-chips button .cnt{background:#ffd02e;color:#15161c;border-radius:999px;
+  padding:2px 11px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.88rem}
+.qual-cat-chips button.on{background:#083344;border-color:#22d3ee;color:#fff}
+
+/* ---------- subject rows: dotted leaders ---------- */
+.subject-group{margin-top:48px}
+.subject-group h2{font-size:clamp(1.9rem,4vw,2.6rem);font-weight:900;color:#fff;
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;letter-spacing:-.03em}
+.subject-group h2 .nsub{font-family:"IBM Plex Mono",monospace;font-size:.92rem;
+  font-weight:700;letter-spacing:.14em;color:#22d3ee}
+.subject-group .rule{border-top:2.5px solid #f4f5ff;margin-top:16px}
+.subject-rows{display:block}
+.subject-row-wrap{border-bottom:1px solid #26262e;padding:6px 0 14px}
+.subject-row{display:block;width:100%;text-align:left;padding:14px 2px 4px;color:#f4f5ff}
+.subject-row .sline{display:flex;align-items:baseline;gap:14px}
+.subject-row .sname{font-size:1.28rem;font-weight:800;line-height:1.25}
+.subject-row:hover .sname{color:#22d3ee}
+.subject-row .leader{flex:1;min-width:24px;border-bottom:3px dotted #3a3f52;
+  transform:translateY(-4px)}
+.subject-row .scode{font-family:"IBM Plex Mono",monospace;color:#c9cee6;
+  font-weight:700;font-size:1.02rem;flex:none}
+.subject-row .smeta{display:block;color:#9aa3c4;font-weight:600;margin-top:7px;font-size:.98rem}
+.also-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 2px 2px;color:#9aa3c4;font-weight:600}
+.also-chip{display:inline-flex;gap:7px;align-items:center;min-height:38px;
+  padding:7px 16px;border-radius:999px;border:1.5px solid #3a3f52;
+  color:#e7e9f7;font-family:"IBM Plex Mono",monospace;font-size:.9rem;background:none}
+.also-chip:hover{border-color:#22d3ee;color:#22d3ee}
+.group-toggle{margin-left:auto;flex:none;width:44px;height:44px;min-height:44px;
+  border-radius:50%;display:grid;place-items:center;color:#cffafe;
+  background:none;border:1.5px solid #3a3f52}
+.subject-group.collapsed .subject-rows{display:none}
+
+/* ---------- subject filters: paper pills, then variant+sitting
+   SMALL and IN ONE ROW (scrolls inside itself on a phone) ---------- */
+.subject-filter-bar{position:static;width:min(1180px,calc(100% - 40px));
+  margin:6px auto 26px;padding:20px 0 4px;border:0!important;
+  border-top:2px solid #26262e!important;background:none!important;
+  box-shadow:none!important;border-radius:0;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.subject-filter-in{display:block;padding:0;width:100%}
+.paper-pills{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;
+  padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.paper-pills::-webkit-scrollbar{display:none}
+.paper-pills button{flex:none;min-height:52px;padding:13px 26px;border-radius:999px;
+  border:2px solid #f4f5ff;background:#0b0b10;color:#f4f5ff;
+  font-weight:800;font-size:1rem;white-space:nowrap}
+.paper-pills button.on{background:#22d3ee;border-color:#22d3ee;color:#06202b}
+.variant-sitting-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;
+  margin-top:12px;padding-bottom:4px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.variant-sitting-row::-webkit-scrollbar{display:none}
+.filter-seg.small{flex:none;display:inline-flex;align-items:stretch;
+  border:2px solid #f4f5ff;border-radius:999px;overflow:hidden;padding:0;
+  background:#0b0b10;box-shadow:none}
+.filter-seg.small .seg-label{display:flex;align-items:center;
+  font-family:"IBM Plex Mono",monospace;text-transform:uppercase;
+  letter-spacing:.12em;font-size:.72rem;font-weight:700;color:#9aa3c4;
+  padding:0 4px 0 16px}
+.filter-seg.small button{min-height:42px;padding:9px 15px;border-radius:0;
+  color:#f4f5ff;font-weight:800;font-size:.92rem;white-space:nowrap;background:none}
+.filter-seg.small button.on{background:#fff8ec!important;color:#15161c}
+.filter-extras{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:14px}
+.filter-extras .filter-pill,.filter-extras .pick-btn,.filter-extras .filter-select{
+  min-height:42px;font-size:.9rem}
+@media (max-width:640px){
+  .subject-filter-bar{width:calc(100% - 28px)}
+  .paper-pills button{min-height:48px;padding:11px 21px;font-size:.95rem}
+  .filter-seg.small button{min-height:40px;padding:8px 12px;font-size:.86rem}
+  .filter-seg.small .seg-label{padding-left:13px;font-size:.66rem}
+  .qual-hero h2,.lib-head h2{font-size:2.15rem}
+  #qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-left:22px}
+  .seg-control{display:flex;width:100%}
+  .seg-control button{flex:1;padding:13px 6px;font-size:.92rem;min-height:50px}
+  .subject-row .sname{font-size:1.16rem}
+}
+
+/* ---------- era cards + sittings ---------- */
+.era-subject-card{border:2px solid #f4f5ff;border-radius:26px;overflow:hidden;
+  background:#0b0b10!important;box-shadow:0 22px 52px rgba(0,0,0,.5)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.era-subject-head{padding:28px 32px 24px;color:#151c36}
+.era-subject-head.recent{background:#cffafe}
+.era-subject-head.past{background:#fff8ec}
+.era-subject-head.ancient{background:#ffefc2}
+.era-subject-head h2{font-size:2.1rem;font-weight:900;display:flex;gap:16px;
+  align-items:baseline;flex-wrap:wrap;letter-spacing:-.03em;color:#151c36}
+.era-subject-head h2 .yrs{font-family:"IBM Plex Mono",monospace;font-size:1rem;
+  font-weight:700;color:#3d4767}
+.era-subject-head p{color:#3d4767;line-height:1.6;margin:10px 0 0;font-weight:600}
+.era-subject-body{padding:8px 32px 24px}
+.year-label{font-family:"IBM Plex Mono",monospace;font-weight:700;color:#f4f5ff;
+  padding:18px 0 4px;border-bottom:2px solid rgba(34,211,238,.55)}
+.sitting{border-bottom:1px solid #26262e}
+.sitting-head{width:100%;display:flex;align-items:center;gap:14px;
+  text-align:left;padding:19px 2px;color:#fff}
+.sitting-head b{font-size:1.28rem;font-weight:900}
+.sitting-head .scode{font-family:"IBM Plex Mono",monospace;color:#9aa3c4;font-weight:600}
+.sitting-head .n{margin-left:auto;color:#c9cee6;font-weight:700;white-space:nowrap}
+@media (max-width:640px){
+  .era-subject-head{padding:24px 22px 20px}
+  .era-subject-body{padding:6px 20px 20px}
+  .qual-card-head{padding:24px 22px 20px}
+  .qual-rows{padding:4px 22px 2px}
+  .cat-chips{padding:18px 22px 4px}
+  .all-subjects{margin:12px 22px 22px}
+}
+
+/* desk pages must scroll (theme layer had overflow:hidden) */
+.pane.real .pane-scroll{overflow:auto}
+
+/* top controls all float bare — Study included; footer logo bare too */
+header.site .header-actions .btn,header.site .header-actions .btn-cyan{
+  background:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  color:#22d3ee;font-weight:900;padding:9px 8px}
+header.site .header-actions .btn:hover{color:#a5f3fc}
+footer.site .wordmark{background:none!important;border:0!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;padding:4px 0}
+.wordmark .wing-ico{width:54px}
+footer.site .wordmark .wing-ico{width:50px}
+@media (max-width:860px){.wordmark .wing-ico{width:46px}}
+.subject-filter-bar{border:0!important;outline:0!important;
+  background:none!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.subject-filter-in{padding:0!important}
+.subject-filter-bar{border-top:2px solid #26262e!important}
+.hero-stats{line-height:1.6}
