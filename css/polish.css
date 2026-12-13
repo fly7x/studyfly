@@ -739,3 +739,59 @@ main{padding-top:10px}
   .variant-sitting-row .filter-seg{width:100%;min-width:0}
   .sitting-seg button{flex:1 1 auto;padding:9px 4px;font-size:.8rem}
 }
+
+/* =====================================================================
+   v16 — Papermunch pills: variant + sitting (and the subject sort)
+   are SMALL INDIVIDUAL ROUND PILLS, exactly like "All papers /
+   Paper 1 / Paper 2" above them. No full-width segmented track,
+   no square internal divisions: each option is its own pill with
+   the same height, radius and border as the paper pills; selected
+   is filled cream, unselected is dark with a light outline. The
+   groups wrap onto their own lines on a phone, Feb/Mar first.
+   ===================================================================== */
+.variant-sitting-row{display:flex;flex-wrap:wrap;overflow:visible;
+  gap:10px 20px;margin-top:12px;padding-bottom:2px}
+.variant-sitting-row .filter-seg.small,
+.variant-sitting-row .filter-seg.sitting-seg{
+  display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px;
+  flex:0 1 auto;width:auto;min-width:0;height:auto;
+  border:0!important;border-radius:0;overflow:visible;padding:0;
+  background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.filter-seg.small .seg-label{flex:none;padding:0 2px 0 4px}
+.filter-seg.small button,.seg-control button{
+  flex:none;min-height:52px;padding:13px 24px;border-radius:999px;
+  border:2px solid #f4f5ff;background:#0b0b10;color:#f4f5ff;
+  font-weight:800;font-size:1rem;white-space:nowrap;box-shadow:none}
+.filter-seg.small button[data-filter-variant]{min-width:54px;padding-left:18px;padding-right:18px}
+.filter-seg.small button:hover,.seg-control button:hover{border-color:#22d3ee;color:#a5f3fc}
+.filter-seg.small button.on,.seg-control button.on{
+  background:#fff8ec!important;border-color:#fff8ec;color:#15161c;
+  box-shadow:none;transform:none}
+.filter-seg.small button:active,.seg-control button:active{transform:scale(1.03)}
+/* the qualification sort control is the same Papermunch pill row */
+.seg-control{display:inline-flex;flex-wrap:wrap;gap:10px;width:auto;max-width:100%;
+  border:0!important;border-radius:0;overflow:visible;padding:0;
+  background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (max-width:640px){
+  .variant-sitting-row{gap:9px 14px}
+  .variant-sitting-row .filter-seg.small{gap:9px}
+  .filter-seg.small button,.seg-control button{
+    min-height:48px;padding:11px 20px;font-size:.95rem}
+  .filter-seg.small button[data-filter-variant]{min-width:50px;padding-left:16px;padding-right:16px}
+  .sitting-seg button{flex:none}
+  .seg-control{display:inline-flex;width:auto}
+  .seg-control button{flex:none;padding:11px 20px}
+}
+
+/* floating flyin logo/search never sit on the subject title or its
+   yellow code pill: real clearance above the qualification and
+   subject heads, header itself stays bare (no strip, no pill) */
+html{scroll-padding-top:92px}
+#qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:50px}
+#qualPage .qual-hero-in::before,#subjectPage .lib-head-in::before{top:54px}
+@media (max-width:640px){
+  #qualPage .qual-hero-in,#subjectPage .lib-head-in{padding-top:40px}
+  #qualPage .qual-hero-in::before,#subjectPage .lib-head-in::before{top:44px}
+}
