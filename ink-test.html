@@ -168,6 +168,7 @@
   <span>points/sec <b id="dPps">0</b></span>
   <span>event age <b id="dAge">—</b></span>
   <span>palms rejected <b id="dPalm">0</b></span>
+  <span>contact <b id="dContact">—</b></span>
   <span>strokes <b id="dStrokes">0</b> (proto <b id="dProto">0</b> · current <b id="dOld">0</b>)</span>
   <span id="dSave">ink held in page coordinates</span>
 </div>
@@ -234,8 +235,9 @@ var strokes = [], redoStack = [], clearedBackup = null;
 var zoom = 1, fitZoom = 1, panX = 0, panY = 0, renderScale = 0, viewReady = false;
 var penDown = false, penId = null, stylusSeen = false, palmsRejected = 0;
 var current = null, renderer = null;   // live stroke + its incremental segment renderer
-var touches = {};                      // pointerId -> {x,y,t0,palm,panSnapshot}
+var touches = {};                      // pointerId -> {x,y,t0,palm,palmSize,panSnapshot,vx,vy,lastT}
 var pinch = null;
+var momentum = null;                   // one-finger scroll fling {vx,vy,last,raf}
 var pointTimes = [];
 var diag = { type:'—', pressure:0, coal:0, age:null };
 var diagDirty = true;
@@ -346,15 +348,16 @@ function makeRenderer(ctx, stroke){
       prev = pt;
     },
     finish: function(){
-      if(!prev || stroke.engine !== 'proto') return;
-      // short tail from the last midpoint to the exact final point
-      if(lastMid[0] !== prev[0] || lastMid[1] !== prev[1]){
-        ctx.lineWidth = strokeWidth(stroke, prev[2]);
-        ctx.beginPath();
-        ctx.moveTo(lastMid[0], lastMid[1]);
-        ctx.lineTo(prev[0], prev[1]);
-        ctx.stroke();
-      }
+      if(!prev) return;
+      /* No tail segment on pen-up: ink must not try to finish itself.
+         Just a round cap at the last point received while the pen was
+         down — nothing is drawn beyond it. On a fast slash that point
+         can sit far past the drawn ink; there the cap would detach
+         into a stray dot, so the stroke just ends where it was drawn. */
+      var r = strokeWidth(stroke, prev[2])/2;
+      var dx = prev[0]-lastMid[0], dy = prev[1]-lastMid[1];
+      if(dx*dx + dy*dy > 4*r*r) return;
+      ctx.beginPath(); ctx.arc(prev[0], prev[1], r, 0, 6.2832); ctx.fill();
     }
   };
 }
@@ -365,12 +368,48 @@ function drawStroke(ctx, stroke){
 }
 
 /* ---------- view: page fills the width, like Papermunch ---------- */
+/* Keep the sheet reachable: it can scroll until its bottom edge clears the
+   dock (so the last prompts are reachable) and no further, and it can never
+   be flung off-screen. */
+function clampPan(){
+  var sw = stage.clientWidth, sh = stage.clientHeight;
+  if(!sw || !sh) return;
+  var pw = PAGE_W*zoom, ph = PAGE_H*zoom;
+  if(pw <= sw){ var cx = (sw-pw)/2; panX = clamp(panX, cx-70, cx+70); }
+  else panX = clamp(panX, sw-pw-50, 50);
+  if(ph <= sh){ var cy = (sh-ph)/2; panY = clamp(panY, cy-70, cy+70); }
+  else panY = clamp(panY, sh-ph-96, 50);
+}
 function applyView(){
+  clampPan();
   wrap.style.width = PAGE_W+'px'; wrap.style.height = PAGE_H+'px';
   wrap.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
   $('zoomPct').textContent = Math.round(zoom/fitZoom*100)+'%';
 }
+/* One-finger scroll keeps gliding after the finger lifts, like native scroll. */
+function cancelMomentum(){
+  if(momentum){ cancelAnimationFrame(momentum.raf); momentum = null; }
+}
+function startMomentum(vx, vy){
+  cancelMomentum();
+  momentum = { vx:vx, vy:vy, last:performance.now(), raf:0 };
+  var step = function(now){
+    if(!momentum) return;
+    var dt = Math.min(now - momentum.last, 50); momentum.last = now;
+    var ox = panX, oy = panY;
+    panX += momentum.vx*dt; panY += momentum.vy*dt;
+    applyView(); // clamps; if the sheet hit an edge, stop gliding
+    var decay = Math.exp(-dt/325);
+    momentum.vx *= decay; momentum.vy *= decay;
+    if(Math.hypot(momentum.vx, momentum.vy) < 0.02 || (panX===ox && panY===oy)){
+      momentum = null; renderBaseSoon(); return;
+    }
+    momentum.raf = requestAnimationFrame(step);
+  };
+  momentum.raf = requestAnimationFrame(step);
+}
 function fitView(){
+  cancelMomentum();
   var r = stage.getBoundingClientRect();
   fitZoom = Math.min((r.width-20)/PAGE_W, 1.25);
   zoom = fitZoom;
@@ -379,6 +418,7 @@ function fitView(){
   applyView(); renderBase();
 }
 function setZoom(newZoom, cx, cy){
+  cancelMomentum();
   var r = stage.getBoundingClientRect();
   if(cx===undefined){ cx=r.width/2; cy=r.height/2; }
   newZoom = clamp(newZoom, fitZoom*0.35, fitZoom*3.5);
@@ -462,14 +502,12 @@ function extendStroke(e){
   diag.age = Math.max(0, Math.round(performance.now() - e.timeStamp));
   diagDirty = true;
 }
-function endStroke(e){
+function endStroke(){
   if(!current) return;
-  if(e){ // land the final point exactly where the Pencil lifted
-    var pt = toPage(e), prev = current.points[current.points.length-1];
-    if(!prev || Math.hypot(pt[0]-prev[0], pt[1]-prev[1]) > 0.05){
-      addPoint(pt, pressureOf(e, prev, pt), true);
-    }
-  }
+  /* The pointer-up position is deliberately NOT added: as the Pencil
+     lifts it flicks onward, and landing that point drew a catch-up
+     line past where the writing stopped. The stroke ends at the last
+     point received while the pen was down. */
   renderer.finish();
   if(current.points.length){
     current.points = current.points.map(function(p){
@@ -489,8 +527,38 @@ function endStroke(e){
   }
   current = null; renderer = null; penDown = false; penId = null;
   clearLive(); syncButtons(); renderBaseSoon();
+  /* Finger scroll works immediately after pen lift — including a finger
+     that was already resting on the sheet while writing. It was rejected
+     only because the pen was down; if it is finger-sized it becomes a
+     scroll/pinch touch right now, no need to lift and re-touch. A true
+     palm-size contact stays rejected until it leaves the screen. */
+  var now = performance.now();
+  for(var id in touches){
+    var t = touches[id];
+    if(t.palm && !t.palmSize){
+      t.palm = false; t.t0 = now; t.vx = 0; t.vy = 0; t.lastT = now;
+      t.panSnapshot = [panX, panY, zoom];
+    }
+  }
+  maybeStartPinch();
 }
-function isPalmContact(e){ return (e.width||0) > 42 || (e.height||0) > 42; }
+/* Contact geometry in CSS px: a fingertip reports roughly 40–60, a thumb
+   up to ~70, a palm heel well over 90. The old 42px threshold classified
+   ordinary fingers as palms, which killed finger scrolling entirely.
+   While the pen is down every touch is rejected regardless of size, so
+   this threshold only decides what may scroll when the pen is up. */
+function isPalmContact(e){ return (e.width||0) > 80 || (e.height||0) > 80; }
+function activeTouchIds(){
+  return Object.keys(touches).filter(function(id){ return !touches[id].palm; });
+}
+function maybeStartPinch(){
+  var ids = activeTouchIds();
+  if(ids.length===2 && !penDown){
+    var a=touches[ids[0]], b=touches[ids[1]], r=stage.getBoundingClientRect();
+    pinch = { d:Math.hypot(a.x-b.x,a.y-b.y), zoom:zoom,
+              cx:(a.x+b.x)/2-r.left, cy:(a.y+b.y)/2-r.top, panX:panX, panY:panY };
+  }
+}
 function onChrome(e){
   return e.target && e.target.closest && e.target.closest('#dock, #toast');
 }
@@ -498,32 +566,42 @@ function onChrome(e){
 stage.addEventListener('pointerdown', function(e){
   if(onChrome(e)) return; // dock / toast stay tappable, incl. with the Pencil
   e.preventDefault(); // pen/mouse/touch: write or steer, never select
+  cancelMomentum();   // any new contact stops a scroll glide dead
   diag.type = e.pointerType; diagDirty = true;
   try{ stage.setPointerCapture(e.pointerId); }catch(err){}
   if(e.pointerType==='pen'){
     noteStylus(); diag.pressure = e.pressure; beginStroke(e); return;
   }
   if(e.pointerType==='mouse' && !handMode){ beginStroke(e); return; }
-  // touch (or mouse in hand mode): steer the camera, unless it is a palm
-  var palm = penDown || isPalmContact(e);
-  if(palm){ palmsRejected++; diagDirty = true; }
-  touches[e.pointerId] = { x:e.clientX, y:e.clientY, t0:performance.now(), palm:palm,
-                           panSnapshot:[panX,panY,zoom] };
-  var ids = Object.keys(touches).filter(function(id){ return !touches[id].palm; });
-  if(ids.length===2 && !penDown){
-    var a=touches[ids[0]], b=touches[ids[1]], r=stage.getBoundingClientRect();
-    pinch = { d:Math.hypot(a.x-b.x,a.y-b.y), zoom:zoom,
-              cx:(a.x+b.x)/2-r.left, cy:(a.y+b.y)/2-r.top, panX:panX, panY:panY };
+  // touch (or mouse in hand mode): one finger scrolls, two pinch-zoom.
+  // Rejected only while the pen is down, or if the contact is palm-sized.
+  var palmSize = e.pointerType==='touch' && isPalmContact(e);
+  var palm = penDown || palmSize;
+  if(palm){ palmsRejected++; }
+  if(e.pointerType==='touch'){
+    $('dContact').textContent = Math.round(e.width||0)+'×'+Math.round(e.height||0)+(palmSize?' palm':' finger');
   }
+  diagDirty = true;
+  touches[e.pointerId] = { x:e.clientX, y:e.clientY, t0:performance.now(), palm:palm,
+                           palmSize:palmSize, panSnapshot:[panX,panY,zoom],
+                           vx:0, vy:0, lastT:performance.now() };
+  maybeStartPinch();
 });
 stage.addEventListener('pointermove', function(e){
   if(penDown && e.pointerId===penId){ e.preventDefault(); extendStroke(e); return; }
   var t = touches[e.pointerId];
-  if(!t || t.palm || penDown) return;
+  if(!t) return;
+  if(t.palm || penDown){
+    /* Rejected contacts never move the sheet, but keep tracking where they
+       are: a finger resting during writing becomes the scroll finger the
+       instant the pen lifts, and must not jump from a stale position. */
+    t.x=e.clientX; t.y=e.clientY; t.lastT=performance.now();
+    return;
+  }
   e.preventDefault();
-  var ids = Object.keys(touches).filter(function(id){ return !touches[id].palm; });
+  var ids = activeTouchIds();
   if(pinch && ids.length>=2){
-    t.x=e.clientX; t.y=e.clientY;
+    t.x=e.clientX; t.y=e.clientY; t.vx=0; t.vy=0; t.lastT=performance.now();
     var a=touches[ids[0]], b=touches[ids[1]], r=stage.getBoundingClientRect();
     var d=Math.hypot(a.x-b.x,a.y-b.y), cx=(a.x+b.x)/2-r.left, cy=(a.y+b.y)/2-r.top;
     var nz = clamp(pinch.zoom * (d/(pinch.d||1)), fitZoom*0.35, fitZoom*3.5);
@@ -532,16 +610,36 @@ stage.addEventListener('pointermove', function(e){
     applyView(); renderBaseSoon();
     return;
   }
-  panX += e.clientX - t.x; panY += e.clientY - t.y;
+  var now = performance.now(), dt = Math.max(now - t.lastT, 1);
+  var dx = e.clientX - t.x, dy = e.clientY - t.y;
+  t.vx = t.vx*0.7 + (dx/dt)*0.3;   // px/ms, smoothed, for the release glide
+  t.vy = t.vy*0.7 + (dy/dt)*0.3;
+  t.lastT = now;
+  panX += dx; panY += dy;
   t.x=e.clientX; t.y=e.clientY;
   applyView();
 });
 function releasePointer(e){
-  if(penDown && e.pointerId===penId){ endStroke(e); return; }
-  if(touches[e.pointerId]){ delete touches[e.pointerId]; if(Object.keys(touches).length<2) pinch=null; renderBaseSoon(); }
+  if(penDown && e.pointerId===penId){ endStroke(); return; }
+  var t = touches[e.pointerId];
+  if(t){
+    delete touches[e.pointerId];
+    if(activeTouchIds().length<2) pinch=null;
+    /* Flicked one-finger scroll keeps gliding; a finger held still then
+       lifted (stale velocity) does not. */
+    if(!t.palm && !penDown && activeTouchIds().length===0 &&
+       performance.now() - t.lastT < 90 &&
+       Math.hypot(t.vx, t.vy) > 0.15){
+      startMomentum(t.vx, t.vy);
+    }
+    renderBaseSoon();
+  }
 }
 stage.addEventListener('pointerup', releasePointer);
 stage.addEventListener('pointercancel', releasePointer);
+/* If Safari ever drops a pen-up, capture loss still ends the stroke —
+   penDown must never stick true and lock out finger scrolling. */
+stage.addEventListener('lostpointercapture', releasePointer);
 /* Safari long-press callout / scroll takeover on the sheet: pointer events above
    own all input (pen writes, fingers pan/pinch), touch defaults own nothing. */
 ['touchstart','touchmove','touchend'].forEach(function(type){
@@ -554,6 +652,7 @@ stage.addEventListener('dblclick', function(e){ e.preventDefault(); });
 stage.addEventListener('wheel', function(e){
   if(onChrome(e)) return;
   e.preventDefault();
+  cancelMomentum();
   var r=stage.getBoundingClientRect();
   if(e.ctrlKey || e.metaKey) setZoom(zoom*Math.exp(-e.deltaY*0.01), e.clientX-r.left, e.clientY-r.top);
   else { panX-=e.deltaX; panY-=e.deltaY; applyView(); }
