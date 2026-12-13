@@ -1389,3 +1389,72 @@ body.desk-mode .toast{bottom:calc(122px + max(env(safe-area-inset-bottom,0px),va
   .desk-toolbar .size-dot{width:33px;height:38px;min-height:38px}
 }
 @media (prefers-reduced-motion:reduce){.desk-toolbar{transition:none}}
+
+/* ===== v26 — one-line top bar, one-line dock =====
+   Top: back, title, QP|MS, timer, calculator, Side by side,
+   Mark done, ... — all the same height in one slim row, title on
+   one line, no oval, Open original lives in the ... menu.
+   Dock: expanded options sit inline in the same pill (tools +
+   colours + sizes), never a stacked panel; if the shapes row is
+   wider than the screen the pill scrolls sideways in one line. */
+.desk-bar{flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 12px}
+.desk-back{width:40px;height:40px;min-height:40px}
+.desk-title{height:40px;flex:0 1 auto;min-width:0;max-width:min(430px,36vw);
+  display:flex;align-items:center;gap:8px;padding:0 16px;line-height:1;
+  white-space:nowrap;overflow:hidden}
+.desk-title b{display:inline;min-width:0;font-size:.92rem;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.desk-title span{min-width:0;font-size:.76rem;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#wsOpenOrig{display:none!important}
+.desk-tabs{height:40px;width:auto;align-items:center;flex:none;margin:0 auto;padding:3px}
+.desk-tabs button{height:32px;min-height:32px;min-width:96px;padding:0 20px;
+  display:inline-flex;align-items:center;justify-content:center}
+.desk-actions{flex:none;flex-wrap:nowrap;align-items:center}
+.desk-pill,.desk-done{height:40px;min-height:40px}
+#calcBtn{width:40px}
+.pane-scroll,.pane.real .pane-scroll{padding-top:64px}
+.pdf-status.viewer-note{padding-top:64px}
+.menu-pop{top:58px}
+@media (max-width:900px){
+  .desk-title{max-width:26vw}
+  .desk-title span{display:none}
+  #splitToggle .lbl{display:none}
+  #splitToggle{padding:0 11px}
+}
+@media (max-width:640px){
+  .desk-bar{gap:5px;padding:6px}
+  .desk-back{width:34px;height:34px;min-height:34px}
+  .desk-title{height:34px;max-width:30vw;padding:0 10px}
+  .desk-title b{font-size:.8rem}
+  .desk-tabs{height:34px}
+  .desk-tabs button{height:26px;min-height:26px;min-width:0;padding:0 10px;font-size:.82rem}
+  .desk-pill,.desk-done{height:34px;min-height:34px;padding:0 9px}
+  #calcBtn{width:34px}
+  .desk-done span{display:none}
+  .desk-done{width:34px;padding:0;justify-content:center}
+  .pane-scroll,.pane.real .pane-scroll{padding-top:54px}
+  .pdf-status.viewer-note{padding-top:54px}
+  .menu-pop{top:50px}
+}
+.desk-toolbar{flex-direction:row;flex-wrap:nowrap;align-items:center;
+  justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;
+  border-radius:999px}
+.desk-toolbar::-webkit-scrollbar{display:none}
+.desk-toolbar.expanded{border-radius:999px}
+.dock-core{flex:none}
+.dock-options{flex:none;flex-wrap:nowrap;max-width:none;
+  padding:0;margin:0;border-bottom:0}
+.dock-options .tool-options{flex:none;flex-wrap:nowrap}
+.desk-toolbar .tool{touch-action:pan-x}
+.desk-toolbar .shape-tool{width:38px}
+.desk-toolbar .color-dot{width:28px;height:28px;min-height:28px;margin:0 2px}
+.desk-toolbar .custom-color{width:28px;height:28px;margin:0 2px}
+.desk-toolbar .size-dot{width:34px}
+.desk-toolbar .mini-tool{width:34px}
+.tool-hint{bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.desk-mode .toast{bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.selection-bar{bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.tool-settings{bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.desk-toolbar .custom-color input{width:100%;height:100%}
