@@ -20,59 +20,69 @@
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   button { font:inherit; color:inherit; background:#1a1f2b; border:1px solid #2b3245; border-radius:999px;
-    min-height:40px; padding:0 14px; cursor:pointer; touch-action:manipulation; }
+    min-height:36px; padding:0 12px; cursor:pointer; touch-action:manipulation; font-size:14px; }
   button:active { background:#242b3d; }
   button[aria-pressed="true"] { background:#e8ecf4; color:#0a0c11; border-color:#e8ecf4; font-weight:600; }
   button:disabled { opacity:.35; }
 
-  header { display:flex; align-items:center; gap:8px; padding:8px 10px; flex-wrap:wrap; z-index:5; }
-  .title { font-weight:700; letter-spacing:-.01em; margin-right:2px; white-space:nowrap; }
+  header { display:flex; align-items:center; gap:8px; padding:7px 10px; flex-wrap:wrap; z-index:5; }
+  .title { font-weight:700; letter-spacing:-.01em; white-space:nowrap; }
   .title .fly { color:#22d3ee; }
-  .title small { display:block; font-weight:500; font-size:11px; color:#8b94a9; letter-spacing:0; }
   .seg { display:flex; background:#12151f; border:1px solid #2b3245; border-radius:999px; padding:3px; gap:3px; }
-  .seg button { border:0; background:transparent; min-height:34px; padding:0 14px; }
+  .seg button { border:0; background:transparent; min-height:32px; padding:0 14px; }
   .seg button[aria-pressed="true"] { background:#22d3ee; color:#04202a; }
   .seg button[aria-pressed="true"].old { background:#f5c542; color:#2a1e02; }
   .spacer { flex:1; }
   .swatches { display:flex; gap:6px; align-items:center; }
-  .sw { width:34px; height:34px; min-height:34px; padding:0; border-radius:50%; border:2px solid #2b3245; }
+  .sw { width:32px; height:32px; min-height:32px; padding:0; border-radius:50%; border:2px solid #2b3245; }
   .sw[aria-pressed="true"] { border-color:#fff; box-shadow:0 0 0 2px #0a0c11, 0 0 0 4px #fff; }
-  label.slider { display:flex; align-items:center; gap:6px; font-size:12px; color:#aab3c7; white-space:nowrap; }
-  input[type=range] { accent-color:#22d3ee; width:96px; height:36px; }
-  #zoomPct { min-width:52px; text-align:center; font-variant-numeric:tabular-nums; }
+  #tune { display:none; align-items:center; gap:14px; flex-wrap:wrap; padding:6px 12px 10px;
+    border-top:1px solid #1d2333; font-size:12.5px; color:#aab3c7; }
+  #tune.open { display:flex; }
+  label.slider { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  input[type=range] { accent-color:#22d3ee; width:96px; height:32px; }
+  #tune button { min-height:32px; font-size:13px; }
 
   #stage { position:relative; flex:1; overflow:hidden; touch-action:none; cursor:crosshair;
     background:#0a0c11 radial-gradient(#1d2333 1px, transparent 1.2px); background-size:22px 22px; }
-  /* Sheet, prompt labels (drawn on #base) and live ink never intercept the pen:
-     every pointer lands on #stage, so a stroke starts immediately anywhere. */
+  /* Live ink canvas lives INSIDE #pageWrap, stacked exactly on the committed
+     canvas: same CSS box, same backing size, same pan/zoom transform. There is
+     one coordinate mapping for both, so live ink cannot sit offset from where
+     it commits — no snap on pen-up, at any zoom. Neither canvas intercepts
+     the pen; every pointer lands on #stage. */
   #pageWrap { position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform;
     box-shadow:0 18px 60px rgba(0,0,0,.55); border-radius:6px; pointer-events:none; touch-action:none; }
-  #base { display:block; width:100%; height:100%; border-radius:6px; background:#fff;
+  #base, #live { position:absolute; left:0; top:0; width:100%; height:100%; border-radius:6px;
     pointer-events:none; touch-action:none; }
-  #live { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; touch-action:none; }
+  #base { background:#fff; }
   #stylusPill { position:absolute; top:10px; left:50%; transform:translate(-50%,-8px); opacity:0; pointer-events:none;
     background:#f5c542; color:#231a02; font-weight:600; font-size:13px; padding:8px 16px; border-radius:999px;
     transition:opacity .25s, transform .25s; z-index:4; white-space:nowrap; }
   #stylusPill.show { opacity:1; transform:translate(-50%,0); }
-  #toast { position:absolute; bottom:14px; left:50%; transform:translate(-50%,0);
-    background:#f5c542; color:#231a02; font-weight:600; font-size:14px; padding:10px 18px; border-radius:999px;
-    z-index:4; display:none; gap:12px; align-items:center; pointer-events:none; }
-  #toast button { pointer-events:auto; }
+
+  /* Papermunch-style small bottom dock */
+  #dock { position:absolute; left:50%; transform:translateX(-50%); z-index:6;
+    bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display:flex; align-items:center; gap:2px; padding:5px 8px; max-width:calc(100% - 16px);
+    background:rgba(16,19,28,.94); border:1px solid #2b3245; border-radius:999px;
+    box-shadow:0 14px 44px rgba(0,0,0,.6); }
+  #dock button { background:transparent; border:0; min-height:38px; padding:0 10px; border-radius:999px; white-space:nowrap; }
+  #dock button:active { background:#242b3d; }
+  #dock button[aria-pressed="true"] { background:#e8ecf4; color:#0a0c11; }
+  #dock .sep { width:1px; height:22px; background:#2b3245; margin:0 3px; flex:none; }
+  #zoomPct { min-width:54px; text-align:center; font-variant-numeric:tabular-nums; }
+  #toast { position:absolute; left:50%; transform:translate(-50%,0); z-index:7;
+    bottom:calc(70px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:#f5c542; color:#231a02; font-weight:600; font-size:14px; padding:8px 8px 8px 18px; border-radius:999px;
+    display:none; gap:12px; align-items:center; white-space:nowrap; }
   #toast.show { display:flex; }
-  .pair { display:flex; gap:8px; flex-wrap:nowrap; }
   #toast button { background:#231a02; color:#f5c542; border:0; min-height:34px; font-weight:700; }
 
-  #diag { display:flex; gap:6px 14px; align-items:center; padding:6px 12px; font-size:12px; color:#aab3c7;
+  #diag { display:flex; gap:4px 12px; align-items:center; padding:5px 12px; font-size:11.5px; color:#8b94a9;
     background:#0e1119; border-top:1px solid #1d2333; flex-wrap:wrap; }
-  #diag::-webkit-scrollbar { display:none; }
   #diag b { color:#e8ecf4; font-variant-numeric:tabular-nums; font-weight:600; }
-  #pbarWrap { width:90px; height:8px; background:#1d2333; border-radius:99px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  #pbarWrap { width:64px; height:7px; background:#1d2333; border-radius:99px; overflow:hidden; display:inline-block; vertical-align:middle; }
   #pbar { height:100%; width:0%; background:#22d3ee; border-radius:99px; }
-
-  footer { display:flex; gap:10px; align-items:center; padding:8px 12px; font-size:12.5px; color:#8b94a9;
-    background:#0e1119; border-top:1px solid #1d2333; flex-wrap:wrap; }
-  footer .grow { flex:1; min-width:220px; }
-  footer b { color:#cfd7e8; }
 
   .sheet { position:fixed; inset:auto 0 0 0; max-height:82dvh; overflow:auto; background:#12151f; z-index:20;
     border-top:1px solid #2b3245; border-radius:18px 18px 0 0; padding:18px 20px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
@@ -95,66 +105,72 @@
   .tests button.done .box { background:#22d3ee; border-color:#22d3ee; }
   .tests button.done span.lbl { color:#8b94a9; text-decoration:line-through; }
   .tests small { display:block; color:#8b94a9; }
-  @media (max-width:640px){ .title small{display:none} input[type=range]{width:70px} }
+  @media (max-width:640px){ input[type=range]{width:70px}
+    #dock{padding:4px 5px;gap:0} #dock button{padding:0 6px;font-size:13px}
+    #dock .sep{margin:0 1px} #zoomPct{min-width:46px} }
+  @media (max-width:420px){ #dock button{padding:0 4px;font-size:12.5px} #zoomPct{min-width:42px} }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="title">paper<span class="fly">fly</span> ink test
-    <small>Isolated prototype — not the desk. Write each prompt twice: once per engine.</small>
-  </div>
+  <div class="title">paper<span class="fly">fly</span> ink test</div>
   <div class="seg" role="group" aria-label="Ink engine">
     <button id="engProto" aria-pressed="true">Prototype</button>
     <button id="engOld" class="old" aria-pressed="false">Current-style</button>
   </div>
   <div class="swatches" role="group" aria-label="Ink colour">
-    <button class="sw" data-color="#16213a" style="background:#16213a" aria-pressed="true" aria-label="Navy"></button>
+    <button class="sw" data-color="#d81b60" style="background:#d81b60" aria-pressed="true" aria-label="Pink"></button>
+    <button class="sw" data-color="#16213a" style="background:#16213a" aria-pressed="false" aria-label="Navy"></button>
     <button class="sw" data-color="#111111" style="background:#111" aria-pressed="false" aria-label="Black"></button>
-    <button class="sw" data-color="#d92638" style="background:#d92638" aria-pressed="false" aria-label="Red"></button>
     <button class="sw" data-color="#0e7490" style="background:#0e7490" aria-pressed="false" aria-label="Cyan"></button>
   </div>
-  <label class="slider">Size <input id="size" type="range" min="2" max="10" step="0.5" value="4.5"></label>
-  <label class="slider">Streamline <input id="streamline" type="range" min="0" max="0.8" step="0.05" value="0.3"></label>
-  <label class="slider">Thinning <input id="thinning" type="range" min="0" max="0.9" step="0.05" value="0.6"></label>
   <div class="spacer"></div>
-  <button id="handBtn" aria-pressed="false" title="Drag to pan (mouse)">Hand</button>
-  <span class="pair"><button id="undoBtn" disabled>Undo</button>
-  <button id="redoBtn" disabled>Redo</button></span>
-  <button id="clearBtn">Clear</button>
-  <button id="zoomOut" aria-label="Zoom out">−</button>
-  <button id="zoomPct" title="Reset zoom">100%</button>
-  <button id="zoomIn" aria-label="Zoom in">+</button>
-  <input id="zoomSlider" type="range" min="50" max="300" step="1" value="100" aria-label="Zoom" style="width:90px">
-  <button id="testsBtn">Test list</button>
+  <button id="tuneBtn" aria-pressed="false">Tune</button>
 </header>
 
+<div id="tune">
+  <label class="slider">Size <input id="size" type="range" min="1.5" max="8" step="0.25" value="3"></label>
+  <label class="slider">Streamline <input id="streamline" type="range" min="0" max="0.8" step="0.05" value="0.2"></label>
+  <label class="slider">Thinning <input id="thinning" type="range" min="0" max="0.9" step="0.05" value="0.1"></label>
+  <span>Defaults match Papermunch: simple near-uniform pen, light smoothing, no predicted points.</span>
+  <span class="spacer"></span>
+  <button id="exportBtn">Export ink JSON</button>
+  <button id="importBtn">Import</button>
+  <input id="importFile" type="file" accept="application/json" hidden>
+  <button id="whyBtn">Licences &amp; selection</button>
+</div>
+
 <div id="stage">
-  <div id="pageWrap"><canvas id="base"></canvas></div>
-  <canvas id="live"></canvas>
+  <div id="pageWrap"><canvas id="base"></canvas><canvas id="live"></canvas></div>
   <div id="stylusPill">Stylus detected — palm rejected</div>
   <div id="toast"><span>Notes cleared</span><button id="toastUndo">Put back</button></div>
+  <nav id="dock" aria-label="Writing tools">
+    <button id="handBtn" aria-pressed="false" title="Drag to pan (mouse)">Hand</button>
+    <span class="sep"></span>
+    <button id="undoBtn" disabled>Undo</button>
+    <button id="redoBtn" disabled>Redo</button>
+    <button id="clearBtn">Clear</button>
+    <span class="sep"></span>
+    <button id="zoomOut" aria-label="Zoom out">−</button>
+    <button id="zoomPct" title="Fit page width">100%</button>
+    <button id="zoomIn" aria-label="Zoom in">+</button>
+    <span class="sep"></span>
+    <button id="testsBtn">Test list</button>
+  </nav>
 </div>
 
 <div id="diag" aria-live="off">
   <span>input <b id="dType">—</b></span>
   <span>pressure <span id="pbarWrap"><span id="pbar" style="display:block"></span></span> <b id="dPressure">0.00</b></span>
   <span>coalesced <b id="dCoal">0</b></span>
-  <span>predicted <b id="dPred">0</b></span>
+  <span>predicted <b>off</b></span>
   <span>points/sec <b id="dPps">0</b></span>
   <span>event age <b id="dAge">—</b></span>
   <span>palms rejected <b id="dPalm">0</b></span>
   <span>strokes <b id="dStrokes">0</b> (proto <b id="dProto">0</b> · current <b id="dOld">0</b>)</span>
   <span id="dSave">ink held in page coordinates</span>
 </div>
-
-<footer>
-  <span class="grow"><b>Selected:</b> lightBoard-style pressure ink (perfect-freehand technique, MIT) + FineNotes' lay-ink-down-never-redraw architecture (reference only, GPL-3.0 — no code copied) + Quickdraw's palm rule (MIT): pen writes, fingers steer. Quickdraw itself is a full whiteboard SDK — too heavy to overlay on PDF pages.</span>
-  <button id="exportBtn">Export ink JSON</button>
-  <button id="importBtn">Import</button>
-  <input id="importFile" type="file" accept="application/json" hidden>
-  <button id="whyBtn">Licences &amp; selection</button>
-</footer>
 
 <section class="sheet" id="whySheet" aria-label="Licences and selection">
   <button class="close" data-close>Close</button>
@@ -178,17 +194,17 @@
       <td><a href="https://github.com/ashwaniarya/lightBoard" target="_blank" rel="noopener">lightBoard</a></td>
       <td><span class="tag mit">MIT</span></td>
       <td>Built specifically for Apple Pencil in the browser: pressure ink via perfect-freehand, palm rejection, pinch zoom, on-device storage.</td>
-      <td>Closest match to our problem. This prototype follows its approach: a perfect-freehand-style pressure outline (streamline, thinning, taper) drawn on a low-latency live canvas, committed once to the page.</td>
+      <td>Closest match to our problem. This prototype follows its approach — but simplified to match Papermunch: a near-uniform pen laid down segment by segment, light smoothing, no predicted points.</td>
     </tr>
   </table>
-  <div class="verdict"><p><b>Prototype = the combination:</b> lightBoard/perfect-freehand pressure outline + FineNotes' live/committed split and fixed page coordinates + Quickdraw's pen-writes-fingers-steer palm rule, with palm-size contact rejection and pan-revert if a palm lands just before the Pencil. If it beats Current-style on your iPad, only this ink engine moves into the desk — PDF.js, page coordinates and annotation storage stay untouched, and stored strokes keep the same point format (x, y, pressure) so existing notes migrate as-is.</p></div>
+  <div class="verdict"><p><b>Prototype = the combination, kept simple:</b> a Papermunch-style near-uniform pen (slight pressure thinning, light streamline) drawn segment-by-segment on a live canvas that sits exactly on top of the committed canvas — same box, same transform — then transferred pixel-for-pixel on pen-up, so ink stays under the tip and never snaps. FineNotes' live/committed split and fixed page coordinates; Quickdraw's pen-writes-fingers-steer palm rule, with palm-size contact rejection and pan-revert if a palm lands just before the Pencil. If it beats Current-style on your iPad, only this ink engine moves into the desk — PDF.js, page coordinates and annotation storage stay untouched, and stored strokes keep the same point format (x, y, pressure) so existing notes migrate as-is.</p></div>
   <p>Honest limit: this was built and checked with a mouse. Pressure feel, palm rejection and latency can only be proven with the Pencil on your iPad — that test is the verdict, not this page.</p>
 </section>
 
 <section class="sheet" id="testsSheet" aria-label="Test list">
   <button class="close" data-close>Close</button>
   <h2>iPad test list</h2>
-  <p>Write every prompt on the sheet twice — once with <b>Prototype</b>, once with <b>Current-style</b> — then tick it off. Watch the diagnostics strip while you write: pressure should move with your hand, coalesced should be above 1, palms rejected should count up when your hand rests.</p>
+  <p>Write every prompt on the sheet twice — once with <b>Prototype</b>, once with <b>Current-style</b> — then tick it off. Ink must sit exactly under the Pencil tip while writing and not move at all when you lift. Watch the diagnostics strip: pressure should move with your hand, coalesced should be above 1, palms rejected should count up when your hand rests.</p>
   <ul class="tests" id="testsList"></ul>
 </section>
 
@@ -196,7 +212,7 @@
 (function(){
 "use strict";
 /* Kill every Safari selection/copy path before anything else runs.
-   Capture phase so no element (prompt sheet, header, footer, sheet) can select. */
+   Capture phase so no element (sheet, header, dock) can select. */
 ['selectstart','contextmenu','dragstart','gesturestart','gesturechange','gestureend','copy','cut']
 .forEach(function(type){
   document.addEventListener(type, function(e){ e.preventDefault(); }, { capture:true, passive:false });
@@ -211,19 +227,17 @@ var stage = document.getElementById('stage'),
     base = document.getElementById('base'),
     live = document.getElementById('live');
 var bctx = base.getContext('2d');
-var lctx;
-try { lctx = live.getContext('2d', { desynchronized:true }); } catch(e){ lctx = live.getContext('2d'); }
-if(!lctx) lctx = live.getContext('2d');
+var lctx = live.getContext('2d');
 
-var engine = 'proto', color = '#16213a', handMode = false;
+var engine = 'proto', color = '#d81b60', handMode = false;
 var strokes = [], redoStack = [], clearedBackup = null;
-var zoom = 1, fitZoom = 1, panX = 0, panY = 0, renderScale = 0;
+var zoom = 1, fitZoom = 1, panX = 0, panY = 0, renderScale = 0, viewReady = false;
 var penDown = false, penId = null, stylusSeen = false, palmsRejected = 0;
-var current = null;           // live stroke being drawn
-var touches = {};             // pointerId -> {x,y,t0,palm,panSnapshot}
+var current = null, renderer = null;   // live stroke + its incremental segment renderer
+var touches = {};                      // pointerId -> {x,y,t0,palm,panSnapshot}
 var pinch = null;
 var pointTimes = [];
-var diag = { type:'—', pressure:0, coal:0, pred:0, age:null };
+var diag = { type:'—', pressure:0, coal:0, age:null };
 var diagDirty = true;
 
 function $(id){ return document.getElementById(id); }
@@ -233,14 +247,14 @@ function settings(){
            thinning:parseFloat($('thinning').value) };
 }
 
-/* ---------- paper + committed ink (FineNotes principle: lay down, never redraw) ---------- */
+/* ---------- paper + committed ink (lay down once, never repaint live) ---------- */
 var PROMPTS = [
   [150,'1 · Slow handwriting','The quick brown fox jumps over the lazy dog'],
   [300,'2 · Fast handwriting','Same sentence, as fast as you can'],
   [450,'3 · Small letters','abcdefghijklmnopqrstuvwxyz 0123456789'],
   [600,'4 · Circles and curves','Loops, circles, figure-eights, spirals'],
   [750,'5 · Diagonal lines','/////  \\\\\\  zigzags and sharp corners'],
-  [900,'6 · Light to firm pressure','One line, pressing harder as you go — then lift off slowly'],
+  [900,'6 · Light to firm pressure','One line, pressing harder as you go — width should barely change'],
   [1050,'7 · Palm resting','Rest your whole palm on the screen and write a full sentence'],
   [1200,'8 · Finger scroll + pinch zoom','Scroll and zoom with fingers, then write here — ink must stay put'],
   [1330,'9 · Your call','Sign your name, do a maths working, anything']
@@ -261,126 +275,116 @@ function drawPaper(ctx){
     ctx.fillText(p[2], 110, p[0]+26);
   });
 }
-function renderBase(){
-  var rs = clamp(zoom * (window.devicePixelRatio||1), 1, 4);
-  if(Math.abs(rs - renderScale) > 0.01 || base.width !== Math.round(PAGE_W*rs)){
-    renderScale = rs;
-    base.width = Math.round(PAGE_W*rs); base.height = Math.round(PAGE_H*rs);
+/* One backing size for BOTH canvases, derived from zoom × DPR. Because live
+   and base share the pageWrap CSS box and transform, page point (x,y) lands
+   on the identical screen pixel in each — by construction, not by matching
+   two separate transform calculations. */
+function ensureCanvasScale(){
+  var rs = clamp(zoom * (window.devicePixelRatio||1), 1, 3);
+  var w = Math.round(PAGE_W*rs), h = Math.round(PAGE_H*rs);
+  if(base.width === w && base.height === h && live.width === w && live.height === h){
+    renderScale = rs; return false;
   }
+  renderScale = rs;
+  base.width = w; base.height = h;
+  live.width = w; live.height = h;
+  return true;
+}
+function clearLive(){
+  lctx.setTransform(1,0,0,1,0,0);
+  lctx.clearRect(0,0,live.width,live.height);
+}
+function renderBase(){
+  if(penDown){ renderBaseSoon(); return; } // never resize/clear under a live stroke
+  ensureCanvasScale();
   bctx.setTransform(renderScale,0,0,renderScale,0,0);
   drawPaper(bctx);
-  for(var i=0;i<strokes.length;i++) drawStroke(bctx, strokes[i], true);
+  for(var i=0;i<strokes.length;i++) drawStroke(bctx, strokes[i]);
+  clearLive();
 }
 var baseTimer = null;
 function renderBaseSoon(){ clearTimeout(baseTimer); baseTimer = setTimeout(renderBase, 160); }
 
-/* ---------- stroke geometry ---------- */
-function streamlinePoints(pts, streamline){
-  if(pts.length < 3 || streamline <= 0) return pts;
-  var t = 0.18 + (1-streamline)*0.82, out = [pts[0]], prev = pts[0];
-  for(var i=1;i<pts.length;i++){
-    var p = pts[i];
-    var q = [prev[0]+(p[0]-prev[0])*t, prev[1]+(p[1]-prev[1])*t, p[2]];
-    out.push(q); prev = q;
-  }
-  out.push(pts[pts.length-1]);
-  return out;
+/* ---------- stroke rendering: simple segment pen, laid down incrementally ----------
+   Papermunch ink is a near-uniform pen: width barely moves with pressure,
+   smoothing is light, nothing is predicted ahead of the tip. Each new point
+   draws ONE quadratic segment (midpoint smoothing) and is never redrawn.
+   Replaying the stored points through this same renderer reproduces the
+   live ink exactly, which is what undo/zoom re-renders use. */
+function strokeWidth(stroke, p){
+  if(stroke.engine !== 'proto') return stroke.size;
+  var th = stroke.thinning;
+  return stroke.size * ((1 - th*0.55) + th*1.1*clamp(p,0,1));
 }
-function radiusAt(stroke, p, distFromStart, distToEnd, complete){
-  var s = stroke.size, th = stroke.thinning;
-  var r = (s/2) * ((1 - th*0.72) + th*1.44*clamp(p,0,1));
-  var taper = Math.max(10, s*4);
-  if(distFromStart < taper) r *= 0.25 + 0.75*(distFromStart/taper);
-  if(complete && distToEnd < taper) r *= 0.2 + 0.8*(distToEnd/taper);
-  return Math.max(r, 0.35);
-}
-function drawProto(ctx, stroke, complete, extraPts){
-  var raw = extraPts && extraPts.length ? stroke.points.concat(extraPts) : stroke.points;
-  if(!raw.length) return;
-  var pts = streamlinePoints(raw, stroke.streamline);
-  ctx.fillStyle = stroke.color;
-  if(pts.length === 1){
-    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], radiusAt(stroke, pts[0][2], 99, 99, complete), 0, 6.2832); ctx.fill(); return;
-  }
-  var dists=[0], total=0, i;
-  for(i=1;i<pts.length;i++){ total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); dists.push(total); }
-  var left=[], right=[];
-  for(i=0;i<pts.length;i++){
-    var a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
-    var dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
-    var nx=-dy/len, ny=dx/len;
-    var r = radiusAt(stroke, pts[i][2], dists[i], total-dists[i], complete);
-    left.push([pts[i][0]+nx*r, pts[i][1]+ny*r]);
-    right.push([pts[i][0]-nx*r, pts[i][1]-ny*r]);
-  }
-  ctx.beginPath();
-  ctx.moveTo(left[0][0], left[0][1]);
-  for(i=1;i<left.length-1;i++){
-    var mx=(left[i][0]+left[i+1][0])/2, my=(left[i][1]+left[i+1][1])/2;
-    ctx.quadraticCurveTo(left[i][0], left[i][1], mx, my);
-  }
-  ctx.lineTo(left[left.length-1][0], left[left.length-1][1]);
-  for(i=right.length-1;i>0;i--){
-    var mx2=(right[i][0]+right[i-1][0])/2, my2=(right[i][1]+right[i-1][1])/2;
-    ctx.quadraticCurveTo(right[i][0], right[i][1], mx2, my2);
-  }
-  ctx.closePath(); ctx.fill();
-  // round caps
-  var r0 = radiusAt(stroke, pts[0][2], 0, total, complete);
-  var r1 = radiusAt(stroke, pts[pts.length-1][2], total, 0, complete);
-  ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], r0, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(pts[pts.length-1][0], pts[pts.length-1][1], r1, 0, 6.2832); ctx.fill();
-}
-function drawOld(ctx, stroke, complete, extraPts){
-  var pts = extraPts && extraPts.length ? stroke.points.concat(extraPts) : stroke.points;
-  if(!pts.length) return;
-  ctx.strokeStyle = stroke.color; ctx.lineWidth = stroke.size;
+function makeRenderer(ctx, stroke){
+  var prev = null, lastMid = null;
+  ctx.strokeStyle = stroke.color; ctx.fillStyle = stroke.color;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-  if(pts.length===1) ctx.lineTo(pts[0][0]+0.01, pts[0][1]);
-  for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0], pts[i][1]);
-  ctx.stroke();
+  return {
+    add: function(pt){
+      if(!prev){
+        var r = strokeWidth(stroke, pt[2])/2;
+        ctx.beginPath(); ctx.arc(pt[0], pt[1], r, 0, 6.2832); ctx.fill();
+        prev = pt; lastMid = pt; return;
+      }
+      if(stroke.engine === 'proto'){
+        var mid = [(prev[0]+pt[0])/2, (prev[1]+pt[1])/2];
+        ctx.lineWidth = strokeWidth(stroke, (prev[2]+pt[2])/2);
+        ctx.beginPath();
+        ctx.moveTo(lastMid[0], lastMid[1]);
+        ctx.quadraticCurveTo(prev[0], prev[1], mid[0], mid[1]);
+        ctx.stroke();
+        lastMid = mid;
+      } else {
+        ctx.lineWidth = stroke.size;
+        ctx.beginPath();
+        ctx.moveTo(prev[0], prev[1]);
+        ctx.lineTo(pt[0], pt[1]);
+        ctx.stroke();
+        lastMid = pt;
+      }
+      prev = pt;
+    },
+    finish: function(){
+      if(!prev || stroke.engine !== 'proto') return;
+      // short tail from the last midpoint to the exact final point
+      if(lastMid[0] !== prev[0] || lastMid[1] !== prev[1]){
+        ctx.lineWidth = strokeWidth(stroke, prev[2]);
+        ctx.beginPath();
+        ctx.moveTo(lastMid[0], lastMid[1]);
+        ctx.lineTo(prev[0], prev[1]);
+        ctx.stroke();
+      }
+    }
+  };
 }
-function drawStroke(ctx, stroke, complete, extraPts){
-  if(stroke.engine==='proto') drawProto(ctx, stroke, complete, extraPts);
-  else drawOld(ctx, stroke, complete, extraPts);
+function drawStroke(ctx, stroke){
+  var r = makeRenderer(ctx, stroke);
+  for(var i=0;i<stroke.points.length;i++) r.add(stroke.points[i]);
+  r.finish();
 }
 
-/* ---------- view ---------- */
+/* ---------- view: page fills the width, like Papermunch ---------- */
 function applyView(){
   wrap.style.width = PAGE_W+'px'; wrap.style.height = PAGE_H+'px';
   wrap.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
-  var pct = Math.round(zoom/fitZoom*100);
-  $('zoomPct').textContent = pct+'%';
-  $('zoomSlider').value = clamp(pct,50,300);
+  $('zoomPct').textContent = Math.round(zoom/fitZoom*100)+'%';
 }
 function fitView(){
   var r = stage.getBoundingClientRect();
-  fitZoom = Math.min(r.width/PAGE_W, r.height/PAGE_H) * 1.55; // fit-width-ish, sheet taller than stage
-  fitZoom = Math.min(fitZoom, (r.width-16)/PAGE_W);
+  fitZoom = Math.min((r.width-20)/PAGE_W, 1.25);
   zoom = fitZoom;
   panX = (r.width - PAGE_W*zoom)/2; panY = 10;
+  viewReady = true;
   applyView(); renderBase();
 }
 function setZoom(newZoom, cx, cy){
   var r = stage.getBoundingClientRect();
   if(cx===undefined){ cx=r.width/2; cy=r.height/2; }
-  newZoom = clamp(newZoom, fitZoom*0.4, fitZoom*3.2);
+  newZoom = clamp(newZoom, fitZoom*0.35, fitZoom*3.5);
   var px=(cx-panX)/zoom, py=(cy-panY)/zoom;
   zoom=newZoom; panX=cx-px*zoom; panY=cy-py*zoom;
   applyView(); renderBaseSoon();
-}
-function sizeLive(){
-  var r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
-  live.width = Math.round(r.width*dpr); live.height = Math.round(r.height*dpr);
-}
-function drawLive(extraPts){
-  var dpr = window.devicePixelRatio||1;
-  lctx.setTransform(1,0,0,1,0,0);
-  lctx.clearRect(0,0,live.width,live.height);
-  if(!current) return;
-  lctx.setTransform(dpr*zoom,0,0,dpr*zoom, dpr*panX, dpr*panY);
-  drawStroke(lctx, current, false, extraPts);
 }
 function toPage(e){
   var r = stage.getBoundingClientRect();
@@ -388,9 +392,9 @@ function toPage(e){
 }
 function pressureOf(e, prevPt, pt){
   if(e.pointerType==='pen') return clamp(e.pressure>0?e.pressure:0.08, 0.02, 1);
-  if(prevPt){ // mouse/finger fallback: velocity-simulated, like Quickdraw
+  if(prevPt){ // mouse fallback: gentle velocity simulation
     var v = Math.hypot(pt[0]-prevPt[0], pt[1]-prevPt[1]);
-    return clamp(0.85 - v*0.012, 0.25, 0.85);
+    return clamp(0.8 - v*0.01, 0.3, 0.8);
   }
   return 0.5;
 }
@@ -401,6 +405,23 @@ function noteStylus(){
   var pill = $('stylusPill'); pill.classList.add('show');
   setTimeout(function(){ pill.classList.remove('show'); }, 2600);
 }
+function addPoint(rawPt, rawP, exact){
+  var prev = current.points[current.points.length-1];
+  var pt;
+  if(!prev || exact){
+    pt = [rawPt[0], rawPt[1], rawP];
+  } else {
+    // light streamline: stored point follows the tip closely, minimal lag
+    var t = 1 - current.streamline*0.5;
+    pt = [ prev[0]+(rawPt[0]-prev[0])*t,
+           prev[1]+(rawPt[1]-prev[1])*t,
+           prev[2]+(rawP-prev[2])*0.6 ];
+  }
+  current.points.push(pt);
+  renderer.add(pt);
+  pointTimes.push(performance.now());
+  return pt;
+}
 function beginStroke(e){
   // A palm may have landed a moment before the Pencil and started a pan: revert it.
   var now = performance.now();
@@ -408,65 +429,74 @@ function beginStroke(e){
     var t = touches[id];
     if(!t.palm && now - t.t0 < 450 && t.panSnapshot){
       panX = t.panSnapshot[0]; panY = t.panSnapshot[1]; zoom = t.panSnapshot[2];
-      applyView(); renderBaseSoon(); palmsRejected++; diagDirty = true;
+      applyView(); palmsRejected++; diagDirty = true;
     }
     t.palm = true;
   }
   pinch = null;
+  ensureCanvasScale();          // live + base backing identical before ink starts
+  clearLive();
+  lctx.setTransform(renderScale,0,0,renderScale,0,0);
   var s = settings(), pt = toPage(e);
   current = { engine:engine, color:color, size:s.size, streamline:s.streamline,
-              thinning:s.thinning, points:[[pt[0],pt[1],pressureOf(e,null,pt)]] };
+              thinning:s.thinning, points:[] };
+  renderer = makeRenderer(lctx, current);
   penDown = true; penId = e.pointerId;
-  pointTimes.push(now);
-  drawLive();
+  addPoint(pt, pressureOf(e,null,pt), true);
 }
 function extendStroke(e){
   if(!current) return;
   var events = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
   if(!events.length) events = [e];
   diag.coal = events.length;
-  var minDist = 0.9/zoom;
+  var minDist = Math.max(0.4, 0.8/zoom);
   for(var i=0;i<events.length;i++){
     var pt = toPage(events[i]);
     var prev = current.points[current.points.length-1];
-    if(Math.hypot(pt[0]-prev[0], pt[1]-prev[1]) < minDist && i < events.length-1) continue;
-    current.points.push([pt[0], pt[1], pressureOf(events[i], prev, pt)]);
-    pointTimes.push(performance.now());
+    if(prev && Math.hypot(pt[0]-prev[0], pt[1]-prev[1]) < minDist && i < events.length-1) continue;
+    addPoint(pt, pressureOf(events[i], prev, pt), false);
   }
-  var predicted = [];
-  if(e.getPredictedEvents){
-    try{
-      var pe = e.getPredictedEvents();
-      diag.pred = pe.length;
-      for(var j=0;j<Math.min(pe.length,4);j++){
-        var pp = toPage(pe[j]);
-        predicted.push([pp[0], pp[1], pressureOf(pe[j], current.points[current.points.length-1], pp)]);
-      }
-    }catch(err){ diag.pred = 0; }
-  } else diag.pred = 0;
+  /* No predicted events: ink never runs ahead of the tip, so nothing has to
+     jump back when the real points arrive. */
   diag.pressure = current.points[current.points.length-1][2];
   diag.age = Math.max(0, Math.round(performance.now() - e.timeStamp));
   diagDirty = true;
-  drawLive(predicted); // predicted points are display-only, never stored
 }
-function endStroke(){
+function endStroke(e){
   if(!current) return;
+  if(e){ // land the final point exactly where the Pencil lifted
+    var pt = toPage(e), prev = current.points[current.points.length-1];
+    if(!prev || Math.hypot(pt[0]-prev[0], pt[1]-prev[1]) > 0.05){
+      addPoint(pt, pressureOf(e, prev, pt), true);
+    }
+  }
+  renderer.finish();
   if(current.points.length){
     current.points = current.points.map(function(p){
       return [Math.round(p[0]*100)/100, Math.round(p[1]*100)/100, Math.round(p[2]*1000)/1000];
     });
     strokes.push(current); redoStack = [];
-    // commit once onto the base canvas — finished ink is never repainted
-    bctx.setTransform(renderScale,0,0,renderScale,0,0);
-    drawStroke(bctx, current, true);
+    /* Commit by transferring the live bitmap onto the base canvas. Same
+       backing size, same box, same transform: the committed ink is the
+       live ink, pixel for pixel — zero snap on pen-up at any zoom. */
+    if(live.width === base.width && live.height === base.height){
+      bctx.setTransform(1,0,0,1,0,0);
+      bctx.drawImage(live, 0, 0);
+    } else {
+      bctx.setTransform(renderScale,0,0,renderScale,0,0);
+      drawStroke(bctx, current);
+    }
   }
-  current = null; penDown = false; penId = null;
-  drawLive(); syncButtons();
+  current = null; renderer = null; penDown = false; penId = null;
+  clearLive(); syncButtons(); renderBaseSoon();
 }
 function isPalmContact(e){ return (e.width||0) > 42 || (e.height||0) > 42; }
+function onChrome(e){
+  return e.target && e.target.closest && e.target.closest('#dock, #toast');
+}
 
 stage.addEventListener('pointerdown', function(e){
-  if(e.target && e.target.closest && e.target.closest('#toast button')) return; // Put back stays tappable
+  if(onChrome(e)) return; // dock / toast stay tappable, incl. with the Pencil
   e.preventDefault(); // pen/mouse/touch: write or steer, never select
   diag.type = e.pointerType; diagDirty = true;
   try{ stage.setPointerCapture(e.pointerId); }catch(err){}
@@ -496,7 +526,7 @@ stage.addEventListener('pointermove', function(e){
     t.x=e.clientX; t.y=e.clientY;
     var a=touches[ids[0]], b=touches[ids[1]], r=stage.getBoundingClientRect();
     var d=Math.hypot(a.x-b.x,a.y-b.y), cx=(a.x+b.x)/2-r.left, cy=(a.y+b.y)/2-r.top;
-    var nz = clamp(pinch.zoom * (d/(pinch.d||1)), fitZoom*0.4, fitZoom*3.2);
+    var nz = clamp(pinch.zoom * (d/(pinch.d||1)), fitZoom*0.35, fitZoom*3.5);
     var px=(pinch.cx-pinch.panX)/pinch.zoom, py=(pinch.cy-pinch.panY)/pinch.zoom;
     zoom=nz; panX=cx-px*zoom; panY=cy-py*zoom;
     applyView(); renderBaseSoon();
@@ -507,7 +537,7 @@ stage.addEventListener('pointermove', function(e){
   applyView();
 });
 function releasePointer(e){
-  if(penDown && e.pointerId===penId){ endStroke(); return; }
+  if(penDown && e.pointerId===penId){ endStroke(e); return; }
   if(touches[e.pointerId]){ delete touches[e.pointerId]; if(Object.keys(touches).length<2) pinch=null; renderBaseSoon(); }
 }
 stage.addEventListener('pointerup', releasePointer);
@@ -516,12 +546,13 @@ stage.addEventListener('pointercancel', releasePointer);
    own all input (pen writes, fingers pan/pinch), touch defaults own nothing. */
 ['touchstart','touchmove','touchend'].forEach(function(type){
   stage.addEventListener(type, function(e){
-    if(e.target && e.target.closest && e.target.closest('#toast button')) return;
+    if(onChrome(e)) return;
     e.preventDefault();
   }, { passive:false });
 });
 stage.addEventListener('dblclick', function(e){ e.preventDefault(); });
 stage.addEventListener('wheel', function(e){
+  if(onChrome(e)) return;
   e.preventDefault();
   var r=stage.getBoundingClientRect();
   if(e.ctrlKey || e.metaKey) setZoom(zoom*Math.exp(-e.deltaY*0.01), e.clientX-r.left, e.clientY-r.top);
@@ -547,6 +578,10 @@ document.querySelectorAll('.sw').forEach(function(b){
     document.querySelectorAll('.sw').forEach(function(x){ x.setAttribute('aria-pressed', x===b); });
   };
 });
+$('tuneBtn').onclick = function(){
+  var open = $('tune').classList.toggle('open');
+  $('tuneBtn').setAttribute('aria-pressed', open);
+};
 $('handBtn').onclick = function(){
   handMode = !handMode;
   $('handBtn').setAttribute('aria-pressed', handMode);
@@ -574,7 +609,6 @@ $('toastUndo').onclick = function(){
 $('zoomIn').onclick = function(){ setZoom(zoom*1.25); };
 $('zoomOut').onclick = function(){ setZoom(zoom/1.25); };
 $('zoomPct').onclick = function(){ fitView(); };
-$('zoomSlider').addEventListener('input', function(){ setZoom(fitZoom*this.value/100); });
 
 /* save / restore round-trip: strokes are plain page-coordinate JSON */
 $('exportBtn').onclick = function(){
@@ -605,15 +639,15 @@ document.querySelectorAll('[data-close]').forEach(function(b){
   b.onclick = function(){ b.closest('.sheet').classList.remove('open'); };
 });
 var TESTS = [
-  ['Slow handwriting','Prompt 1 — letter shapes should not wobble or lag behind the tip'],
+  ['Slow handwriting','Prompt 1 — ink under the tip, no offset, no snap when you lift'],
   ['Fast handwriting','Prompt 2 — no dropped letters, no straight-line corners'],
   ['Small letters','Prompt 3 — tiny writing stays legible, dots and crosses land'],
   ['Circles and curves','Prompt 4 — smooth loops, no polygon facets'],
   ['Diagonal lines','Prompt 5 — straight diagonals, sharp zigzag corners kept'],
-  ['Light and firm pressure','Prompt 6 — line visibly thins and thickens with pressure'],
+  ['Light and firm pressure','Prompt 6 — width stays near-uniform, like Papermunch'],
   ['Palm resting on screen','Prompt 7 — no stray marks, no scrolling, palms-rejected counter rises'],
   ['Finger scroll while stylus detected','Prompt 8 — one finger scrolls, two pinch-zoom, Pencil still writes'],
-  ['Zoom with ink on the page','Pinch to 300% — ink stays crisp and exactly in place, then back to 100%']
+  ['Write at several zooms','50%, 100%, 200%+ — ink under the tip and zero snap at every zoom']
 ];
 var list = $('testsList');
 TESTS.forEach(function(t){
@@ -635,7 +669,6 @@ function tickDiag(){
     $('dPressure').textContent = diag.pressure.toFixed(2);
     $('pbar').style.width = Math.round(diag.pressure*100)+'%';
     $('dCoal').textContent = diag.coal;
-    $('dPred').textContent = diag.pred;
     $('dPps').textContent = pointTimes.length;
     $('dAge').textContent = diag.age===null ? '—' : diag.age+' ms';
     $('dPalm').textContent = palmsRejected;
@@ -648,12 +681,29 @@ function tickDiag(){
 }
 requestAnimationFrame(tickDiag);
 
-var resizeTimer=null;
-window.addEventListener('resize', function(){
+/* Resize / Safari chrome show-hide: keep the same page point centred at the
+   same relative zoom. Ink canvases move with the page, so nothing can drift. */
+var resizeTimer=null, lastStageW=0, lastStageH=0;
+function onResize(){
   clearTimeout(resizeTimer);
-  resizeTimer=setTimeout(function(){ sizeLive(); applyView(); renderBase(); }, 120);
-});
-sizeLive(); fitView(); syncButtons();
+  resizeTimer=setTimeout(function(){
+    var r = stage.getBoundingClientRect();
+    if(!viewReady){ fitView(); return; }
+    if(Math.abs(r.width-lastStageW) < 2 && Math.abs(r.height-lastStageH) < 2){ renderBaseSoon(); return; }
+    var ratio = zoom/fitZoom;
+    var cx = (lastStageW/2 - panX)/zoom, cy = (lastStageH/2 - panY)/zoom;
+    fitZoom = Math.min((r.width-20)/PAGE_W, 1.25);
+    zoom = clamp(fitZoom*ratio, fitZoom*0.35, fitZoom*3.5);
+    panX = r.width/2 - cx*zoom; panY = r.height/2 - cy*zoom;
+    lastStageW = r.width; lastStageH = r.height;
+    applyView(); renderBaseSoon();
+  }, 120);
+}
+window.addEventListener('resize', onResize);
+if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+fitView();
+var r0 = stage.getBoundingClientRect(); lastStageW = r0.width; lastStageH = r0.height;
+syncButtons();
 })();
 </script>
 </body>
