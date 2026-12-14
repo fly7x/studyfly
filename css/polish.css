@@ -1215,10 +1215,22 @@ header.site .wordmark .wing-ico{
 /* ===== v24 — desk fixes: floating top pills, centred paper, zoom pill,
    movable/resizable calculator, palm rejection, pen-tap targets ===== */
 
-/* writing tools own every pointer: no native scroll/pinch takeover
-   while a pen or palm is on the paper (JS handles finger scroll) */
-#panes:not([data-tool="hand"]) .pane-scroll{touch-action:none}
-#panes[data-tool="hand"] .pane-scroll{touch-action:pan-x pan-y}
+/* Ink-test invariant: the writing surface owns every pointer, in
+   EVERY tool including hand. The prototype stage is touch-action:
+   none unconditionally; the desk used to allow native pan in hand
+   mode, so Safari claimed the first Pencil gesture for scrolling
+   (touch-action is read at gesture start, before JS could switch
+   to the pen tool) and cancelled the stroke. Finger scroll and
+   pinch are handled in JS, exactly like the prototype. */
+#panes .pane-scroll,#panes .pdf-page,#panes .pdf-page canvas{
+  touch-action:none}
+/* Prototype stacking: ink canvases never intercept the pen — every
+   pointer lands on the page/scroll surface and bubbles to the one
+   handler, in every tool. No selection/callout on the paper. */
+#panes .pdf-page .page-ink,#panes .pdf-page .page-live{
+  pointer-events:none}
+#panes .pdf-page,#panes .pdf-page canvas{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* pen taps land: no pan-gesture stealing taps on desk buttons */
 .desk-bar button,.desk-toolbar button,.selection-bar button,

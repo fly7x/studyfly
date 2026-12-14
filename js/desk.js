@@ -2377,6 +2377,13 @@ function strokeWidthFor(e,settings,pressure){
     factor*=1+tiltAmount(e)*1.55;
   return Math.max(0.0007,(settings.thickness/1000)*factor);
 }
+/* Prototype ink has no per-point alpha: opacity is carried once on
+   the stroke object (settings.opacity), and the pencil grain alphas
+   live in the renderer. Per-point alpha is therefore always 1.
+   (This helper was dropped in the prototype integration while its
+   two call sites stayed, so every pen-down threw and no stroke
+   could ever start.) */
+function strokeAlphaFor(){return 1}
 /* Prototype streamline: the stored point follows the tip closely,
    t = 1 - streamline*0.5 (default streamline 0.2, so t = 0.9).
    Minimal lag, no rubber-band catch-up when the pen lifts. */
@@ -2536,6 +2543,8 @@ function finishLiveSegments(k,action){
   }
   function startScrollMomentum(vx,vy){
     cancelScrollMomentum();
+    const sp=Math.hypot(vx,vy);
+    if(sp>3){vx*=3/sp;vy*=3/sp} /* px/ms cap: a flick glides, never teleports */
     scrollMomentum={vx,vy,last:performance.now(),raf:0};
     const step=now=>{
       if(!scrollMomentum)return;
@@ -2573,6 +2582,32 @@ function finishLiveSegments(k,action){
     finishAction({pointerId:stale.id,
       pointerType:stale.pointerType||"pen"},stale.pointerType==="touch");
   }
+  function startFingerScroll(id,x,y){
+    action={type:"finger-scroll",id,pointerType:"touch",lastX:x,lastY:y,
+      vx:0,vy:0,lastT:performance.now(),startedAt:performance.now(),
+      sl0:sc.scrollLeft,st0:sc.scrollTop};
+  }
+  /* Prototype beginStroke: a palm may land a moment before the
+     Pencil and start steering — revert that steer, and every touch
+     already on the sheet becomes a rejected palm while the pen is
+     down (finger-sized ones reactivate as scroll on pen-up). */
+  function revertRecentTouchSteer(){
+    const now=performance.now();
+    if(action&&action.type==="finger-scroll"&&
+       now-(action.startedAt||0)<450){
+      sc.scrollLeft=action.sl0;sc.scrollTop=action.st0;action=null;
+    }
+    if(gesture&&now-(gesture.startedAt||0)<450){
+      zoom[k]=gesture.zoom0;applyZoom(k);
+      sc.scrollLeft=gesture.sl0;sc.scrollTop=gesture.st0;
+    }
+    gesture=null;
+    [...pointers.entries()].forEach(([id,rec])=>{
+      if(rec.type!=="touch")return;
+      rejected.set(id,{palmSize:false,x:rec.x,y:rec.y});
+      pointers.delete(id);
+    });
+  }
   /* Finger scroll works immediately after pen lift — including a
      finger already resting on the sheet while writing. It was
      rejected only because the pen was down; if it is finger-sized
@@ -2593,8 +2628,7 @@ function finishLiveSegments(k,action){
     if(touchCount()>=2){gesture=null;startGesture()}
     else{
       const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
-      if(entry)action={type:"finger-scroll",id:entry[0],pointerType:"touch",
-        lastX:entry[1].x,lastY:entry[1].y,vx:0,vy:0,lastT:performance.now()};
+      if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y);
     }
   }
   function cancelAction(restore){
@@ -2626,7 +2660,9 @@ function finishLiveSegments(k,action){
     const pts=[...pointers.values()].filter(p=>p.type==="touch").slice(0,2);
     if(pts.length<2)return;
     gesture={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
-      midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,zoom:zoom[k]};
+      midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,zoom:zoom[k],
+      startedAt:performance.now(),zoom0:zoom[k],
+      sl0:sc.scrollLeft,st0:sc.scrollTop};
   }
   function eraseAt(page,p){
     const radius=inkSettings.eraser.size/2000;
@@ -2782,6 +2818,17 @@ function finishLiveSegments(k,action){
   sc.addEventListener("contextmenu",e=>{
     if(tool!=="hand")e.preventDefault();
   });
+  /* Prototype: Safari long-press callout / scroll takeover owns
+     nothing on the writing surface — pointer handlers above own
+     all input (pen writes, fingers pan/pinch). Real controls
+     inside the pane (finder buttons/links, fields) stay tappable. */
+  ["touchstart","touchmove","touchend"].forEach(type=>{
+    sc.addEventListener(type,e=>{
+      if(e.target.closest&&e.target.closest(
+        "button,a,input,textarea,select,label,[contenteditable]"))return;
+      e.preventDefault();
+    },{passive:false});
+  });
   sc.addEventListener("pointerdown",e=>{
     activePane=k;syncUndo();cancelScrollMomentum();
     const pageEl=e.target.closest?e.target.closest(".pdf-page"):null;
@@ -2791,8 +2838,8 @@ function finishLiveSegments(k,action){
          missed pointerup is committed, never left blocking. */
       markStylusDetected();
       rejected.delete(e.pointerId);
+      revertRecentTouchSteer();
       forceFinishStaleAction(e.pointerId);
-      gesture=null;
       penDown=true;penActive=true;
       pointers.set(e.pointerId,{type:"pen",x:e.clientX,y:e.clientY,
         startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
@@ -2831,9 +2878,22 @@ function finishLiveSegments(k,action){
       action=null;gesture=null;startGesture();
       e.preventDefault();return;
     }
+    /* Real controls in the pane keep their click: never capture
+       their pointer for scrolling or drawing. */
+    if(e.target.closest&&e.target.closest(
+      "button,a,input,textarea,select,label,[contenteditable]")){
+      pointers.delete(e.pointerId);return;
+    }
     if(action&&action.id!==e.pointerId)forceFinishStaleAction(e.pointerId);
     if(tool==="hand"){
-      if(e.pointerType!=="touch"){
+      /* Fingers steer in JS in every tool (prototype): native pan
+         is off, so a Pencil gesture can never be claimed for
+         scrolling before the pen tool engages. */
+      if(e.pointerType==="touch"){
+        startFingerScroll(e.pointerId,e.clientX,e.clientY);
+        try{sc.setPointerCapture(e.pointerId)}catch(err){}
+        e.preventDefault();
+      }else{
         action={type:"drag-scroll",id:e.pointerId,pointerType:e.pointerType,
           x:e.clientX,y:e.clientY,sl:sc.scrollLeft,st:sc.scrollTop};
         try{sc.setPointerCapture(e.pointerId)}catch(err){}
@@ -2841,8 +2901,7 @@ function finishLiveSegments(k,action){
       return;
     }
     if(e.pointerType==="touch"&&fingerShouldScroll()){
-      action={type:"finger-scroll",id:e.pointerId,pointerType:"touch",
-        lastX:e.clientX,lastY:e.clientY,vx:0,vy:0,lastT:performance.now()};
+      startFingerScroll(e.pointerId,e.clientX,e.clientY);
       try{sc.setPointerCapture(e.pointerId)}catch(err){}
       e.preventDefault();return;
     }
@@ -2877,8 +2936,9 @@ function finishLiveSegments(k,action){
       const pageEl=e.target.closest?e.target.closest(".pdf-page"):null;
       if(pageEl){
         markStylusDetected();
+        revertRecentTouchSteer();
         forceFinishStaleAction(e.pointerId);
-        gesture=null;penDown=true;penActive=true;
+        penDown=true;penActive=true;
         pointers.set(e.pointerId,{type:"pen",x:e.clientX,y:e.clientY,
           startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
         e.preventDefault();
@@ -3045,9 +3105,14 @@ function finishLiveSegments(k,action){
          performance.now()-(finished.lastT||0)<90&&
          Math.hypot(finished.vx||0,finished.vy||0)>.15)
         startScrollMomentum(finished.vx,finished.vy);
-      if(cancelled&&(finished.before)){
+      if(cancelled&&finished.type!=="draw"&&finished.before){
+        /* Transform/lasso/erase cancel restores. A draw cancel
+           commits the points already laid down, exactly like the
+           prototype (pointerup and pointercancel both end the
+           stroke): if Safari ever cancels mid-word, the word
+           stays instead of vanishing. */
         inkState[k].objects=cloneInk(finished.before);
-        redrawPage(k,finished.page);
+        redrawPage(k,finished.page);clearOverlay();
       }else if(finished.type==="draw"){
         const aspect=pageAspect(k,finished.page);
         if(finished.points){
@@ -3062,7 +3127,7 @@ function finishLiveSegments(k,action){
             Math.round(pt[0]*1e5)/1e5,Math.round(pt[1]*1e5)/1e5,
             Math.round(pt[2]*1e6)/1e6,
             pt[3]===undefined?1:Math.round(pt[3]*1000)/1000]);
-          if(!cancelled)finishLiveSegments(k,finished);
+          finishLiveSegments(k,finished);
         }
         const tiny=["line","arrow","rect","circle","triangle","ruler"]
           .includes(finished.kind)&&
@@ -3087,7 +3152,7 @@ function finishLiveSegments(k,action){
              pen-up at any zoom, and no full-page redraw between
              words. Eraser (destination-out) and pencil (grain)
              commit through the object renderer instead. */
-          if(!cancelled&&finished.points&&
+          if(finished.points&&
              finished.kind!=="eraser"&&finished.kind!=="pencil"&&
              c&&live&&c.width&&live.width===c.width&&live.height===c.height){
             c.getContext("2d").drawImage(live,0,0);
@@ -3129,12 +3194,11 @@ function finishLiveSegments(k,action){
     }
     if(wasGesture&&!cancelled&&!penDown&&touchCount()===1&&!action){
       const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
-      if(entry)action={type:"finger-scroll",id:entry[0],pointerType:"touch",
-        lastX:entry[1].x,lastY:entry[1].y,vx:0,vy:0,lastT:performance.now()};
+      if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y);
     }
     /* a resting finger becomes the scroll finger the instant the
        pen lifts; a flicked scroll keeps gliding like native */
-    if(e.pointerType==="pen"&&!cancelled)reactivateRejected();
+    if(e.pointerType==="pen")reactivateRejected();
     try{
       if(sc.hasPointerCapture&&sc.hasPointerCapture(e.pointerId))
         sc.releasePointerCapture(e.pointerId);
