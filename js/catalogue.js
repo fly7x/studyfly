@@ -208,6 +208,13 @@ SHELVES.forEach(sh=>sh.subjects.forEach(sub=>{
   sub[2].sort((a,b)=>a-b);
 }));
 const ARCHIVE="https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/";
+/* Archive misfile: 0980_s26_qp_22.pdf in the archive actually contains
+   ICT (9-1) 0983/22. Mathematics (9-1) 0980/22 May/June 2026 is the
+   same paper as 0580/22 (identical mark scheme), so point the QP at
+   the 0580 file rather than serving the wrong subject. */
+REAL_PAPERS["0980|2026|May/June|2|2"]={qp:ARCHIVE+"0580_s26_qp_22.pdf",
+  ms:ARCHIVE+"0980_s26_ms_22.pdf",er:ARCHIVE+"0980_s26_er.pdf",
+  gt:ARCHIVE+"0980_s26_gt.pdf",archive:true};
 function isUnreleased(year,sess){
   if(+year>2026)return true;
   if(+year===2026&&!/May\/June|Feb\/March/.test(sess))return true;

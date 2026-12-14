@@ -26,11 +26,64 @@ const SOLVED_INDEX={
  "0478|2026|May/June|1|2":1,"0478|2026|May/June|2|2":1,
  "0450|2026|May/June|1|2":1,"0450|2026|May/June|2|2":1,
  "0455|2026|May/June|1|2":1,"0455|2026|May/June|2|2":1,
- "0452|2026|May/June|1|2":1,"0452|2026|May/June|2|2":1
+ "0452|2026|May/June|1|2":1,"0452|2026|May/June|2|2":1,
+ /* Cambridge IGCSE (9-1) · May/June 2026 · variant 2 — the (9-1)
+    papers carry the same questions and mark schemes as their A*-G
+    equivalents (verified paper by paper), so they share the cards;
+    Co-ordinated Sciences 0973 has its own cards below. */
+ "0980|2026|May/June|2|2":1,"0980|2026|May/June|4|2":1,
+ "0990|2026|May/June|1|2":1,"0990|2026|May/June|2|2":1,
+ "0972|2026|May/June|2|2":1,"0972|2026|May/June|4|2":1,
+ "0971|2026|May/June|2|2":1,"0971|2026|May/June|4|2":1,
+ "0970|2026|May/June|2|2":1,"0970|2026|May/June|4|2":1,
+ "0973|2026|May/June|2|2":1,"0973|2026|May/June|4|2":1
 };
 const SOLVED_DATA={};
 const SOLVED_LOADERS={};
 const SOLVED_LOADED={};
+/* Question screenshots: for every card, the region(s) of the real
+   question paper to crop — [page, top, bottom] as fractions of page
+   height, aligned by index with the paper's cards. Mapped from the
+   May/June 2026 variant 2 papers themselves (question/part markers,
+   stems and figures included), rendered live from the QP PDF with
+   PDF.js so the card shows the printed question exactly as set. */
+const SOLVED_CROPS={
+"0417|2026|May/June|1|2":[[[2,0.071,0.381]],[[2,0.383,0.608]],[[3,0.099,0.503]],[[3,0.505,0.63]],[[3,0.632,0.922]],[[3,0.632,0.677],[4,0.071,0.21]],[[3,0.632,0.677],[4,0.213,0.493]],[[4,0.527,0.782]],[[5,0.071,0.318]],[[5,0.32,0.756]],[[5,0.79,0.922]],[[6,0.071,0.518]],[[6,0.521,0.922]],[[7,0.071,0.333]],[[7,0.335,0.602]],[[7,0.335,0.38],[7,0.604,0.922]],[[8,0.099,0.164]],[[8,0.166,0.31]],[[8,0.312,0.782]],[[9,0.071,0.351]],[[9,0.071,0.112],[9,0.353,0.572]],[[9,0.606,0.922]],[[10,0.071,0.348]],[[10,0.35,0.481]]],
+"0450|2026|May/June|1|2":[[[2,0.071,0.304]],[[2,0.071,0.143],[2,0.306,0.481]],[[2,0.071,0.143],[2,0.484,0.8]],[[2,0.071,0.143],[3,0.071,0.489]],[[2,0.071,0.143],[3,0.492,0.922]],[[4,0.071,0.303]],[[4,0.071,0.143],[4,0.306,0.463]],[[4,0.071,0.143],[4,0.465,0.782]],[[4,0.071,0.143],[5,0.071,0.488]],[[4,0.071,0.143],[5,0.491,0.922]],[[6,0.071,0.489]],[[6,0.071,0.329],[6,0.491,0.685]],[[6,0.071,0.329],[7,0.071,0.365]],[[6,0.071,0.329],[7,0.367,0.922]],[[6,0.071,0.329],[8,0.071,0.505]],[[9,0.071,0.321]],[[9,0.071,0.161],[9,0.323,0.498]],[[9,0.071,0.161],[9,0.5,0.922]],[[9,0.071,0.161],[10,0.071,0.488]],[[9,0.071,0.161],[10,0.491,0.922]]],
+"0450|2026|May/June|2|2":[[[2,0.071,0.629]],[[3,0.071,0.922]],[[4,0.071,0.629]],[[5,0.071,0.922]],[[6,0.071,0.629]],[[7,0.071,0.922]],[[8,0.071,0.629]],[[9,0.071,0.922]]],
+"0452|2026|May/June|1|2":[[[2,0.071,0.221]],[[2,0.224,0.577]],[[2,0.579,0.753]],[[3,0.071,0.269]],[[3,0.271,0.488]],[[3,0.49,0.643]],[[3,0.645,0.802]],[[4,0.071,0.525]],[[4,0.527,0.726]],[[5,0.071,0.301]],[[5,0.303,0.504]],[[5,0.507,0.861]],[[6,0.071,0.221]],[[6,0.224,0.479]],[[6,0.482,0.666]],[[6,0.668,0.904]],[[7,0.071,0.253]],[[7,0.256,0.62]],[[7,0.623,0.881]],[[8,0.071,0.325]],[[8,0.328,0.583]],[[8,0.585,0.852]],[[9,0.071,0.25]],[[9,0.252,0.602]],[[9,0.605,0.809]],[[10,0.071,0.253]],[[10,0.256,0.434]],[[10,0.437,0.684]],[[10,0.686,0.846]],[[11,0.071,0.372]],[[11,0.374,0.612]],[[11,0.614,0.77]],[[12,0.071,0.394]],[[12,0.396,0.58]],[[12,0.582,0.922]]],
+"0452|2026|May/June|2|2":[[[2,0.071,0.642]],[[2,0.071,0.316],[2,0.644,0.912],[3,0.071,0.359]],[[2,0.071,0.316],[3,0.361,0.922]],[[2,0.071,0.316],[4,0.071,0.235]],[[2,0.071,0.316],[4,0.238,0.876]],[[6,0.071,0.722],[7,0.097,0.922]],[[6,0.071,0.722],[8,0.071,0.624]],[[6,0.071,0.722],[8,0.626,0.801],[9,0.071,0.922]],[[10,0.071,0.881]],[[10,0.071,0.174],[11,0.071,0.143]],[[10,0.071,0.174],[11,0.145,0.491]],[[10,0.071,0.174],[11,0.494,0.922]],[[12,0.071,0.892]],[[12,0.071,0.637],[13,0.071,0.922]],[[12,0.071,0.637],[14,0.071,0.459],[15,0.071,0.158]],[[12,0.071,0.637],[15,0.161,0.922]],[[16,0.071,0.783],[17,0.071,0.335]],[[16,0.071,0.483],[17,0.337,0.922]],[[16,0.071,0.483],[18,0.071,0.642],[19,0.071,0.158]],[[16,0.071,0.483],[19,0.161,0.606]]],
+"0455|2026|May/June|1|2":[[[2,0.071,0.221]],[[2,0.224,0.376]],[[2,0.378,0.812]],[[3,0.071,0.221]],[[3,0.224,0.61]],[[4,0.071,0.464]],[[4,0.467,0.59]],[[4,0.593,0.749]],[[5,0.071,0.523]],[[5,0.525,0.729]],[[6,0.071,0.358]],[[6,0.36,0.544]],[[6,0.546,0.827]],[[7,0.071,0.369]],[[7,0.372,0.643]],[[7,0.645,0.802]],[[8,0.071,0.221]],[[8,0.224,0.408]],[[8,0.41,0.61]],[[8,0.613,0.769]],[[9,0.071,0.253]],[[9,0.256,0.564]],[[9,0.566,0.826]],[[10,0.071,0.358]],[[10,0.36,0.513]],[[10,0.515,0.667]],[[10,0.67,0.826]],[[11,0.071,0.221]],[[11,0.224,0.376]],[[11,0.378,0.568]]],
+"0455|2026|May/June|2|2":[[[3,0.191,0.235]],[[3,0.237,0.281]],[[3,0.283,0.327]],[[3,0.33,0.374]],[[3,0.376,0.435]],[[3,0.438,0.497]],[[3,0.499,0.559]],[[3,0.561,0.614],[4,0.071,0.173]],[[4,0.175,0.312]],[[4,0.175,0.266],[4,0.314,0.358]],[[4,0.175,0.266],[4,0.361,0.404]],[[4,0.175,0.266],[4,0.407,0.466]],[[4,0.469,0.59]],[[4,0.469,0.543],[4,0.592,0.636]],[[4,0.469,0.543],[4,0.638,0.682]],[[4,0.469,0.543],[4,0.685,0.737]],[[5,0.071,0.204]],[[5,0.071,0.157],[5,0.206,0.25]],[[5,0.071,0.157],[5,0.252,0.296]],[[5,0.071,0.157],[5,0.299,0.343]],[[5,0.345,0.482]],[[5,0.345,0.435],[5,0.484,0.528]],[[5,0.345,0.435],[5,0.53,0.574]],[[5,0.345,0.435],[5,0.577,0.629]]],
+"0478|2026|May/June|1|2":[[[2,0.071,0.341]],[[2,0.071,0.112],[2,0.343,0.449]],[[2,0.071,0.112],[2,0.452,0.709]],[[2,0.071,0.112],[2,0.452,0.496],[2,0.712,0.809]],[[2,0.071,0.112],[2,0.452,0.496],[3,0.071,0.313]],[[2,0.071,0.112],[3,0.315,0.922]],[[4,0.099,0.205]],[[4,0.207,0.374]],[[4,0.377,0.637]],[[4,0.639,0.845]],[[5,0.071,0.341]],[[5,0.071,0.112],[5,0.343,0.619]],[[5,0.071,0.112],[5,0.621,0.922]],[[5,0.071,0.112],[6,0.071,0.335]],[[5,0.071,0.112],[6,0.338,0.544]],[[5,0.071,0.112],[6,0.338,0.41],[6,0.547,0.77]],[[5,0.071,0.112],[6,0.802,0.922]],[[5,0.071,0.112],[7,0.071,0.189]],[[5,0.071,0.112],[7,0.222,0.405]],[[5,0.071,0.112],[7,0.408,0.513]],[[5,0.071,0.112],[7,0.516,0.922]],[[8,0.071,0.382]],[[8,0.071,0.112],[8,0.384,0.583]],[[8,0.071,0.112],[8,0.384,0.428],[8,0.585,0.714]],[[8,0.071,0.112],[9,0.099,0.158]],[[8,0.071,0.112],[9,0.161,0.251]],[[8,0.071,0.112],[9,0.253,0.922]],[[10,0.099,0.839]],[[11,0.071,0.922]],[[12,0.071,0.421]],[[12,0.071,0.189],[12,0.423,0.768]],[[12,0.071,0.189],[13,0.099,0.205]],[[12,0.071,0.189],[13,0.207,0.922]],[[14,0.099,0.205]],[[14,0.207,0.328]],[[14,0.33,0.405]],[[14,0.408,0.606]],[[14,0.608,0.922]]],
+"0478|2026|May/June|2|2":[[[2,0.071,0.282]],[[2,0.284,0.483]],[[2,0.516,0.576]],[[2,0.578,0.668]],[[2,0.671,0.922]],[[3,0.071,0.922]],[[4,0.071,0.552]],[[6,0.071,0.807]],[[6,0.071,0.374],[6,0.809,0.891]],[[6,0.071,0.374],[7,0.071,0.922]],[[9,0.071,0.842]],[[9,0.844,0.922]],[[10,0.071,0.174]],[[10,0.176,0.521]],[[11,0.071,0.531]],[[11,0.071,0.127],[11,0.533,0.922]],[[12,0.071,0.566]],[[12,0.568,0.736]],[[12,0.738,0.913]],[[14,0.071,0.922]]],
+"0500|2026|May/June|1|2":[[[2,0.13,0.205]],[[2,0.238,0.297]],[[2,0.3,0.374]],[[2,0.377,0.529]],[[2,0.562,0.683]],[[2,0.686,0.83]],[[3,0.071,0.922]],[[4,0.114,0.922],[5,0.071,0.922]],[[6,0.145,0.251]],[[6,0.145,0.189],[6,0.253,0.313]],[[6,0.145,0.189],[6,0.315,0.374]],[[6,0.145,0.189],[6,0.377,0.467]],[[6,0.469,0.606]],[[6,0.469,0.575],[6,0.608,0.637]],[[6,0.469,0.575],[6,0.639,0.691]],[[7,0.071,0.922]],[[8,0.071,0.922],[9,0.071,0.922]],[[10,0.114,0.922],[11,0.071,0.884]]],
+"0500|2026|May/June|2|2":[[[2,0.129,0.922],[3,0.071,0.922],[4,0.071,0.907],[6,0.071,0.282]],[[6,0.284,0.614]]],
+"0580|2026|May/June|2|2":[[[3,0.098,0.557]],[[3,0.098,0.48],[3,0.56,0.635]],[[3,0.098,0.48],[3,0.637,0.681]],[[3,0.098,0.48],[3,0.683,0.922]],[[4,0.071,0.481]],[[4,0.071,0.135],[4,0.483,0.66]],[[4,0.662,0.834]],[[5,0.076,0.232]],[[5,0.235,0.695],[5,0.728,0.757]],[[5,0.235,0.695],[5,0.759,0.803]],[[5,0.235,0.695],[5,0.805,0.922]],[[6,0.103,0.279]],[[6,0.281,0.518]],[[6,0.521,0.667]],[[6,0.669,0.883]],[[7,0.071,0.208]],[[7,0.211,0.372]],[[7,0.374,0.517]],[[7,0.52,0.74]],[[7,0.743,0.922]],[[8,0.071,0.597]],[[8,0.071,0.474],[8,0.6,0.76]],[[9,0.071,0.29]],[[9,0.292,0.496]],[[9,0.499,0.922]],[[10,0.071,0.863]],[[11,0.072,0.32]],[[11,0.322,0.576]],[[11,0.579,0.922]],[[12,0.071,0.501]],[[12,0.071,0.154],[12,0.503,0.904]],[[13,0.071,0.327]],[[13,0.33,0.603]],[[13,0.606,0.808]],[[13,0.81,0.922]],[[14,0.071,0.313],[14,0.346,0.474]],[[14,0.071,0.313],[14,0.476,0.605]],[[14,0.071,0.313],[14,0.608,0.922]],[[15,0.101,0.33]],[[15,0.332,0.669]],[[15,0.672,0.922]],[[16,0.072,0.922]]],
+"0580|2026|May/June|4|2":[[[3,0.071,0.434]],[[3,0.437,0.635]],[[3,0.437,0.546],[3,0.637,0.723]],[[3,0.437,0.546],[3,0.726,0.922]],[[4,0.071,0.485]],[[4,0.487,0.743]],[[4,0.746,0.905]],[[5,0.071,0.286]],[[5,0.288,0.506]],[[5,0.508,0.922]],[[6,0.072,0.23]],[[6,0.072,0.184],[6,0.232,0.798]],[[6,0.072,0.184],[7,0.072,0.256]],[[7,0.258,0.503]],[[7,0.506,0.77]],[[7,0.506,0.58],[7,0.773,0.922]],[[8,0.071,0.487]],[[8,0.489,0.912]],[[9,0.071,0.341]],[[9,0.344,0.572]],[[9,0.574,0.922]],[[10,0.071,0.5]],[[10,0.071,0.408],[10,0.503,0.67]],[[10,0.071,0.408],[10,0.672,0.908]],[[10,0.071,0.408],[11,0.071,0.261]],[[11,0.295,0.405]],[[11,0.407,0.594]],[[11,0.597,0.75]],[[11,0.753,0.922]],[[12,0.071,0.343]],[[12,0.071,0.214],[12,0.346,0.587]],[[12,0.071,0.214],[12,0.59,0.859]],[[13,0.071,0.47]],[[13,0.071,0.193],[13,0.473,0.922]],[[14,0.071,0.525]],[[14,0.071,0.432],[14,0.527,0.81]],[[14,0.071,0.432],[15,0.071,0.453]],[[15,0.456,0.922]],[[16,0.079,0.922]]],
+"0610|2026|May/June|2|2":[[[2,0.071,0.27]],[[2,0.272,0.604]],[[2,0.607,0.759]],[[2,0.761,0.906]],[[3,0.071,0.663]],[[3,0.666,0.892]],[[4,0.071,0.238]],[[4,0.24,0.857]],[[5,0.071,0.269]],[[5,0.271,0.684]],[[6,0.071,0.454]],[[6,0.463,0.776]],[[7,0.071,0.222]],[[7,0.224,0.728]],[[7,0.739,0.895]],[[8,0.071,0.264]],[[8,0.272,0.424]],[[8,0.427,0.733]],[[9,0.071,0.595]],[[9,0.603,0.755]],[[9,0.757,0.913]],[[10,0.071,0.285]],[[10,0.308,0.779]],[[11,0.071,0.338]],[[11,0.431,0.615]],[[11,0.618,0.77]],[[11,0.772,0.922]],[[12,0.071,0.281]],[[12,0.289,0.499]],[[12,0.507,0.818]],[[13,0.071,0.402]],[[13,0.404,0.893]],[[14,0.071,0.406]],[[14,0.418,0.819]],[[15,0.071,0.222]],[[15,0.224,0.377]],[[15,0.379,0.566]],[[15,0.569,0.827]],[[16,0.071,0.222]],[[16,0.224,0.922]]],
+"0610|2026|May/June|4|2":[[[2,0.071,0.922]],[[2,0.071,0.823],[3,0.071,0.264]],[[2,0.071,0.823],[3,0.267,0.384]],[[2,0.071,0.823],[3,0.386,0.52]],[[3,0.523,0.922]],[[4,0.071,0.266]],[[4,0.269,0.652]],[[4,0.655,0.76]],[[4,0.655,0.699],[4,0.763,0.822]],[[4,0.655,0.699],[4,0.825,0.922]],[[5,0.071,0.436]],[[5,0.439,0.922]],[[6,0.071,0.583]],[[8,0.071,0.892]],[[8,0.071,0.377],[9,0.071,0.922]],[[10,0.099,0.174]],[[10,0.176,0.703]],[[10,0.176,0.572],[11,0.071,0.374]],[[10,0.176,0.572],[11,0.377,0.922]],[[12,0.071,0.922]],[[13,0.071,0.922]],[[14,0.071,0.851]],[[15,0.071,0.313]],[[15,0.315,0.467]],[[15,0.469,0.575]],[[15,0.578,0.922]],[[16,0.071,0.621]],[[16,0.071,0.482],[16,0.623,0.698]],[[16,0.071,0.482],[16,0.7,0.775]],[[16,0.071,0.482],[16,0.777,0.86]],[[16,0.071,0.482],[17,0.071,0.143]],[[16,0.071,0.482],[17,0.145,0.374]]],
+"0620|2026|May/June|2|2":[[[2,0.071,0.254]],[[2,0.256,0.546]],[[2,0.554,0.673]],[[2,0.766,0.922]],[[3,0.071,0.33]],[[3,0.333,0.486]],[[3,0.489,0.673]],[[3,0.675,0.873]],[[4,0.071,0.238]],[[4,0.24,0.444]],[[4,0.447,0.872]],[[5,0.071,0.254]],[[5,0.256,0.483]],[[5,0.492,0.872]],[[6,0.071,0.287]],[[6,0.289,0.473]],[[6,0.475,0.77]],[[7,0.071,0.332]],[[7,0.338,0.691]],[[7,0.699,0.855]],[[8,0.071,0.392]],[[8,0.4,0.611]],[[8,0.613,0.827]],[[9,0.071,0.222]],[[9,0.224,0.513]],[[9,0.521,0.737]],[[9,0.74,0.902]],[[10,0.071,0.286]],[[10,0.288,0.444]],[[10,0.447,0.632]],[[10,0.634,0.844]],[[11,0.071,0.354]],[[11,0.357,0.607]],[[11,0.61,0.766]],[[11,0.768,0.922]],[[12,0.071,0.473]],[[12,0.483,0.768]],[[13,0.071,0.456]],[[13,0.476,0.629]],[[13,0.631,0.742]]],
+"0620|2026|May/June|4|2":[[[2,0.13,0.189]],[[2,0.191,0.251]],[[2,0.253,0.328]],[[2,0.361,0.421]],[[2,0.423,0.482]],[[2,0.485,0.598]],[[3,0.071,0.112],[3,0.145,0.48]],[[3,0.071,0.112],[3,0.482,0.557]],[[3,0.071,0.112],[3,0.59,0.68]],[[3,0.071,0.112],[3,0.683,0.922]],[[4,0.099,0.174]],[[4,0.176,0.251]],[[4,0.253,0.374]],[[4,0.377,0.513]],[[4,0.377,0.436],[4,0.516,0.652]],[[4,0.377,0.436],[4,0.655,0.845]],[[5,0.071,0.22]],[[5,0.071,0.112],[5,0.223,0.282]],[[5,0.071,0.112],[5,0.284,0.406]],[[5,0.071,0.112],[5,0.408,0.467]],[[5,0.071,0.112],[5,0.47,0.922]],[[6,0.099,0.22]],[[6,0.222,0.343]],[[6,0.346,0.544]],[[6,0.346,0.482],[6,0.547,0.714]],[[6,0.346,0.482],[6,0.716,0.776]],[[6,0.346,0.482],[6,0.778,0.891]],[[7,0.099,0.158]],[[7,0.161,0.922]],[[8,0.13,0.235]],[[8,0.238,0.297]],[[8,0.3,0.374]],[[8,0.377,0.56]],[[8,0.377,0.436],[8,0.562,0.768]],[[9,0.071,0.251]],[[9,0.071,0.143],[9,0.253,0.922]],[[9,0.071,0.143],[10,0.071,0.622]],[[10,0.624,0.922]],[[12,0.071,0.366]],[[12,0.071,0.288],[12,0.399,0.458]],[[12,0.071,0.288],[12,0.461,0.52]],[[12,0.071,0.288],[12,0.522,0.582]],[[12,0.071,0.288],[12,0.584,0.659]],[[12,0.071,0.288],[12,0.661,0.767]],[[12,0.071,0.288],[12,0.769,0.883]],[[12,0.071,0.288],[13,0.071,0.22]],[[12,0.071,0.288],[13,0.071,0.158],[13,0.222,0.282]],[[12,0.071,0.288],[13,0.071,0.158],[13,0.284,0.359]],[[12,0.071,0.288],[13,0.361,0.569]],[[12,0.071,0.288],[13,0.361,0.405],[13,0.572,0.631]]],
+"0625|2026|May/June|2|2":[[[2,0.071,0.348]],[[2,0.351,0.679]],[[2,0.681,0.836]],[[3,0.071,0.216]],[[3,0.218,0.541]],[[3,0.543,0.674]],[[3,0.677,0.922]],[[4,0.071,0.216]],[[4,0.218,0.412]],[[4,0.414,0.677]],[[5,0.071,0.388]],[[5,0.391,0.61]],[[5,0.613,0.765]],[[6,0.071,0.364]],[[7,0.071,0.802]],[[8,0.071,0.252]],[[8,0.255,0.495]],[[8,0.497,0.644]],[[8,0.646,0.801]],[[9,0.071,0.246]],[[9,0.249,0.507]],[[9,0.509,0.687]],[[9,0.689,0.889]],[[10,0.071,0.306]],[[10,0.309,0.628]],[[10,0.666,0.85]],[[11,0.071,0.503]],[[11,0.55,0.696]],[[11,0.698,0.869]],[[12,0.071,0.246]],[[12,0.249,0.374]],[[12,0.456,0.845]],[[13,0.071,0.214]],[[13,0.216,0.478]],[[14,0.071,0.438]],[[14,0.44,0.705]],[[14,0.707,0.922]],[[15,0.071,0.276]],[[15,0.279,0.364]],[[15,0.366,0.49]]],
+"0625|2026|May/June|4|2":[[[2,0.071,0.505]],[[2,0.071,0.367],[2,0.508,0.702]],[[2,0.735,0.795]],[[2,0.797,0.922]],[[3,0.099,0.158]],[[3,0.161,0.515]],[[3,0.548,0.684]],[[3,0.687,0.922]],[[4,0.071,0.634]],[[4,0.071,0.422],[4,0.636,0.819]],[[4,0.071,0.422],[5,0.071,0.259]],[[4,0.071,0.375],[5,0.262,0.922]],[[6,0.071,0.143]],[[6,0.145,0.401]],[[6,0.145,0.189],[6,0.403,0.586]],[[6,0.145,0.189],[6,0.589,0.914]],[[7,0.071,0.344]],[[7,0.346,0.922]],[[8,0.071,0.205]],[[8,0.207,0.699]],[[8,0.701,0.861]],[[9,0.071,0.563]],[[9,0.071,0.362],[9,0.565,0.805]],[[9,0.808,0.922]],[[10,0.071,0.174]],[[10,0.176,0.42]],[[10,0.423,0.808]],[[10,0.423,0.724],[11,0.071,0.313]],[[10,0.423,0.724],[11,0.315,0.922]],[[12,0.099,0.22]],[[12,0.222,0.704]],[[12,0.706,0.828]],[[12,0.83,0.922]],[[13,0.099,0.297]],[[13,0.3,0.452]],[[13,0.454,0.652]],[[13,0.655,0.922]],[[14,0.071,0.356]],[[14,0.358,0.606]],[[15,0.071,0.158]],[[15,0.161,0.432]]],
+"0973|2026|May/June|2|2":[[[2,0.071,0.252]],[[2,0.255,0.458]],[[2,0.527,0.675]],[[2,0.678,0.862]],[[3,0.071,0.472]],[[3,0.474,0.836]],[[4,0.071,0.469]],[[4,0.471,0.619]],[[4,0.622,0.776]],[[5,0.071,0.677]],[[5,0.679,0.863]],[[6,0.071,0.529]],[[7,0.071,0.537]],[[7,0.54,0.688]],[[7,0.69,0.844]],[[8,0.071,0.217]],[[8,0.219,0.402]],[[8,0.404,0.782]],[[8,0.785,0.922]],[[9,0.071,0.504]],[[9,0.506,0.669]],[[9,0.672,0.874]],[[10,0.071,0.216]],[[10,0.218,0.426]],[[10,0.429,0.612]],[[10,0.614,0.768]],[[11,0.071,0.539]],[[12,0.071,0.483]],[[12,0.486,0.922]],[[13,0.071,0.568]],[[13,0.571,0.672]],[[13,0.674,0.888]],[[14,0.071,0.295]],[[14,0.298,0.712]],[[15,0.071,0.542]],[[15,0.544,0.879]],[[16,0.071,0.526]],[[16,0.528,0.788]],[[17,0.071,0.246]],[[17,0.249,0.403]]],
+"0973|2026|May/June|4|2":[[[2,0.071,0.561]],[[2,0.071,0.484],[2,0.563,0.638]],[[2,0.071,0.484],[2,0.641,0.893]],[[2,0.071,0.484],[3,0.071,0.158]],[[2,0.071,0.484],[3,0.161,0.922]],[[2,0.071,0.484],[4,0.071,0.868]],[[6,0.071,0.506]],[[6,0.071,0.429],[6,0.508,0.692]],[[6,0.071,0.429],[6,0.694,0.776]],[[6,0.071,0.429],[7,0.071,0.922]],[[8,0.071,0.722]],[[8,0.071,0.328],[9,0.071,0.467]],[[8,0.071,0.328],[9,0.47,0.922]],[[8,0.071,0.328],[10,0.071,0.679]],[[12,0.099,0.313]],[[12,0.315,0.681]],[[12,0.315,0.535],[13,0.071,0.511]],[[13,0.544,0.665]],[[13,0.668,0.922]],[[14,0.099,0.344]],[[14,0.346,0.513]],[[14,0.516,0.629]],[[15,0.099,0.189]],[[15,0.191,0.313]],[[15,0.315,0.922]],[[16,0.071,0.374]],[[16,0.377,0.583]],[[17,0.071,0.46]],[[17,0.462,0.922]],[[18,0.071,0.297]],[[18,0.3,0.421]],[[18,0.3,0.359],[18,0.423,0.66]],[[20,0.071,0.229]],[[20,0.071,0.139],[20,0.232,0.913],[21,0.071,0.123]],[[20,0.071,0.139],[20,0.232,0.913],[21,0.126,0.3]],[[20,0.071,0.139],[21,0.303,0.433]],[[20,0.071,0.139],[21,0.435,0.55]],[[20,0.071,0.139],[21,0.435,0.49],[21,0.553,0.72]],[[20,0.071,0.139],[21,0.722,0.922]],[[22,0.071,0.622]],[[22,0.071,0.56],[22,0.624,0.684]],[[22,0.071,0.56],[22,0.686,0.776]],[[22,0.071,0.56],[22,0.779,0.922]],[[22,0.071,0.56],[23,0.071,0.462]],[[22,0.071,0.56],[23,0.071,0.385],[23,0.465,0.922]],[[24,0.071,0.205]],[[24,0.207,0.759]],[[24,0.207,0.666],[24,0.761,0.922]],[[25,0.071,0.328]],[[25,0.071,0.158],[25,0.33,0.922]],[[26,0.071,0.127]],[[26,0.13,0.205]],[[26,0.207,0.313]],[[26,0.315,0.405]],[[26,0.408,0.583]],[[27,0.071,0.922]],[[28,0.071,0.158]],[[28,0.161,0.38]],[[28,0.382,0.816]],[[28,0.382,0.635],[29,0.071,0.27]],[[29,0.272,0.922]],[[30,0.099,0.205]],[[30,0.207,0.266]],[[30,0.269,0.405]],[[30,0.408,0.482]],[[30,0.485,0.629]],[[31,0.071,0.423]],[[31,0.425,0.608]]]
+};
+/* (9-1) papers are laid out identically to their A*-G equivalents,
+   so they reuse the same crop regions. */
+[["0980","0580",[2,4]],["0990","0500",[1,2]],["0972","0625",[2,4]],
+ ["0971","0620",[2,4]],["0970","0610",[2,4]]].forEach(([a,b,papers])=>{
+  papers.forEach(paper=>{
+    SOLVED_CROPS[a+"|2026|May/June|"+paper+"|2"]=
+      SOLVED_CROPS[b+"|2026|May/June|"+paper+"|2"];
+  });
+});
+function solvedCropFor(key,i){
+  const list=SOLVED_CROPS[key];
+  return list&&list[i]&&list[i].length?list[i]:null;
+}
+
 function solvedKey(code,year,sess,paper,variant){
   return [code,year,sess,paper,variant||""].join("|");
 }
@@ -83,14 +136,38 @@ function solvedOpenedStore(){
   }catch(e){}
   return {};
 }
-function solvedCardHTML(card,i){
+function solvedShotHTML(card,i,key){
+  const segs=solvedCropFor(key,i);
+  if(!segs)return "";
+  const heightFrac=segs.reduce((a,sg)=>a+(sg[2]-sg[1]),0);
+  const ratio=heightFrac*1.415/0.908; /* display height / width */
+  const page=segs[0][0];
+  return `<figure class="solved-shot${ratio>1.35?" tall":""}" data-shot="${i}">
+    <div class="solved-shot-view" style="aspect-ratio:${(1/Math.max(ratio,.12)).toFixed(3)}">
+      <canvas role="img" aria-label="Screenshot of question ${esc(card.q)} from the past paper"></canvas>
+      <span class="solved-shot-loading"><span class="solved-spinner" aria-hidden="true"></span>Loading the question from the paper…</span>
+    </div>
+    <figcaption>
+      <span class="solved-shot-cap">From the question paper · page ${page}</span>
+      <span class="solved-shot-btns">
+        <button type="button" data-shot-zoom="${i}" aria-label="Zoom in on question ${esc(card.q)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>Zoom in</button>
+        <button type="button" data-shot-open="${i}" aria-label="Open the whole paper at page ${page}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>Open whole paper</button>
+      </span>
+    </figcaption>
+  </figure>`;
+}
+function solvedCardHTML(card,i,key){
   const opened=solvedState.opened.has(i);
-  return `<article class="solved-card${opened?" opened":""}" data-solved-card="${i}">
+  const shot=solvedShotHTML(card,i,key);
+  return `<article class="solved-card${opened?" opened":""}${shot?" has-shot":""}" data-solved-card="${i}">
     <div class="solved-card-head">
       <span class="solved-qnum">${esc(card.q)}</span>
       <h3>${solvedText(card.head)}</h3>
       <span class="solved-marks" title="Marks for this part">[${card.marks}]</span>
     </div>
+    ${shot}
     ${card.question?`<p class="solved-question">${solvedText(card.question)}</p>`:""}
     <button class="solved-toggle" type="button" data-solved-toggle="${i}" aria-expanded="${opened}">
       <span>${opened?"Hide the working":"Show how to do it"}</span>
@@ -109,6 +186,179 @@ function solvedCardHTML(card,i){
       ${card.topic?`<p class="solved-revise">Revise this: <b>${esc(card.topic)}</b></p>`:""}
     </div></div>
   </article>`;
+}
+/* ---- question screenshots: crop the real QP PDF page with PDF.js ----
+   Reuses the desk's own PDF fetch/cache (same-origin /api/pdf first,
+   then the existing routes) and, when the QP is already open in the
+   desk, its loaded document — so crops appear fast and work offline
+   for papers already fetched. Renders lazily as cards approach the
+   viewport, one at a time, caching each rendered page. */
+let solvedShotCtx=null;
+function solvedQpUrl(d){
+  try{
+    const r=(typeof realFor==="function")?realFor(d.code,d.year,d.sess,d.paper,d.variant):null;
+    if(r&&r.qp)return r.qp;
+  }catch(e){}
+  const sc={"May/June":"s","Oct/Nov":"w","Feb/March":"m"}[d.sess]||"s";
+  return "https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/"+
+    d.code+"_"+sc+String(d.year).slice(2)+"_qp_"+d.paper+(d.variant||"")+".pdf";
+}
+function solvedPdfDoc(ctx){
+  if(ctx.docPromise)return ctx.docPromise;
+  ctx.docPromise=(async()=>{
+    if(typeof pdfState!=="undefined"&&pdfState.paper&&
+       pdfState.paper.doc&&pdfState.paper.url===ctx.url)
+      return pdfState.paper.doc;
+    const pdfjs=await loadPdfJs();
+    const bytes=await fetchPdfBytes(ctx.url);
+    return pdfjs.getDocument({data:new Uint8Array(bytes.slice(0)),
+      standardFontDataUrl:"assets/standard_fonts/"}).promise;
+  })();
+  ctx.docPromise.catch(()=>{ctx.docPromise=null});
+  return ctx.docPromise;
+}
+function solvedPageCanvas(ctx,pageNum){
+  if(ctx.pages.has(pageNum))return ctx.pages.get(pageNum);
+  const promise=(async()=>{
+    const doc=await solvedPdfDoc(ctx);
+    const page=await doc.getPage(pageNum);
+    const base=page.getViewport({scale:1});
+    const scale=Math.min(2.6,1500/base.width);
+    const vp=page.getViewport({scale});
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.floor(vp.width);canvas.height=Math.floor(vp.height);
+    const g=canvas.getContext("2d");
+    g.fillStyle="#fff";g.fillRect(0,0,canvas.width,canvas.height);
+    await page.render({canvasContext:g,viewport:vp}).promise;
+    return canvas;
+  })();
+  ctx.pages.set(pageNum,promise);
+  promise.catch(()=>ctx.pages.delete(pageNum));
+  return promise;
+}
+async function drawSolvedShot(ctx,fig){
+  const i=+fig.dataset.shot;
+  const segs=solvedCropFor(ctx.key,i);
+  if(!segs||fig.dataset.state)return;
+  fig.dataset.state="loading";
+  try{
+    const pageCanvases=[];
+    for(const sg of segs)pageCanvases.push(await solvedPageCanvas(ctx,sg[0]));
+    if(ctx!==solvedShotCtx||!fig.isConnected)return;
+    const X0=0.05,X1=0.958;
+    const srcW=pageCanvases[0].width;
+    const outW=Math.floor(srcW*(X1-X0));
+    const parts=segs.map((sg,k)=>{
+      const pc=pageCanvases[k];
+      return {pc,sy:sg[1]*pc.height,sh:(sg[2]-sg[1])*pc.height,
+        dh:Math.round(outW*((sg[2]-sg[1])*pc.height)/(pc.width*(X1-X0)))};
+    });
+    const divider=parts.length>1?10:0;
+    const outH=parts.reduce((a,p)=>a+p.dh,0)+divider*(parts.length-1);
+    const canvas=fig.querySelector("canvas");
+    canvas.width=outW;canvas.height=outH;
+    const g=canvas.getContext("2d");
+    g.fillStyle="#fff";g.fillRect(0,0,outW,outH);
+    let y=0;
+    parts.forEach((p,k)=>{
+      g.drawImage(p.pc,p.pc.width*X0,p.sy,p.pc.width*(X1-X0),p.sh,0,y,outW,p.dh);
+      y+=p.dh;
+      if(k<parts.length-1){g.fillStyle="#cbd5e1";g.fillRect(0,y,outW,divider);y+=divider}
+    });
+    fig.dataset.state="done";
+    fig.classList.add("ready");
+    const loading=fig.querySelector(".solved-shot-loading");
+    if(loading)loading.remove();
+  }catch(e){
+    fig.dataset.state="failed";
+    fig.classList.add("failed");
+    const card=fig.closest(".solved-card");
+    if(card)card.classList.add("shot-failed");
+    const loading=fig.querySelector(".solved-shot-loading");
+    if(loading)loading.innerHTML="Question screenshot could not load — the question is written out below. "+
+      '<button type="button" data-shot-retry="'+i+'">Try again</button>';
+  }
+}
+function queueSolvedShot(ctx,fig){
+  if(!fig||fig.dataset.state)return;
+  ctx.queue=ctx.queue.then(()=>drawSolvedShot(ctx,fig)).catch(()=>{});
+}
+function solvedShotZoom(fig,card){
+  const canvas=fig&&fig.querySelector("canvas");
+  if(!canvas||fig.dataset.state!=="done"){
+    if(fig){fig.dataset.state="";queueSolvedShot(solvedShotCtx,fig)}
+    return;
+  }
+  closeSolvedZoom();
+  const overlay=document.createElement("div");
+  overlay.className="solved-zoom";overlay.id="solvedZoom";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-label","Question "+(card?card.q:"")+" enlarged");
+  overlay.innerHTML=`<div class="solved-zoom-bar">
+      <span>Question ${esc(card?card.q:"")} · from the past paper</span>
+      <button type="button" class="solved-zoom-close" aria-label="Close enlarged question">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Close</button>
+    </div>
+    <div class="solved-zoom-scroll"><img alt="Screenshot of question ${esc(card?card.q:"")} from the past paper"></div>`;
+  overlay.querySelector("img").src=canvas.toDataURL("image/jpeg",0.92);
+  document.body.appendChild(overlay);
+  overlay.querySelector(".solved-zoom-close").onclick=closeSolvedZoom;
+  overlay.addEventListener("click",e=>{if(e.target===overlay)closeSolvedZoom()});
+  overlay.querySelector(".solved-zoom-close").focus();
+}
+function closeSolvedZoom(){
+  const overlay=$("#solvedZoom");
+  if(overlay)overlay.remove();
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeSolvedZoom();
+});
+function initSolvedShots(data,d){
+  const key=solvedKey(d.code,d.year,d.sess,d.paper,d.variant);
+  const ctx={key,url:solvedQpUrl(d),doc:d,pages:new Map(),
+    queue:Promise.resolve(),docPromise:null,observer:null};
+  solvedShotCtx=ctx;
+  const cardsEl=$("#solvedCards");
+  const scrollEl=$("#solvedScroll");
+  if(!cardsEl)return ctx;
+  const figs=[...cardsEl.querySelectorAll(".solved-shot")];
+  if("IntersectionObserver" in window&&scrollEl){
+    ctx.observer=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){queueSolvedShot(ctx,en.target);ctx.observer.unobserve(en.target)}
+      });
+    },{root:scrollEl,rootMargin:"700px 0px"});
+    figs.forEach(fig=>ctx.observer.observe(fig));
+  }else{
+    figs.slice(0,6).forEach(fig=>queueSolvedShot(ctx,fig));
+  }
+  cardsEl.addEventListener("click",e=>{
+    const zoomBtn=e.target.closest("[data-shot-zoom]");
+    const openBtn=e.target.closest("[data-shot-open]");
+    const retryBtn=e.target.closest("[data-shot-retry]");
+    if(zoomBtn){
+      const i=+zoomBtn.dataset.shotZoom;
+      solvedShotZoom(cardsEl.querySelector('[data-shot="'+i+'"]'),data.cards[i]);
+    }else if(openBtn){
+      const i=+openBtn.dataset.shotOpen;
+      const segs=solvedCropFor(key,i);
+      const page=segs?segs[0][0]:1;
+      if(typeof showTab==="function")showTab("paper");
+      setTimeout(()=>{if(typeof goToPage==="function")goToPage(page,true,"paper")},60);
+    }else if(retryBtn){
+      const i=+retryBtn.dataset.shotRetry;
+      const fig=cardsEl.querySelector('[data-shot="'+i+'"]');
+      if(fig){
+        fig.dataset.state="";fig.classList.remove("failed");
+        const card=fig.closest(".solved-card");
+        if(card)card.classList.remove("shot-failed");
+        const loading=fig.querySelector(".solved-shot-loading");
+        if(loading)loading.innerHTML='<span class="solved-spinner" aria-hidden="true"></span>Loading the question from the paper…';
+        queueSolvedShot(ctx,fig);
+      }
+    }
+  });
+  return ctx;
 }
 function solvedTopicHTML(cards){
   const byTopic={};
@@ -153,13 +403,15 @@ function renderSolved(data,d){
         <span class="solved-progress" id="solvedProgress"></span>
       </div>
       <div class="solved-cards${solvedState.hideQ?" hide-questions":""}" id="solvedCards">
-        ${cards.map(solvedCardHTML).join("")}
+        ${cards.map((card,i)=>solvedCardHTML(card,i,solvedState.key)).join("")}
       </div>
       ${solvedTopicHTML(cards)}
+      ${solvedState.key==="0980|2026|May/June|2|2"?`<p class="solved-disclaimer">Note: the archive copy of the 0980/22 question paper is misfiled (it contains an ICT paper), so the question screenshots and QP for this paper come from the identical Mathematics 0580/22 paper — same questions, same mark scheme.</p>`:""}
       <p class="solved-disclaimer">Solved answers are paperfly's own explanations, written from the official mark scheme for this paper and simplified so each mark is one clear point you can memorise and write. Wording is original — check the MS tab for the examiner's exact phrasing and every acceptable alternative.</p>
     </div>
   </div>`;
   const cardsEl=$("#solvedCards");
+  const shotCtx=initSolvedShots(data,d);
   const progress=$("#solvedProgress");
   const showAllBtn=$("#solvedShowAll");
   function syncProgress(){
@@ -176,7 +428,9 @@ function renderSolved(data,d){
     const btn=el.querySelector("[data-solved-toggle]");
     btn.setAttribute("aria-expanded",open);
     btn.querySelector("span").textContent=open?"Hide the working":"Show how to do it";
-    if(open)solvedState.opened.add(i);else solvedState.opened.delete(i);
+    if(open){solvedState.opened.add(i);
+      queueSolvedShot(shotCtx,el.querySelector(".solved-shot"))}
+    else solvedState.opened.delete(i);
     if(save!==false){
       const store=solvedOpenedStore();
       store[solvedState.key]=[...solvedState.opened];
@@ -274,45 +528,7 @@ function syncSolvedTab(){
   if(tab.hidden)hideSolvedPane();
   else prefetchSolved(d.code);
 }
-function renderSolvedStrip(){
-  const box=$("#solvedStrip");
-  if(!box||typeof SHELVES==="undefined")return;
-  const keys=Object.keys(SOLVED_INDEX);
-  if(!keys.length){box.innerHTML="";return}
-  const check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  box.innerHTML=`<section class="solved-strip" aria-label="Solved papers">
-    <div class="solved-strip-head"><h2 class="sec">Solved</h2>
-      <p>Worked through, a question at a time — ${keys.length} papers so far, starting with May/June 2026.</p></div>
-    <div class="solved-strip-grid">${keys.map(key=>{
-      const[code,year,sess,paper,variant]=key.split("|");
-      let subject=code,shelf=0,qual="Cambridge IGCSE",qualShort="IGCSE",board="Cambridge";
-      SHELVES.forEach((sh,i)=>sh.subjects.forEach(sub=>{
-        if(sub[1]===code){subject=sub[0];shelf=i;qual=sh.full;qualShort=sh.qual;board=sh.board}
-      }));
-      return `<button class="solved-strip-card" type="button" data-solved-open="${esc(key)}"
-        data-solved-code="${esc(code)}" data-solved-subject="${esc(subject)}"
-        data-solved-shelf="${shelf}" data-solved-qual="${esc(qual)}"
-        data-solved-qualshort="${esc(qualShort)}" data-solved-board="${esc(board)}">
-        <span class="solved-strip-tag">${check}Solved</span>
-        <b>${esc(subject)} ${esc(code)}</b>
-        <span>Paper ${esc(paper)}${esc(variant)} · ${esc(sess)} ${esc(year)}</span>
-      </button>`;
-    }).join("")}</div>
-  </section>`;
-  box.querySelectorAll("[data-solved-open]").forEach(btn=>{
-    btn.addEventListener("pointerenter",()=>prefetchSolved(btn.dataset.solvedCode));
-    btn.onclick=()=>{
-      const[code,year,sess,paper,variant]=btn.dataset.solvedOpen.split("|");
-      if(typeof openDocument==="function")openDocument({
-        shelf:+btn.dataset.solvedShelf,board:btn.dataset.solvedBoard,
-        qual:btn.dataset.solvedQual,qualShort:btn.dataset.solvedQualshort,
-        subject:btn.dataset.solvedSubject,code,code91:"",
-        year,sess,paper:+paper,variant,type:"solved"});
-    };
-  });
-}
 document.addEventListener("DOMContentLoaded",()=>{
-  renderSolvedStrip();
   const tab=$("#tabSolved");
   if(tab){
     tab.addEventListener("click",()=>showSolved());
@@ -3858,6 +4074,590 @@ SOLVED_DATA["0625|2026|May/June|2|2"]={
   steps:["1 light-year ≈ 9.5 × 10¹² km. Multiply by 4.3."],
   answer:"**B — 4.1 × 10¹³ km**",
   trap:"9.5 × 10¹⁵ is metres per light-year; kilometres is 10¹²."}
+ ]
+};
+};
+
+/* (9-1) equivalents: Cambridge sets the same questions and mark
+   schemes for the (9-1) and A*-G versions of these subjects in
+   May/June 2026 variant 2 (checked paper by paper: identical apart
+   from the syllabus code on the cover), so the (9-1) papers share
+   the worked-through cards of their A*-G equivalents. */
+[["0980","0580",[2,4]],["0990","0500",[1,2]],["0972","0625",[2,4]],
+ ["0971","0620",[2,4]],["0970","0610",[2,4]]].forEach(([code,from,papers])=>{
+  SOLVED_LOADERS[code]=function(){
+    SOLVED_LOADERS[from]();
+    papers.forEach(paper=>{
+      SOLVED_DATA[code+"|2026|May/June|"+paper+"|2"]=
+        SOLVED_DATA[from+"|2026|May/June|"+paper+"|2"];
+    });
+  };
+});
+
+SOLVED_LOADERS["0973"]=function(){
+/* Solved data: Co-ordinated Sciences (9-1) 0973 — own explanations
+   from the official mark schemes. */
+SOLVED_DATA["0973|2026|May/June|2|2"]={
+ duration:"45 minutes",totalMarks:40,
+ strategy:[
+  "40 questions in 45 minutes — about a minute each. Biology first (1–13), then chemistry (14–27), then physics (28–40): if one science is your weak spot, bank the other two first.",
+  "Cover the options and say your answer before looking — then match it. If two options look right, the difference between them is the point being tested.",
+  "Calculation questions (16, 29, 30, 31) are free marks: write the formula, substitute, and check the unit before choosing.",
+  "Diagram questions: read every label before deciding. The answer is usually in the diagram, not in your memory."
+ ],
+ cards:[
+ {q:"1",head:"Leaves turn to the light",marks:1,topic:"Biology · Characteristics",
+  question:"A plant in front of a light source: after 24 hours all leaves face the light. Which characteristics are displayed? 1 growth, 2 movement, 3 sensitivity.",
+  steps:["Leaves changing position = movement (2). Detecting the light = sensitivity (3).","No permanent increase in size or dry mass is described, so not growth (1)."],
+  answer:"**C — 2 and 3**",
+  trap:"Growth needs a permanent increase in size and dry mass — turning towards light is movement, not growth."},
+ {q:"2",head:"Most flaccid cell",marks:1,topic:"Biology · Cells",
+  question:"Diagrams of plant cells. Which cell is most flaccid?",
+  steps:["Flaccid = water has left, vacuole shrinks, cell membrane pulls away from the cell wall.","Pick the cell where the membrane is pulled furthest from the wall."],
+  answer:"**A — the cell with the membrane pulled furthest from the cell wall**",
+  trap:"Turgid is the opposite: vacuole full, membrane pressed hard against the wall."},
+ {q:"3",head:"Made from glucose",marks:1,topic:"Biology · Biological molecules",
+  question:"Which molecule is made from glucose? A amylase, B fat, C glycogen, D protein.",
+  steps:["Glycogen is the storage carbohydrate built by joining many glucose molecules."],
+  answer:"**C — glycogen**",
+  trap:"Amylase and proteins are built from amino acids; fats from fatty acids and glycerol."},
+ {q:"4",head:"Enzymes at high temperature",marks:1,topic:"Biology · Enzymes",
+  question:"Which statement explains why enzyme activity stops at high temperatures?",
+  steps:["Heat denatures the enzyme: the active site changes shape.","The substrate no longer fits, so no enzyme–substrate complexes form."],
+  answer:"**B — the active site changes shape so the substrate cannot fit**",
+  trap:"It is the substrate that cannot fit, not the product — and molecules move faster, not slower, when heated."},
+ {q:"5",head:"Light intensity and photosynthesis",marks:1,topic:"Biology · Photosynthesis",
+  question:"Which graph shows the effect of increasing light intensity on the rate of photosynthesis?",
+  steps:["Rate rises with light intensity at first.","Then another factor (CO₂ or temperature) limits it, so the graph levels off."],
+  answer:"**D — rises, then levels off (plateau)**",
+  trap:"A straight line that never levels off ignores limiting factors."},
+ {q:"6",head:"Starch, amylase and tubing",marks:1,topic:"Biology · Digestion",
+  question:"Partially permeable tubing with starch and amylase in pure water at 37 °C. After 30 minutes both tubing and beaker contain reducing sugar. Why?",
+  steps:["Amylase digests starch into glucose — a chemical breakdown.","Glucose is small and soluble, so it diffuses out through the tubing into the water."],
+  answer:"**D — starch chemically broken down into soluble glucose**",
+  trap:"Digestion is chemical, not physical, and glucose is soluble — that is why it escapes the tubing."},
+ {q:"7",head:"Leaf structure Y",marks:1,topic:"Biology · Plant transport",
+  question:"Light micrograph of a leaf cross-section. What is structure Y and what does it contain?",
+  steps:["Y is in the vascular bundle: the large hollow vessels are xylem.","Xylem carries water (and mineral ions) up from the roots."],
+  answer:"**D — xylem containing water**",
+  trap:"Phloem carries sucrose; xylem carries water. Do not swap them."},
+ {q:"8",head:"Capillary walls",marks:1,topic:"Biology · Circulation",
+  question:"Which statement about capillaries is correct?",
+  steps:["Capillary walls are one cell thick.","That gives a short diffusion distance for exchange with tissues."],
+  answer:"**B — walls one cell thick, short diffusion distance**",
+  trap:"Valves are in veins; muscle in artery walls; arteries connect the heart to capillaries, not capillaries to the heart."},
+ {q:"9",head:"Why antibodies are specific",marks:1,topic:"Biology · Disease and immunity",
+  question:"Which statement describes why antibodies are specific?",
+  steps:["Each antibody has a shape complementary to one antigen.","It binds only that antigen, like a lock and key."],
+  answer:"**A — part of the antibody is complementary in shape to the antigen**",
+  trap:"Antibodies do not have active sites — that is enzymes."},
+ {q:"10",head:"Pollen division stages",marks:1,topic:"Biology · Reproduction",
+  question:"Pollen production: diploid nucleus → P → haploid nucleus → Q → two identical haploid nuclei. Identify P and Q.",
+  steps:["Diploid to haploid = meiosis (P).","Haploid copying itself into two identical haploid nuclei = mitosis (Q)."],
+  answer:"**B — P meiosis, Q mitosis**",
+  trap:"Mitosis keeps the chromosome number the same; only meiosis halves it."},
+ {q:"11",head:"Antibiotic resistance",marks:1,topic:"Biology · Disease and immunity",
+  question:"Why does overuse of antibiotics increase the risk of resistant bacteria developing?",
+  steps:["Antibiotics kill non-resistant bacteria.","Resistant ones survive with less competition, reproduce, and pass on resistance."],
+  answer:"**D — non-resistant bacteria are killed, reducing competition for resistant bacteria**",
+  trap:"Antibiotics do not cause the mutation or make bacteria immune — they select the resistant ones already there."},
+ {q:"12",head:"CO₂ rising in a bottle garden",marks:1,topic:"Biology · Ecosystems",
+  question:"Sealed bottle garden: after two weeks CO₂ concentration increases. Causes? 1 decomposition, 2 photosynthesis, 3 respiration.",
+  steps:["Decomposition and respiration release CO₂.","Photosynthesis removes CO₂, so it cannot cause the increase."],
+  answer:"**B — 1 and 3**",
+  trap:"Photosynthesis takes CO₂ in — it lowers the concentration."},
+ {q:"13",head:"Conserving the pangolin",marks:1,topic:"Biology · Ecosystems",
+  question:"Which row shows methods to help conserve the Sunda pangolin: captive breeding, education, protecting habitat?",
+  steps:["All three methods help: breed in captivity, teach people, protect the habitat."],
+  answer:"**A — all three ticked**",
+  trap:"Conservation is not one method — the row with every method ticked wins."},
+ {q:"14",head:"Ionic compound pair",marks:1,topic:"Chemistry · Bonding",
+  question:"Which elements react to form an ionic compound?",
+  steps:["Ionic = metal + non-metal, electrons transferred.","Potassium is a metal, fluorine a non-metal."],
+  answer:"**B — fluorine and potassium**",
+  trap:"Carbon/hydrogen, chlorine/hydrogen and hydrogen/nitrogen are all non-metal pairs — covalent."},
+ {q:"15",head:"Diamond cutting tools",marks:1,topic:"Chemistry · Bonding",
+  question:"Which statement explains why diamonds are used to make cutting tools?",
+  steps:["Cutting needs hardness.","Diamond's carbon atoms are held by strong covalent bonds in a giant structure."],
+  answer:"**D — carbon atoms held together by strong covalent bonds**",
+  trap:"Layers that slide is graphite — soft, the opposite of diamond. 'Giant covalent' alone does not say why it is hard."},
+ {q:"16",head:"Most molecules",marks:1,topic:"Chemistry · Moles",
+  question:"Which sample contains the most molecules? A 2 g H₂, B 48 g O₂, C 56 g N₂, D 64 g SO₂.",
+  steps:["Moles = mass ÷ Mr: A 2÷2=1, B 48÷32=1.5, C 56÷28=2, D 64÷64=1."],
+  answer:"**C — 56 g of nitrogen (2 mol)**",
+  trap:"Heaviest sample is not most molecules — divide by Mr first."},
+ {q:"17",head:"Cathode half-equation",marks:1,topic:"Chemistry · Electrolysis",
+  question:"Aqueous copper(II) sulfate electrolysed with graphite electrodes. Ionic half-equation at the cathode?",
+  steps:["Cathode is negative, so positive Cu²⁺ ions go there and gain electrons (reduction)."],
+  answer:"**D — Cu²⁺(aq) + 2e⁻ → Cu(s)**",
+  trap:"C is the reverse reaction; A and B are for solutions without a reactive metal ion / at the anode."},
+ {q:"18",head:"Catalyst and energy diagram",marks:1,topic:"Chemistry · Energetics",
+  question:"Reaction pathway diagram with labels 1–4. What does a catalyst do to the energy change?",
+  steps:["A catalyst lowers the activation energy — the hump labelled 1.","Overall energy change (reactants to products) stays the same."],
+  answer:"**A — decreases the energy change labelled 1**",
+  trap:"Catalysts do not change ΔH, only the activation energy."},
+ {q:"19",head:"Physical change",marks:1,topic:"Chemistry · Particles",
+  question:"Which process is a physical change?",
+  steps:["Physical = no new substance; particles just separate or rearrange state."],
+  answer:"**C — molecules of a substance separate from each other**",
+  trap:"Joining molecules, polymerisation and decomposition all make new substances — chemical changes."},
+ {q:"20",head:"Half the acid, excess carbonate",marks:1,topic:"Chemistry · Rates",
+  question:"50 cm³ dilute HCl + excess sodium carbonate. Repeated with 25 cm³ of the same acid. Compare rate and gas volume.",
+  steps:["Same concentration, so same initial rate.","Half the acid (limiting reactant) makes half the CO₂."],
+  answer:"**A — same initial rate, lower volume of gas**",
+  trap:"Rate depends on concentration, not volume; total gas depends on moles of limiting reactant."},
+ {q:"21",head:"Preparing salts",marks:1,topic:"Chemistry · Salts",
+  question:"Which statement about preparing and purifying salts is correct?",
+  steps:["Crystallisation: cool a hot saturated solution and pure crystals form."],
+  answer:"**A — crystals form when a hot saturated solution is cooled**",
+  trap:"Heating to dryness destroys hydrated crystals; excess oxide must be filtered off, and fractional distillation separates liquids."},
+ {q:"22",head:"Group I trends",marks:1,topic:"Chemistry · Periodic Table",
+  question:"How do melting point and density change going down Group I?",
+  steps:["Group I metals get softer and lower-melting down the group.","Density increases down the group."],
+  answer:"**B — melting point decreases, density increases**",
+  trap:"Group I is the opposite of most groups for melting point."},
+ {q:"23",head:"Halogen displacement",marks:1,topic:"Chemistry · Periodic Table",
+  question:"Which statement about the halogens is correct?",
+  steps:["A more reactive halogen displaces a less reactive one from its salt.","Bromine is above iodine, so bromine displaces iodine from sodium iodide."],
+  answer:"**B — iodine is produced when bromine is added to sodium iodide**",
+  trap:"Reactivity decreases down Group VII — iodine cannot displace chlorine."},
+ {q:"24",head:"Blast furnace reduction",marks:1,topic:"Chemistry · Metals",
+  question:"Hematite (iron oxide) is added to a blast furnace. Which change happens?",
+  steps:["Hematite is iron(III) oxide, Fe₂O₃.","Carbon monoxide reduces it to iron."],
+  answer:"**C — Fe₂O₃ is reduced to Fe**",
+  trap:"The oxide in hematite is Fe₂O₃, not FeO."},
+ {q:"25",head:"Test for water",marks:1,topic:"Chemistry · Analysis",
+  question:"Which row shows a chemical test for water?",
+  steps:["Anhydrous copper(II) sulfate is white and turns blue with water."],
+  answer:"**D — anhydrous copper(II) sulfate, white to blue**",
+  trap:"Cobalt(II) chloride goes blue to pink with water — the reverse of option A."},
+ {q:"26",head:"Burning ethanol completely",marks:1,topic:"Chemistry · Organic",
+  question:"What are the products of complete combustion of ethanol?",
+  steps:["Complete combustion of any hydrocarbon/alcohol: carbon dioxide + water only."],
+  answer:"**C — carbon dioxide + water**",
+  trap:"Carbon monoxide means incomplete combustion."},
+ {q:"27",head:"Chromatography results",marks:1,topic:"Chemistry · Analysis",
+  question:"Chromatogram of substances U, V, W, X, Y. Which statement is correct?",
+  steps:["Count spots: a pure substance gives one spot, a mixture gives more.","W has two spots matching U and Y, so W is a mixture of U and Y."],
+  answer:"**D — W is a mixture of U and Y**",
+  trap:"Same height spot = same substance; two spots = mixture."},
+ {q:"28",head:"Free-fall speed–time graph",marks:1,topic:"Physics · Motion",
+  question:"Which speed–time graph shows free fall with no air resistance?",
+  steps:["No air resistance: constant acceleration g.","Speed–time graph is a straight line through the origin."],
+  answer:"**D — straight line through the origin, speed increasing steadily**",
+  trap:"A curve levelling off means air resistance and terminal velocity."},
+ {q:"29",head:"Mass from displacement",marks:1,topic:"Physics · Density",
+  question:"Copper piece volume measured by displacement; density 8.9 g/cm³. What is its mass?",
+  steps:["Volume = rise in water level = 16 cm³.","Mass = density × volume = 8.9 × 16 ≈ 142 g."],
+  answer:"**D — 142 g**",
+  trap:"Volume is the difference between the two readings, not the final reading."},
+ {q:"30",head:"Spring load–extension",marks:1,topic:"Physics · Forces",
+  question:"Spring unstretched length 4.0 cm; with object it stretches to 9.0 cm. Load–extension graph given. Weight of object?",
+  steps:["Extension = 9.0 − 4.0 = 5.0 cm.","Read the graph at 5 cm extension: load = 2.0 N."],
+  answer:"**B — 2.0 N**",
+  trap:"Use extension (5 cm), not total length (9 cm), on the graph."},
+ {q:"31",head:"Pressure scaling",marks:1,topic:"Physics · Pressure",
+  question:"Force F on area A gives pressure p. Pressure from force 2.0F on area 0.50A?",
+  steps:["p = F/A. New p = 2F ÷ 0.5A = 4F/A."],
+  answer:"**D — 4.0p**",
+  trap:"Double force and half area multiply together: ×2 ×2 = ×4."},
+ {q:"32",head:"Compressing a gas",marks:1,topic:"Physics · Particle model",
+  question:"Fixed mass of gas at constant temperature is compressed. Why does pressure change?",
+  steps:["Same temperature = same particle speed.","Smaller volume = particles hit walls more frequently, so pressure rises."],
+  answer:"**D — particles collide with the walls more frequently**",
+  trap:"Speed does not change at constant temperature — frequency of collisions does."},
+ {q:"33",head:"Conduction in metals",marks:1,topic:"Physics · Thermal",
+  question:"Thermal energy transferred through a solid metal by conduction. How do atoms and delocalised electrons behave?",
+  steps:["Atoms vibrate about fixed positions, passing vibrations on.","Delocalised electrons move throughout the metal carrying energy fast."],
+  answer:"**C — atoms vibrate about fixed positions; electrons move throughout**",
+  trap:"Atoms in a solid never move throughout — that is liquids and gases."},
+ {q:"34",head:"Wave into a new medium",marks:1,topic:"Physics · Waves",
+  question:"Wave passes from medium 1 to medium 2 and bends as shown. What happens to frequency and wavelength?",
+  steps:["Frequency never changes at a boundary.","The wave bends away from the normal, so it speeds up and wavelength increases."],
+  answer:"**D — frequency no change, wavelength increases**",
+  trap:"Frequency is set by the source; only speed and wavelength change."},
+ {q:"35",head:"Greatest diffraction",marks:1,topic:"Physics · Waves",
+  question:"Water wave diffracted through a gap: wavelength λ, gap width w. Which values give greatest diffraction?",
+  steps:["Diffraction is greatest when gap width is about equal to wavelength.","λ = 2.0 cm, w = 2.0 cm gives ratio 1."],
+  answer:"**C — λ 2.0 cm, w 2.0 cm**",
+  trap:"Bigger gap than wavelength lets the wave through with little spreading."},
+ {q:"36",head:"Total internal reflection",marks:1,topic:"Physics · Light",
+  question:"Ray inside a glass block surrounded by vacuum is totally reflected. Why?",
+  steps:["Total internal reflection happens when angle of incidence exceeds the critical angle.","Angle i is the angle of incidence, measured from the normal."],
+  answer:"**B — angle i is greater than the critical angle**",
+  trap:"Angles are measured from the normal, not from the surface — check which label is which."},
+ {q:"37",head:"Induced magnetism",marks:1,topic:"Physics · Magnetism",
+  question:"Unmagnetised iron bar placed near the S pole of a permanent magnet. What happens?",
+  steps:["The near end of the bar is induced to be the opposite pole: N.","Opposite poles attract."],
+  answer:"**A — near end N, far end S, attraction**",
+  trap:"Induced magnetism always causes attraction, never repulsion."},
+ {q:"38",head:"Transformer secondary coil",marks:1,topic:"Physics · Electromagnetism",
+  question:"Diagram of a step-down transformer with parts labelled A–D. Which part is the secondary coil?",
+  steps:["Step-down: secondary coil has fewer turns than the primary.","Label D is the coil with fewer turns on the output side."],
+  answer:"**D — the coil with fewer turns**",
+  trap:"Step-down means fewer secondary turns; the core is not a coil at all."},
+ {q:"39",head:"Storing a gamma source",marks:1,topic:"Physics · Radioactivity",
+  question:"Gamma source stored in a box with a lid. Which feature is needed for safe storage?",
+  steps:["Gamma is penetrating; lead absorbs it."],
+  answer:"**B — the box is lined with lead**",
+  trap:"Earthing, copper and wood do not shield gamma radiation."},
+ {q:"40",head:"Minor planet",marks:1,topic:"Physics · Astrophysics",
+  question:"Which object that orbits the Sun is a minor planet?",
+  steps:["Mercury, Neptune and Uranus are planets.","Pluto is classified as a dwarf/minor planet."],
+  answer:"**C — Pluto**",
+  trap:"Pluto was reclassified — it is not one of the eight planets."}
+ ]
+};
+SOLVED_DATA["0973|2026|May/June|4|2"]={
+ duration:"2 hours",totalMarks:120,
+ strategy:[
+  "120 marks in 2 hours — a minute a mark. Biology Q1–4, chemistry Q5–8, physics Q9–12: start with your strongest science and bank those marks.",
+  "One point per mark: if a part is [3], write three separate short points. Long sentences waste time and hide marks.",
+  "Calculation parts: formula, substitution, answer with unit. That order earns method marks even if arithmetic slips.",
+  "Diagram and table questions carry their answers in the figure — read every label before writing.",
+  "g = 9.8 m/s² is given on the cover. Convert minutes to seconds and cm to m before substituting."
+ ],
+ cards:[
+ {q:"1(a)",head:"Guard cell",marks:1,topic:"Biology · Leaves",
+  question:"Figure 1.1 shows cells in part of a leaf. Name the cell labelled C.",
+  steps:["C is one of the pair of cells around a stoma (pore)."],
+  answer:"**Guard cell**",
+  trap:"Not 'stomata' — stomata are the pores; guard cells open and close them."},
+ {q:"1(b)",head:"Photosynthetic pigment",marks:1,topic:"Biology · Leaves",
+  question:"Name the pigment found in the part labelled A (chloroplast).",
+  steps:["A is a chloroplast; the green pigment inside absorbs light."],
+  answer:"**Chlorophyll**",
+  trap:"Chloroplast is the structure; chlorophyll is the pigment."},
+ {q:"1(c)",head:"Leaf layers D and E",marks:4,topic:"Biology · Leaves",
+  question:"Describe how layers D (spongy mesophyll) and E (palisade mesophyll) adapt the leaf for photosynthesis.",
+  steps:["D: many air spaces, so gases diffuse efficiently to cells.","E: tightly packed cells with many chloroplasts near the surface, absorbing more light."],
+  answer:"• D has **many air spaces**\n• for **efficient diffusion of gases** to the cells\n• E has **tightly packed cells with many chloroplasts**, near the leaf surface\n• to **absorb more light** for photosynthesis",
+  trap:"Two marks per layer: structure + how it helps. Naming the layer alone earns nothing."},
+ {q:"1(d)(i)",head:"Test for carbon dioxide",marks:1,topic:"Biology · Gas exchange",
+  question:"State the test for carbon dioxide.",
+  steps:["Bubble the gas through limewater."],
+  answer:"**Limewater turns cloudy** (milky) with carbon dioxide.",
+  trap:"Hydrogencarbonate indicator also works, but limewater is the one to memorise."},
+ {q:"1(d)(ii)",head:"CO₂ concentrations compared",marks:2,topic:"Biology · Gas exchange",
+  question:"Predict CO₂ concentration vs atmospheric air: leaf air spaces at night, leaf air spaces in day, inspired air, expired air.",
+  steps:["Night: respiration only, CO₂ builds up — higher. Day: photosynthesis uses CO₂ — lower.","Inspired air = atmospheric — same. Expired air has extra CO₂ from respiration — higher."],
+  answer:"• Leaf air spaces at night: **higher**\n• Leaf air spaces in the day: **lower**\n• Inspired air: **same**\n• Expired air: **higher**",
+  trap:"In the day photosynthesis beats respiration, so leaf CO₂ falls below atmospheric."},
+ {q:"1(e)",head:"Stomatal density calculation",marks:2,topic:"Biology · Leaves",
+  question:"10 stomata in a circle of diameter 0.45 mm. Calculate density per mm² to nearest whole number.",
+  steps:["Radius = 0.225 mm. Area = πr² = 3.14 × 0.225² = 0.159 mm².","Density = 10 ÷ 0.159."],
+  answer:"Area = **0.159 mm²**; density = 10 ÷ 0.159 ≈ **63 stomata per mm²**",
+  trap:"Halve the diameter first — using 0.45 as radius quarters your answer."},
+ {q:"2(a)",head:"Hormone A",marks:1,topic:"Biology · Homeostasis",
+  question:"Figure 2.1: high blood glucose → hormone A released → glucose taken into cells. Identify hormone A.",
+  steps:["The hormone that lowers blood glucose is insulin."],
+  answer:"**Insulin**",
+  trap:"Glucagon does the opposite — it raises blood glucose."},
+ {q:"2(b)",head:"Glucose storage",marks:2,topic:"Biology · Homeostasis",
+  question:"Complete: glucose is stored as … in the … (choose from cellulose, glycogen, kidney, liver, starch, stomach, sucrose).",
+  steps:["Animals store glucose as glycogen, mainly in the liver."],
+  answer:"Glucose is stored as **glycogen** in the **liver**.",
+  trap:"Starch and cellulose are plant carbohydrates."},
+ {q:"2(c)",head:"Where glucagon is made",marks:1,topic:"Biology · Homeostasis",
+  question:"Name the organ that secretes glucagon.",
+  steps:["Both insulin and glucagon come from the pancreas."],
+  answer:"**Pancreas**",
+  trap:"The liver stores glycogen but does not secrete glucagon."},
+ {q:"2(d)",head:"Negative feedback control",marks:3,topic:"Biology · Homeostasis",
+  question:"Use Figure 2.1 to describe how negative feedback controls blood glucose concentration.",
+  steps:["Too high → insulin released → glucose stored, level falls.","Too low → glucagon released → glycogen converted to glucose, level rises.","Both return glucose to the set point."],
+  answer:"• When blood glucose is **too high, insulin is released**, causing glucose to be converted to glycogen so concentration **decreases**\n• When blood glucose is **too low, glucagon is released**, causing glycogen to be converted to glucose so concentration **increases**\n• This returns blood glucose to its **set point / optimum**",
+  trap:"Describe both directions — one direction only earns part of the marks."},
+ {q:"3(a)",head:"Selective breeding chickens",marks:4,topic:"Biology · Inheritance",
+  question:"Table 3.1: A 24 eggs/month, 60 g, 2.4 kg; B 27, 59 g, 2.7 kg; C 23, 49 g, 3.1 kg; D 25, 72 g, 2.4 kg. Breed chickens laying more, heavier eggs. Which types, and how?",
+  steps:["Most eggs: B (27/month). Heaviest eggs: D (72 g).","Select, breed, select offspring, repeat for generations."],
+  answer:"Types **B and D**.\n• **Select** chickens with the desired features (many eggs, heavy eggs)\n• **Breed** the selected chickens together\n• **Select offspring** showing the desired features and breed them\n• **Repeat for many generations**",
+  trap:"Pick from the table data, not chicken mass — C is heaviest but lays few, light eggs."},
+ {q:"3(b)",head:"Antibiotics only for chicken Z",marks:2,topic:"Biology · Disease and immunity",
+  question:"Chickens: W no pathogen, X viral, Y none, Z bacterial. Why give antibiotics only to Z?",
+  steps:["Antibiotics kill bacteria only — useless against viruses and no infection.","Unnecessary use drives antibiotic resistance."],
+  answer:"• Antibiotics **only kill bacteria**, so only Z (bacterial infection) benefits\n• Unnecessary antibiotic use can lead to **antibiotic resistance** developing",
+  trap:"Antibiotics do nothing to viruses — chicken X needs a different treatment."},
+ {q:"3(c)(i)",head:"Bacterial structures",marks:2,topic:"Biology · Cells",
+  question:"Link each structure to its function: cell wall, plasmid, ribosome — contains extra genes, maintains shape, site of protein synthesis.",
+  steps:["Plasmid = extra genes. Cell wall = shape. Ribosome = protein synthesis."],
+  answer:"• Cell wall → **maintains shape of the cell**\n• Plasmid → **contains extra genes**\n• Ribosome → **site of protein synthesis**",
+  trap:"Extra lines lose marks — draw exactly three lines."},
+ {q:"3(c)(ii)",head:"Decomposition in the carbon cycle",marks:3,topic:"Biology · Ecosystems",
+  question:"Figure 3.1 carbon cycle: bacteria are involved in process A (dead organisms → atmosphere). Name A and explain why it matters in food chains.",
+  steps:["Process A is decomposition.","It releases CO₂ and nutrients trapped in dead matter, for photosynthesis by producers."],
+  answer:"Name: **decomposition**.\n• Bacteria/decomposers **release carbon dioxide and nutrients** trapped in dead organisms\n• These are used for **photosynthesis by producers**, transferring carbon through food chains",
+  trap:"Not respiration — the process breaking down dead matter is decomposition."},
+ {q:"4(a)",head:"Sexual reproduction sentences",marks:3,topic:"Biology · Reproduction",
+  question:"Complete: fertilisation is fusion of the … of two gametes to form a …; gametes have 23 chromosomes so they are …",
+  steps:["Nuclei fuse; the diploid cell formed is a zygote; half chromosome number = haploid."],
+  answer:"Fusion of the **nuclei** of two gametes to form a **zygote**; gametes are **haploid**.",
+  trap:"Not embryo (later stage) and not chromosomes — nuclei fuse."},
+ {q:"4(b)(i)",head:"Egg cell adaptations",marks:2,topic:"Biology · Reproduction",
+  question:"Explain how a human egg cell is adapted for its function.",
+  steps:["Energy stores in cytoplasm for the early embryo.","Jelly coat changes after fertilisation so only one sperm enters."],
+  answer:"• **Energy/nutrient stores** in the cytoplasm for the developing embryo\n• **Jelly coat that changes after fertilisation**, allowing only one sperm to enter",
+  trap:"Egg cells have no cell wall — do not write that."},
+ {q:"4(b)(ii)",head:"Male vs female gametes",marks:3,topic:"Biology · Reproduction",
+  question:"Table 4.1: male gamete 0.05 mm, 100 million per event; female 0.1 mm, 1 per event. Describe three differences using table and knowledge.",
+  steps:["Size and number from the table.","Plus one knowledge point: motility, acrosome, flagellum, mitochondria, jelly coat, energy store, X/Y."],
+  answer:"• Female gametes are **bigger** than male gametes\n• **Many more male gametes** are produced than female gametes\n• Male gametes are **motile** (have a flagellum and acrosome); female gametes have a **jelly coat and energy store**",
+  trap:"Copying numbers from the table earns nothing — state the difference in words."},
+ {q:"4(c)(i)",head:"Asexual reproduction defined",marks:2,topic:"Biology · Reproduction",
+  question:"Describe asexual reproduction.",
+  steps:["One parent, genetically identical offspring."],
+  answer:"Asexual reproduction produces **genetically identical offspring** from **one parent**.",
+  trap:"No fusion of gametes — that is sexual reproduction."},
+ {q:"4(c)(ii)",head:"Disadvantage of asexual reproduction",marks:1,topic:"Biology · Reproduction",
+  question:"Explain one disadvantage of asexual reproduction to a wild population.",
+  steps:["No genetic variation means no adaptation if environment changes or disease strikes."],
+  answer:"**No genetic variation**, so the population may be **unable to adapt** to environmental change (e.g. one disease could wipe out all of them).",
+  trap:"Link variation to survival — 'they are all the same' alone is not enough."},
+ {q:"5(a)",head:"Solid nitrogen particles",marks:2,topic:"Chemistry · Particles",
+  question:"Describe arrangement and movement of molecules in solid nitrogen.",
+  steps:["Solid: regular, close together. Movement: vibrate about fixed positions."],
+  answer:"• Arrangement: **regular / close together** (lattice)\n• Movement: **vibrate** about fixed positions",
+  trap:"Never 'don't move' — solid particles vibrate."},
+ {q:"5(b)",head:"Hydrogen diffuses faster",marks:2,topic:"Chemistry · Particles",
+  question:"Relative rate of diffusion of hydrogen is greater than nitrogen. Explain why.",
+  steps:["Hydrogen has smaller Mr / less mass.","So its molecules move faster at the same temperature."],
+  answer:"• Hydrogen has a **smaller relative molecular mass** than nitrogen\n• So hydrogen molecules **move faster** and diffuse more quickly",
+  trap:"Say smaller Mr, not just 'lighter'."},
+ {q:"5(c)",head:"Oxygen in air",marks:1,topic:"Chemistry · Air",
+  question:"Clean dry air is about 78% nitrogen. State percentage of oxygen.",
+  steps:["Memorised composition of air."],
+  answer:"**21%**",
+  trap:"The remaining ~1% is argon and other gases, not oxygen."},
+ {q:"5(d)(i)",head:"Oxides of nitrogen in engines",marks:1,topic:"Chemistry · Air",
+  question:"Describe how oxides of nitrogen form in car engines.",
+  steps:["High temperature makes nitrogen and oxygen from air react."],
+  answer:"**Nitrogen and oxygen from the air react** at the **high temperatures** in the engine.",
+  trap:"The nitrogen comes from air, not from the fuel."},
+ {q:"5(d)(ii)",head:"Catalytic converter equation",marks:2,topic:"Chemistry · Air",
+  question:"Complete: 2CO + … → … + … for the catalytic converter reaction.",
+  steps:["CO reduces NO to N₂, itself oxidised to CO₂. Balance: 2CO + 2NO → 2CO₂ + N₂."],
+  answer:"**2CO + 2NO → 2CO₂ + N₂**",
+  trap:"One mark for formulae, one for balancing — check atoms both sides."},
+ {q:"5(e)",head:"Dot-and-cross N₂",marks:2,topic:"Chemistry · Bonding",
+  question:"Complete dot-and-cross diagram for nitrogen, N₂, outer-shell electrons only.",
+  steps:["Each N has 5 outer electrons; they share three pairs (triple bond).","Each atom ends with 8 outer electrons: 3 shared pairs + 1 lone pair."],
+  answer:"Draw **three shared pairs** of electrons between the two N atoms (triple bond), with **one lone pair** on each nitrogen — 8 outer electrons around each atom.",
+  trap:"Single or double bond loses marks — nitrogen needs a triple bond for full shells."},
+ {q:"6(a)",head:"Copper vs potassium",marks:2,topic:"Chemistry · Periodic Table",
+  question:"Tick two correct differences: copper lower melting point / softer / more dense / less reactive / less strong than potassium.",
+  steps:["Transition metals: dense, unreactive, hard, high melting point vs Group I."],
+  answer:"Tick: **copper is more dense** and **copper is less reactive**.",
+  trap:"Tick exactly two — extra ticks cancel marks."},
+ {q:"6(b)",head:"Why neon is unreactive",marks:2,topic:"Chemistry · Periodic Table",
+  question:"Neon atomic number 10. Explain why neon does not form compounds, using electrons.",
+  steps:["Configuration 2.8 — full outer shell.","No need to lose, gain or share electrons."],
+  answer:"• Neon atoms have a **full outer shell** of electrons (2.8)\n• So they do **not need to lose, gain or share electrons**",
+  trap:"'It is in Group 8' alone earns nothing — talk about electrons."},
+ {q:"6(c)",head:"Where is element X?",marks:1,topic:"Chemistry · Periodic Table",
+  question:"Element X: blue-grey solid, does not conduct electricity, forms acidic oxide. Which section A/B/C/D of the Periodic Table outline?",
+  steps:["Non-conductor + acidic oxide = non-metal.","Non-metals are on the right-hand side, section C."],
+  answer:"**C** (right-hand non-metal section)",
+  trap:"Acidic oxide and no conduction rule out metals and noble gases."},
+ {q:"6(d)",head:"Magnesium electronic configuration",marks:1,topic:"Chemistry · Atoms",
+  question:"Magnesium atom: atomic number 12, mass number 24. Complete diagram of electronic configuration.",
+  steps:["12 electrons fill shells 2, then 8, then 2."],
+  answer:"**2.8.2** — 2 electrons in first shell, 8 in second, 2 in outer shell.",
+  trap:"Mass number is a distractor — electrons = atomic number for a neutral atom."},
+ {q:"6(e)",head:"Why magnesium is malleable",marks:1,topic:"Chemistry · Bonding",
+  question:"Describe how structure and bonding of magnesium makes it malleable.",
+  steps:["Layers of ions slide over each other without breaking metallic bonds."],
+  answer:"**Layers of ions slide over each other easily** when a force is applied.",
+  trap:"Say ions/atoms, never molecules, for a metal."},
+ {q:"6(f)(i)",head:"Bonding in MgO",marks:1,topic:"Chemistry · Bonding",
+  question:"State type of bonding in magnesium oxide.",
+  steps:["Metal + non-metal = ionic."],
+  answer:"**Ionic**",
+  trap:"Magnesium oxide is not covalent — electrons are transferred."},
+ {q:"6(f)(ii)",head:"Mg and O bonding in electrons",marks:3,topic:"Chemistry · Bonding",
+  question:"Describe what happens when a magnesium atom bonds with an oxygen atom, using electrons.",
+  steps:["Mg loses 2 electrons; O gains 2 electrons.","Forms Mg²⁺ and O²⁻; opposite charges attract."],
+  answer:"• Magnesium atom **loses two electrons**\n• Oxygen atom **gains two electrons**\n• Forming **Mg²⁺ and O²⁻ ions** that **attract** each other",
+  trap:"State two electrons — 'loses electrons' without the number loses a mark."},
+ {q:"7(a)",head:"State symbol for sulfur",marks:1,topic:"Chemistry · Rates",
+  question:"Complete state symbol: Na₂S₂O₃(aq) + 2HCl(aq) → 2NaCl(aq) + H₂O(l) + SO₂(g) + S(…)",
+  steps:["Sulfur forms a yellow solid precipitate — that is what makes the mixture cloudy."],
+  answer:"S**(s)**",
+  trap:"The solid sulfur is the whole point of the disappearing-cross experiment."},
+ {q:"7(b)(i)",head:"Fastest concentration",marks:1,topic:"Chemistry · Rates",
+  question:"Times for cross to disappear: A 42 s, B 71 s, C 124 s, D 63 s. Which concentration gave fastest reaction?",
+  steps:["Shortest time = fastest rate."],
+  answer:"**A** (42 s)",
+  trap:"Shortest time, not longest, is fastest."},
+ {q:"7(b)(ii)",head:"Least concentrated solution",marks:2,topic:"Chemistry · Rates",
+  question:"Identify least concentrated solution and explain.",
+  steps:["Longest time = slowest reaction = lowest concentration."],
+  answer:"**C** — it took the **longest time** (124 s), so the reaction was slowest, meaning lowest concentration.",
+  trap:"Explain with time/rate, not just the letter."},
+ {q:"7(c)",head:"Why distilled water",marks:1,topic:"Chemistry · Rates",
+  question:"Explain why distilled water is used to dilute, rather than tap water.",
+  steps:["Tap water contains impurities that could affect the reaction."],
+  answer:"Distilled water **contains fewer impurities** (is pure), so nothing else affects the rate.",
+  trap:"Answer about distilled water's purity, not dirt."},
+ {q:"7(d)(i)",head:"Time at 40 °C prediction",marks:1,topic:"Chemistry · Rates",
+  question:"Concentration C repeated at 40 °C instead of 25 °C. Suggest time for cross to disappear.",
+  steps:["Higher temperature = faster reaction = less than 124 s."],
+  answer:"Any time **less than 124 s** (e.g. about 60 s).",
+  trap:"Must be below 124 s — heating always speeds this reaction up."},
+ {q:"7(d)(ii)",head:"Collision theory explanation",marks:3,topic:"Chemistry · Rates",
+  question:"Explain using collision theory why the time is shorter at 40 °C.",
+  steps:["Particles have more kinetic energy, move faster.","More particles have activation energy; collisions more frequent and more successful."],
+  answer:"• Molecules have **higher average kinetic energy** and move faster\n• **More molecules have activation energy**\n• **Frequency of successful collisions is higher**, so reaction is faster",
+  trap:"'More collisions' alone is not enough — say more frequent / per second, and successful."},
+ {q:"7(e)",head:"Sulfur dioxide pollution",marks:2,topic:"Chemistry · Air",
+  question:"Complete: sulfur dioxide is produced from the … of fossil fuels which contain … compounds.",
+  steps:["Burning sulfur-containing fuels releases SO₂."],
+  answer:"From the **combustion** (burning) of fossil fuels containing **sulfur** compounds.",
+  trap:"Sulfur, not sulfuric — name the element in the fuel."},
+ {q:"8(a)(i)",head:"Reactant A making ethanol",marks:1,topic:"Chemistry · Organic",
+  question:"Figure 8.1: ethene + reactant A with acid catalyst → ethanol. Name reactant A.",
+  steps:["Ethene + steam → ethanol (hydration)."],
+  answer:"**Steam** (water vapour)",
+  trap:"Hydration adds water across the double bond."},
+ {q:"8(a)(ii)",head:"Drawing poly(ethene)",marks:2,topic:"Chemistry · Organic",
+  question:"Draw structure of poly(ethene) in the box.",
+  steps:["Double bond opens; repeating –CH₂–CH₂– unit with continuation bonds.","Brackets with n, or several units joined."],
+  answer:"Draw repeating unit **–[CH₂–CH₂]ₙ–** with **single bond** between carbons, two H on each carbon, and **continuation bonds** through the brackets.",
+  trap:"Any C=C double bond in the polymer loses marks — addition polymerisation removes it."},
+ {q:"8(a)(iii)",head:"Bromine test colour change",marks:1,topic:"Chemistry · Organic",
+  question:"State colour change when orange aqueous bromine is added to ethene.",
+  steps:["Bromine adds across C=C; orange colour disappears."],
+  answer:"**Orange to colourless** (decolourised)",
+  trap:"Say colourless, not clear or transparent."},
+ {q:"8(b)",head:"Ethane combustion equation",marks:2,topic:"Chemistry · Organic",
+  question:"Write balanced symbol equation for complete combustion of ethane, C₂H₆.",
+  steps:["C₂H₆ + O₂ → CO₂ + H₂O. Balance C, then H, then O: 2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O."],
+  answer:"**2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O**",
+  trap:"Balance with big numbers in front, never change formulae."},
+ {q:"8(c)(i)",head:"Fraction chain length trend",marks:1,topic:"Chemistry · Organic",
+  question:"Describe how chain length of fractions changes from bottom to top of fractionating column.",
+  steps:["Short chains boil low and rise to top; long chains stay at bottom."],
+  answer:"Chain length **decreases** from bottom to top (shorter molecules at the top).",
+  trap:"Bottom = bitumen, longest chains; top = refinery gas, shortest."},
+ {q:"8(c)(ii)",head:"Use of naphtha",marks:1,topic:"Chemistry · Organic",
+  question:"State one use for the naphtha fraction.",
+  steps:["Naphtha is a chemical feedstock."],
+  answer:"**Chemical feedstock** — making chemicals/plastics (or solvent).",
+  trap:"'Fuel' unqualified is not accepted for naphtha."},
+ {q:"9(a)",head:"Speed vs velocity",marks:2,topic:"Physics · Motion",
+  question:"State the difference between speed and velocity.",
+  steps:["Speed scalar, magnitude only. Velocity vector, magnitude and direction."],
+  answer:"• **Speed** has magnitude only (scalar)\n• **Velocity** has magnitude **and direction** (vector)",
+  trap:"One mark each — define both."},
+ {q:"9(b)(i)",head:"Motion 0–10 s from graph",marks:1,topic:"Physics · Motion",
+  question:"Velocity–time graph Figure 9.1. Describe motion between 0 and 10 seconds.",
+  steps:["Curve gradient decreases: acceleration is decreasing/non-constant."],
+  answer:"**Non-constant (decreasing) acceleration** — speeding up, but acceleration getting smaller.",
+  trap:"Not constant acceleration — the graph is curved, not straight."},
+ {q:"9(b)(ii)",head:"Acceleration from gradient",marks:2,topic:"Physics · Motion",
+  question:"Calculate acceleration between 15 and 30 seconds from Figure 9.1.",
+  steps:["a = (v−u)/t. Read velocities: at 15 s ≈1.25 m/s, at 30 s = 2.0 m/s.","a = (2.0−1.25) ÷ 15."],
+  answer:"a = **0.050 m/s²**",
+  trap:"Use gradient between 15 and 30 s, not velocity ÷ time from origin."},
+ {q:"9(c)(i)",head:"Friction force",marks:3,topic:"Physics · Forces",
+  question:"Car mass 1.2 kg, acceleration 5.0 m/s², driving force 10.5 N. Calculate friction forces.",
+  steps:["Resultant force = ma = 1.2 × 5.0 = 6.0 N.","Friction = driving − resultant = 10.5 − 6.0."],
+  answer:"Resultant = **6.0 N**; friction = 10.5 − 6.0 = **4.5 N**",
+  trap:"Driving force is not resultant force — friction opposes it."},
+ {q:"9(c)(ii)",head:"Maximum velocity from KE",marks:2,topic:"Physics · Energy",
+  question:"At maximum velocity kinetic energy is 2.2 J, mass 1.2 kg. Calculate maximum velocity.",
+  steps:["E = ½mv², so v² = 2E/m = 4.4 ÷ 1.2 = 3.67.","v = √3.67."],
+  answer:"v = **1.9 m/s**",
+  trap:"Rearrange and square-root — do not just divide energy by mass."},
+ {q:"10(a)(i)",head:"Use of ultraviolet",marks:1,topic:"Physics · Waves",
+  question:"State one use of ultraviolet radiation.",
+  steps:["Any standard use: detecting fake bank notes, sterilisation, security marking, sun tanning."],
+  answer:"**Detecting fake bank notes** (or sterilising equipment / security marking).",
+  trap:"Pick one clear use, not a vague 'in hospitals'."},
+ {q:"10(a)(ii)",head:"Harm from ultraviolet",marks:1,topic:"Physics · Waves",
+  question:"State one harmful effect of ultraviolet radiation.",
+  steps:["Damages skin/eye cells; sunburn; skin cancer."],
+  answer:"**Damage to skin cells / sunburn / skin cancer** (or eye damage).",
+  trap:"'Cancer' unqualified is too vague — say skin cancer."},
+ {q:"10(b)(i)",head:"Longitudinal wave sentence",marks:2,topic:"Physics · Waves",
+  question:"Complete: in a longitudinal wave, direction of … is … to direction of propagation.",
+  steps:["Particles vibrate parallel to energy transfer."],
+  answer:"Direction of **vibration** is **parallel** to direction of propagation.",
+  trap:"Parallel = longitudinal; perpendicular = transverse."},
+ {q:"10(b)(ii)",head:"Lowest ultrasound frequency",marks:1,topic:"Physics · Waves",
+  question:"State lowest frequency of ultrasound, with unit.",
+  steps:["Above human hearing limit 20 000 Hz."],
+  answer:"**20 000 Hz** (20 kHz)",
+  trap:"Include the unit — a number alone loses the mark."},
+ {q:"10(b)(iii)",head:"Compressions pressure",marks:2,topic:"Physics · Waves",
+  question:"State and explain pressure difference between compressions and rarefactions.",
+  steps:["Compressions: particles closer, pressure greater. Rarefactions: particles further apart, pressure lower."],
+  answer:"• At **compressions pressure is greater** because particles are **closer together**\n• At **rarefactions pressure is lower** because particles are **further apart**",
+  trap:"Link pressure to particle spacing, not particle density wording alone."},
+ {q:"10(c)",head:"Converging lens ray diagram",marks:3,topic:"Physics · Light",
+  question:"Complete ray diagram Figure 10.1 to find image location; mark image with arrow.",
+  steps:["Ray through centre of lens goes straight.","Ray parallel to axis refracts through principal focus F.","Image where rays cross: inverted arrow below axis."],
+  answer:"Draw **two correct rays** from top of object (one through lens centre undeviated, one parallel then through F); mark **inverted image arrow** where they cross, between principal axis and crossing point.",
+  trap:"Image is inverted and on opposite side of lens — arrow must point down."},
+ {q:"11(a)(i)",head:"Resistance and length",marks:1,topic:"Physics · Electricity",
+  question:"State change in resistance of metal wire when length doubles.",
+  steps:["Resistance proportional to length."],
+  answer:"Resistance **doubles**.",
+  trap:"Say doubles, not just increases."},
+ {q:"11(a)(ii)",head:"Resistance and area",marks:1,topic:"Physics · Electricity",
+  question:"Wire A length 45 m resistance 12.6 Ω. Wire B same metal/length, twice cross-sectional area. Resistance of B?",
+  steps:["Double area halves resistance: 12.6 ÷ 2."],
+  answer:"**6.3 Ω**",
+  trap:"Thicker wire = lower resistance."},
+ {q:"11(b)(i)",head:"Total resistance circuit",marks:3,topic:"Physics · Electricity",
+  question:"3.6 V cell across 40 Ω in series with two 20 Ω in parallel (Figure 11.1). Calculate total resistance.",
+  steps:["Parallel pair: 1/R = 1/20+1/20, so R = 10 Ω.","Add series 40 Ω: total 50 Ω."],
+  answer:"Parallel section = **10 Ω**; total = 10 + 40 = **50 Ω**",
+  trap:"Do parallel first, then add series resistor."},
+ {q:"11(b)(ii)",head:"Current at point X",marks:2,topic:"Physics · Electricity",
+  question:"Calculate current at point X (in one parallel branch). Use total resistance 50 Ω, cell 3.6 V.",
+  steps:["Total current I = V/R = 3.6 ÷ 50 = 0.072 A.","X is in one of two equal branches, so half: 0.036 A."],
+  answer:"Total current **0.072 A**; current at X = **0.036 A**",
+  trap:"X is not in main line — current splits equally between identical branches."},
+ {q:"11(c)",head:"Energy supplied in a minute",marks:2,topic:"Physics · Electricity",
+  question:"3.6 V cell, current 0.18 A. Calculate energy supplied in 1 minute.",
+  steps:["E = VIt = 3.6 × 0.18 × 60."],
+  answer:"E = **39 J**",
+  trap:"Convert 1 minute to 60 seconds."},
+ {q:"12(a)(i)",head:"Protons and neutrons in uranium",marks:1,topic:"Physics · Nuclear",
+  question:"Nuclide notation ²³⁵₉₂U. State number of protons and neutrons.",
+  steps:["Bottom number = protons 92. Neutrons = 235 − 92 = 143."],
+  answer:"Protons = **92**, neutrons = **143**",
+  trap:"Order matters: protons first, then neutrons."},
+ {q:"12(a)(ii)",head:"Nuclear charge",marks:1,topic:"Physics · Nuclear",
+  question:"State relative charge on nucleus of this isotope.",
+  steps:["Each proton +1, neutrons 0, so +92."],
+  answer:"**+92**",
+  trap:"Electrons are not in nucleus — do not cancel charge."},
+ {q:"12(a)(iii)",head:"Nuclear fission described",marks:1,topic:"Physics · Nuclear",
+  question:"Describe process of nuclear fission.",
+  steps:["Large nucleus splits into smaller nuclei."],
+  answer:"**Splitting of a (large) nucleus** into smaller nuclei.",
+  trap:"Fission = splitting; fusion = joining."},
+ {q:"12(b)",head:"Background radiation source",marks:1,topic:"Physics · Nuclear",
+  question:"State significant source of background radiation from outside Earth.",
+  steps:["Cosmic rays from space / Sun / exploding stars."],
+  answer:"**Cosmic rays**",
+  trap:"Not sunlight — cosmic rays are the ionising radiation from space."},
+ {q:"12(c)",head:"Reaction in the Sun",marks:2,topic:"Physics · Astrophysics",
+  question:"Describe most common nuclear reaction in the Sun.",
+  steps:["Nuclear fusion: hydrogen nuclei join to form helium."],
+  answer:"**Nuclear fusion** of **hydrogen into helium**.",
+  trap:"Fusion in Sun, fission in power stations — do not swap."},
+ {q:"12(d)",head:"Radio wave Moon to Earth",marks:3,topic:"Physics · Astrophysics",
+  question:"Moon orbits Earth in 27 days at 1030 m/s. Speed of light 3.0×10⁸ m/s. Calculate time for radio wave Moon to Earth.",
+  steps:["Circumference = speed × time = 1030 × 27×24×3600 ≈ 2.40×10⁹ m.","Radius = circumference ÷ 2π ≈ 3.8×10⁸ m.","Time = distance ÷ c = 3.8×10⁸ ÷ 3.0×10⁸."],
+  answer:"Orbit radius ≈ **3.8 × 10⁸ m**; time ≈ **1.3 s**",
+  trap:"Find Earth–Moon distance first from orbit; do not use circumference as distance."},
+ {q:"12(e)",head:"Big Bang Theory stated",marks:2,topic:"Physics · Astrophysics",
+  question:"State the Big Bang Theory.",
+  steps:["Universe expanded from single point of high density/temperature; still expanding; ~13.8 billion years old. Pick two."],
+  answer:"• Universe **expanded from a single point** of very high density and temperature\n• Universe is **still expanding** (age about **13.8 billion years**)",
+  trap:"Two separate points needed — expansion origin plus still expanding/age."}
  ]
 };
 };

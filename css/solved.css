@@ -3,7 +3,8 @@
    worked-through reading column. Matches the dark desk; cards expand
    smoothly, answers sit in a highlighted box, traps are yellow. */
 
-/* desk tab */
+/* desk tab — Solved lives in the paper rows and the desk tab only;
+   there is no Solved section on the Papers tab */
 .desk-tabs button{min-width:64px}
 #tabSolved{gap:6px;color:#ffd02e}
 #tabSolved svg{width:15px;height:15px;flex:none}
@@ -16,12 +17,6 @@
   .desk-bar:has(#tabSolved:not([hidden])) .desk-title,
   .desk-bar:has(#tabSolved:not([hidden])) #timerBtn{display:none}
   .desk-bar:has(#tabSolved:not([hidden])) .desk-actions{gap:5px}
-}
-@media (max-width:640px){
-  .solved-strip-grid{grid-template-columns:1fr 1fr;gap:9px}
-  .solved-strip-card{padding:13px 14px}
-  .solved-strip-card b{font-size:.92rem;line-height:1.3}
-  .solved-strip-card span{font-size:.8rem;line-height:1.35}
 }
 
 /* Solved button in paper rows, beside QP / MS */
@@ -173,23 +168,61 @@ body.solved-on .selection-bar{display:none!important}
   .solved-topic-bar{grid-column:1/-1;order:3}
 }
 
-/* Solved strip on the Papers page */
-.solved-strip{margin:34px 0 6px}
-.solved-strip-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.solved-strip-head h2{margin:0}
-.solved-strip-head p{color:#8fa0c4;font-weight:700;margin:0}
-.solved-strip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
-  gap:12px;margin-top:16px}
-.solved-strip-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;
-  font:inherit;text-align:left;cursor:pointer;color:#fff;
-  background:rgba(255,208,46,.07);border:1.5px solid rgba(255,208,46,.45);
-  border-radius:18px;padding:16px 18px;min-height:44px;
-  transition:background-color .18s,transform .12s,border-color .18s}
-.solved-strip-card:hover{background:rgba(255,208,46,.14);border-color:#ffd02e}
-.solved-strip-card:active{transform:scale(.98)}
-.solved-strip-card b{font-size:1rem;font-weight:900}
-.solved-strip-card span{color:#aebadd;font-weight:700;font-size:.88rem}
-.solved-strip-card .solved-strip-tag{display:inline-flex;align-items:center;gap:6px;
-  color:#ffd02e;font-weight:900;font-size:.8rem;letter-spacing:.04em;
-  text-transform:uppercase;margin-bottom:5px}
-.solved-strip-card .solved-strip-tag svg{width:14px;height:14px}
+/* question screenshot: the printed question, cropped from the real
+   paper — white page on the dark card, like a screenshot */
+.solved-shot{margin:14px 0 0}
+.solved-shot-view{position:relative;background:#fff;border-radius:12px;
+  overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.45);
+  border:1.5px solid rgba(255,255,255,.35)}
+.solved-shot.tall .solved-shot-view{max-height:560px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.solved-shot canvas{display:block;width:100%;height:auto;opacity:0;
+  transition:opacity .25s ease}
+.solved-shot.ready canvas{opacity:1}
+.solved-shot-loading{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;gap:10px;color:#475569;font-weight:700;
+  font-size:.9rem;padding:18px;text-align:center;background:#f8fafc}
+.solved-shot-loading .solved-spinner{border-color:rgba(8,145,201,.25);
+  border-top-color:#0891c9}
+.solved-shot-loading button{font:inherit;font-weight:800;cursor:pointer;
+  color:#0369a1;background:#e0f2fe;border:1.5px solid #38bdf8;
+  border-radius:999px;padding:6px 14px;min-height:36px}
+.solved-shot.failed .solved-shot-view{aspect-ratio:auto!important;min-height:92px}
+.solved-shot figcaption{display:flex;align-items:center;gap:10px;
+  flex-wrap:wrap;margin-top:9px}
+.solved-shot-cap{color:#8fa0c4;font-weight:700;font-size:.84rem}
+.solved-shot-btns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.solved-shot-btns button{display:inline-flex;align-items:center;gap:6px;
+  font:inherit;font-weight:800;font-size:.84rem;cursor:pointer;
+  color:#e6eefc;background:rgba(255,255,255,.08);
+  border:1.5px solid rgba(255,255,255,.22);border-radius:999px;
+  padding:7px 13px;min-height:38px;
+  transition:background-color .18s,transform .12s}
+.solved-shot-btns button:hover{background:rgba(255,255,255,.16)}
+.solved-shot-btns button:active{transform:scale(.97)}
+.solved-shot-btns svg{width:15px;height:15px;flex:none}
+/* the written-out question is the fallback if the screenshot fails;
+   with a screenshot it would only duplicate the printed question */
+.solved-card.has-shot .solved-question{display:none}
+.solved-card.has-shot.shot-failed .solved-question{display:block}
+.solved-cards.hide-questions .solved-shot{display:none}
+
+/* zoomed question overlay */
+.solved-zoom{position:fixed;inset:0;z-index:120;display:flex;
+  flex-direction:column;background:rgba(3,5,10,.94);
+  padding:14px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px),14px)}
+.solved-zoom-bar{display:flex;align-items:center;gap:12px;
+  max-width:1120px;width:100%;margin:0 auto 12px;color:#e6eefc;
+  font-weight:800}
+.solved-zoom-close{margin-left:auto;display:inline-flex;align-items:center;
+  gap:7px;font:inherit;font-weight:800;cursor:pointer;color:#15161c;
+  background:#ffd02e;border:1.5px solid #ffd02e;border-radius:999px;
+  padding:9px 17px;min-height:42px}
+.solved-zoom-close svg{width:16px;height:16px}
+.solved-zoom-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;border-radius:14px}
+.solved-zoom-scroll img{display:block;width:100%;max-width:1120px;
+  margin:0 auto;background:#fff;border-radius:8px}
+@media (prefers-reduced-motion:reduce){
+  .solved-shot canvas{transition:none}
+}
