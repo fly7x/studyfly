@@ -171,7 +171,8 @@ function fileRef(d){
 function finderHTML(d,kind){
   const official=OFFICIAL_PAGES[d.code];
   const unreleased=isUnreleased(d.year,d.sess);
-  const docName=kind==="ms"?"mark scheme":"question paper";
+  const docName=kind==="ms"?"mark scheme":kind==="gt"?"grade thresholds":
+    kind==="er"?"examiner report":"question paper";
   return `<div class="finder-card">
     <span class="avail-badge">${unreleased?"Not yet released":"Unavailable in paperfly"}</span>
     <h3>${esc(d.subject)} ${esc(d.code)} Paper ${d.paper}${d.variant||""}</h3>
@@ -576,31 +577,54 @@ function clearRealPane(paneId,wrapId){
   wrap.querySelectorAll(".pdf-pages,.gviewer-frame,.real-frame").forEach(el=>el.remove());
   const status=pane.querySelector(".pdf-status");if(status)status.remove();
 }
+/* Grade thresholds and the examiner report are separate documents,
+   not main tabs: the tabs always read QP | MS | Solved, the extra
+   documents live in the ... menu (and the small links in paper
+   rows), and the desk title names whichever document is showing.
+   Tapping QP always goes back to the question paper. */
+function deskExtraType(d){
+  return d&&(d.type==="gt"||d.type==="er")?d.type:null;
+}
+function deskExtraName(type){
+  return type==="gt"?"Thresholds":type==="er"?"Examiner report":null;
+}
+function syncDeskTitle(){
+  if(typeof lastOpened!=="undefined"&&lastOpened.uploaded)return;
+  const d=currentDoc,extra=deskExtraType(d);
+  const solvedOn=document.body.classList.contains("solved-on");
+  const msOnly=typeof activePane!=="undefined"&&activePane==="ms"&&!split;
+  $("#wsTitle").textContent=extra&&!solvedOn&&!msOnly
+    ?`${deskExtraName(extra)} · ${d.sess} ${d.year}`
+    :`Paper ${d.paper}${d.variant||""} · ${d.sess} ${d.year}`;
+}
 function renderDocs(){
   const d=currentDoc;
   const real=realFor(d.code,d.year,d.sess,d.paper,d.variant);
   const leftUrl=real?(d.type==="er"?real.er:d.type==="gt"?real.gt:real.qp):null;
-  $("#wsTitle").textContent=`Paper ${d.paper}${d.variant||""} · ${d.sess} ${d.year}`;
+  syncDeskTitle();
   const orig=$("#wsOpenOrig");
   if(real&&leftUrl){orig.href=leftUrl;orig.hidden=false}else orig.hidden=true;
   $("#wsSub").textContent=`${d.subject} ${d.code} · ${d.qual}${real?"":" · "+(isUnreleased(d.year,d.sess)?"not yet released":"unavailable in paperfly")}`;
+  $("#panePaper").setAttribute("aria-label",deskExtraName(deskExtraType(d))||"Question paper");
   $("#paneMs").setAttribute("aria-label","Mark scheme");
-  $("#tabPaper").textContent=d.type==="er"?"Report":d.type==="gt"?"Thresholds":"QP";
+  $("#tabPaper").textContent="QP";
   $("#tabMs").textContent="MS";
+  if(typeof syncDeskMenu==="function")syncDeskMenu();
   if(typeof syncSolvedTab==="function")syncSolvedTab();
   if(!$("#view-workspace").classList.contains("on"))return;
-  if(real&&leftUrl){
+  if(real){
     const msFirst=d.type==="ms"&&real.ms;
-    const loadPaper=()=>{setRealPane("#panePaper","#wrapPaper",leftUrl,`${d.subject} ${d.code} Paper ${d.paper}${d.variant} ${d.type.toUpperCase()}`);$("#docPaper").innerHTML=""};
-    const loadMs=()=>{setRealPane("#paneMs","#wrapMs",real.ms,`${d.subject} ${d.code} Paper ${d.paper}${d.variant} mark scheme`);$("#docMs").innerHTML=""};
-    if(msFirst){loadMs();loadPaper()}else{loadPaper();if(real.ms)loadMs()}
-    if(!real.ms){
-      clearRealPane("#paneMs","#wrapMs");
-      $("#docMs").innerHTML=finderHTML(d,"ms");
-    }
+    const loadPaper=()=>{
+      if(leftUrl){setRealPane("#panePaper","#wrapPaper",leftUrl,`${d.subject} ${d.code} Paper ${d.paper}${d.variant} ${d.type.toUpperCase()}`);$("#docPaper").innerHTML=""}
+      else{clearRealPane("#panePaper","#wrapPaper");
+        $("#docPaper").innerHTML=finderHTML(d,deskExtraType(d)||"qp")}};
+    const loadMs=()=>{
+      if(real.ms){setRealPane("#paneMs","#wrapMs",real.ms,`${d.subject} ${d.code} Paper ${d.paper}${d.variant} mark scheme`);$("#docMs").innerHTML=""}
+      else{clearRealPane("#paneMs","#wrapMs");$("#docMs").innerHTML=finderHTML(d,"ms")}};
+    if(msFirst){loadMs();loadPaper()}else{loadPaper();loadMs()}
   }else{
     clearRealPane("#panePaper","#wrapPaper");clearRealPane("#paneMs","#wrapMs");
-    $("#docPaper").innerHTML=finderHTML(d,"qp");
+    $("#docPaper").innerHTML=finderHTML(d,deskExtraType(d)||"qp");
     $("#docMs").innerHTML=finderHTML(d,"ms");
   }
   $$("[data-finder-upload]").forEach(b=>b.onclick=()=>$("#pdfInput").click());
@@ -648,8 +672,16 @@ function showTab(which){
     lastOpened.doc.type=which==="ms"?"ms":(currentDoc.type==="er"||currentDoc.type==="gt"?currentDoc.type:"qp");
     renderContinue();saveState();
   }
-  $("#tabPaper").classList.toggle("on",which==="paper");
+  /* thresholds/report showing in the left pane: no main tab is on,
+     QP | MS | Solved are the way back to the paper */
+  const extraShowing=which==="paper"&&deskExtraType(currentDoc)&&
+    !(lastOpened&&lastOpened.uploaded);
+  $("#tabPaper").classList.toggle("on",which==="paper"&&!extraShowing);
   $("#tabMs").classList.toggle("on",which==="ms");
+  $("#tabPaper").setAttribute("aria-selected",which==="paper"&&!extraShowing?"true":"false");
+  $("#tabMs").setAttribute("aria-selected",which==="ms"?"true":"false");
+  const solvedTab=$("#tabSolved");
+  if(solvedTab)solvedTab.setAttribute("aria-selected","false");
   rightMode="ms";
   activePane=which==="ms"?"ms":"paper";
   if(!split){
@@ -657,6 +689,7 @@ function showTab(which){
     $("#paneMs").classList.toggle("hidden",which==="paper");
   }
   if(pdfState[activePane].url)boostPdfFetch(pdfState[activePane].url);
+  syncDeskTitle();
   syncDeskMenu();
   requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");applyZoom("paper");applyZoom("ms");updatePageVal();syncUndo();syncZoomPill()});
 }
@@ -673,9 +706,23 @@ function setSplit(on){
     if($("#tabPaper").classList.contains("on")){/* keep paper tab, ms beside it */}}
   else{$("#panePaper").style.flex="";$("#paneMs").style.flex="";
     showTab($("#tabMs").classList.contains("on")?"ms":"paper");}
+  syncDeskTitle();syncDeskMenu();
   requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");applyZoom("paper");applyZoom("ms");updatePageVal();syncZoomPill()});
 }
-$("#tabPaper").onclick=()=>showTab("paper");
+/* Swap the left pane between the question paper and a separate
+   document (grade thresholds / examiner report) without reopening
+   the paper: timer, Mark done and the MS pane all stay as they are. */
+function switchDeskDoc(type){
+  if(lastOpened&&lastOpened.uploaded){showTab("paper");return}
+  const cur=deskExtraType(currentDoc)||"qp";
+  if(cur===type){showTab("paper");return}
+  currentDoc={...currentDoc,type};
+  beginAnnotationSession(annotationIdentityForDoc(currentDoc));
+  zoom.paper=1;$("#scrollPaper").scrollTop=0;
+  renderDocs();
+  showTab("paper");
+}
+$("#tabPaper").onclick=()=>switchDeskDoc("qp");
 $("#tabMs").onclick=()=>showTab("ms");
 $("#splitToggle").onclick=()=>setSplit(!split);
 (function(){
@@ -883,10 +930,18 @@ function inkId(){
 function annotationIdentityForDoc(d){
   const leftType=(d.type==="er"||d.type==="gt")?d.type:"qp";
   return{key:["paper",d.board||"",d.qual||"",d.code||"",d.year||"",d.sess||"",
-      d.paper||"",d.variant||"",leftType].join("|"),
-    meta:cloneInk(d),uploaded:false};
+      d.paper||"",d.variant||""].join("|"),
+    leftType,meta:cloneInk(d),uploaded:false};
 }
-function annotationRecordKey(identity,k){return identity.key+"|"+k}
+/* Ink is stored per document: the left pane under qp/gt/er, the mark
+   scheme always under qp, so MS notes survive a trip to the grade
+   thresholds and back. Record keys match the old format exactly
+   (base|qp|paper, base|gt|paper, base|qp|ms), so saved notes from
+   before this change still load. Uploads keep their old keys too. */
+function annotationRecordKey(identity,k){
+  if(!identity.leftType)return identity.key+"|"+k;
+  return identity.key+"|"+(k==="ms"?"qp":identity.leftType)+"|"+k;
+}
 function setInkSaveStatus(msg){
   const el=$("#inkSaveStatus");if(el)el.textContent=msg;
 }
@@ -981,15 +1036,26 @@ function flushAnnotationSaves(){
 }
 async function loadAnnotationPane(k,token,identity){
   const record=await readAnnotationRecord(annotationRecordKey(identity,k));
-  if(token!==annotationLoadToken||annotationDoc.key!==identity.key)return;
-  const loaded=record&&Array.isArray(record.objects)?record.objects:[];
+  /* MS notes written while thresholds/report were open used to save
+     under that document; fold them into the one MS record. */
+  let legacyMs=[];
+  if(k==="ms"&&identity.leftType&&identity.leftType!=="qp"){
+    const legacy=await readAnnotationRecord(
+      identity.key+"|"+identity.leftType+"|ms").catch(()=>null);
+    if(legacy&&Array.isArray(legacy.objects))legacyMs=legacy.objects;
+  }
+  if(token!==annotationLoadToken||annotationDoc.key!==identity.key||
+     (annotationDoc.leftType||null)!==(identity.leftType||null))return;
+  const loaded=(record&&Array.isArray(record.objects)?record.objects:[]).slice();
+  const loadedIdSet=new Set(loaded.map(o=>o.id));
+  legacyMs.forEach(o=>{if(!loadedIdSet.has(o.id))loaded.push(o)});
   const pending=inkState[k].objects;
   const loadedIds=new Set(loaded.map(o=>o.id));
   inkState[k].objects=loaded.concat(pending.filter(o=>!loadedIds.has(o.id)));
   inkState[k].undo=[];inkState[k].redo=[];
   annotationReady[k]=true;
   redrawInk(k);syncUndo();syncDeskMenu();
-  if(pending.length)scheduleAnnotationSave(k);
+  if(pending.length||legacyMs.length)scheduleAnnotationSave(k);
   if(loaded.length&&annotationRestoredToastFor!==identity.key){
     annotationRestoredToastFor=identity.key;
     toast("Saved notes restored");
@@ -1001,7 +1067,9 @@ async function loadAnnotationPane(k,token,identity){
   }else setInkSaveStatus("Notes autosave on this device");
 }
 function beginAnnotationSession(identity){
-  if(annotationDoc.key===identity.key&&annotationReady.paper&&annotationReady.ms){
+  if(annotationDoc.key===identity.key&&
+     (annotationDoc.leftType||null)===(identity.leftType||null)&&
+     annotationReady.paper&&annotationReady.ms){
     annotationDoc=identity;redrawInk("paper");redrawInk("ms");return;
   }
   flushAnnotationSaves();
@@ -2202,9 +2270,11 @@ async function renderRevisionCollection(){
   const list=$("#revisionList");
   list.innerHTML='<p class="revision-empty">Loading your revision collection…</p>';
   const records=await allAnnotationRecords();
-  const items=[];
+  const items=[],seenQmarks=new Set();
   records.forEach(record=>{
     (record.objects||[]).filter(o=>o.kind==="qmark").forEach(o=>{
+      if(o.id&&seenQmarks.has(o.id))return;
+      if(o.id)seenQmarks.add(o.id);
       items.push({record,obj:o});
     });
   });
@@ -2253,9 +2323,35 @@ $("#revisionClose").onclick=()=>{$("#revisionPop").hidden=true};
 
 /* ---------- desk menu: clear notes, download ---------- */
 function syncDeskMenu(){
+  const extra=deskExtraType(currentDoc);
+  const leftName=extra==="gt"?"Thresholds":extra==="er"?"Report":"QP";
   const clear=$("#menuClear span");
   if(clear)clear.textContent="Clear notes on this "+
-    (activePane==="ms"?"mark scheme":"document");
+    (activePane==="ms"?"mark scheme":
+     extra==="gt"?"thresholds document":
+     extra==="er"?"examiner report":"document");
+  const clearBoth=$("#menuClearBoth span");
+  if(clearBoth)clearBoth.textContent="Clear notes on "+leftName+" + MS";
+  const splitLabel=$("#menuSplit span");
+  if(splitLabel)splitLabel.textContent="Side by side "+leftName+" + MS";
+  /* grade thresholds + examiner report live here, not in the tabs;
+     each appears only when this sitting actually has the document */
+  const real=(typeof lastOpened!=="undefined"&&lastOpened.uploaded)?null
+    :realFor(currentDoc.code,currentDoc.year,currentDoc.sess,
+        currentDoc.paper,currentDoc.variant);
+  const gtBtn=$("#menuThresholds"),erBtn=$("#menuReport");
+  if(gtBtn){
+    gtBtn.hidden=!real||!real.gt;
+    gtBtn.querySelector("span").textContent=
+      (extra==="gt"?"✓ ":"")+"Grade thresholds";
+    gtBtn.setAttribute("aria-current",extra==="gt"?"true":"false");
+  }
+  if(erBtn){
+    erBtn.hidden=!real||!real.er;
+    erBtn.querySelector("span").textContent=
+      (extra==="er"?"✓ ":"")+"Examiner report";
+    erBtn.setAttribute("aria-current",extra==="er"?"true":"false");
+  }
 }
 /* Clearing is instant — no warning. A yellow pill offers to put
    the notes straight back. */
@@ -3270,6 +3366,10 @@ $("#doneBtn").onclick=e=>{
 $("#menuBtn").onclick=()=>{
   const m=$("#menuPop"),open=m.classList.toggle("show");
   $("#menuBtn").setAttribute("aria-expanded",open);syncDeskMenu()};
+$("#menuThresholds").onclick=()=>{$("#menuPop").classList.remove("show");
+  $("#menuBtn").setAttribute("aria-expanded","false");switchDeskDoc("gt")};
+$("#menuReport").onclick=()=>{$("#menuPop").classList.remove("show");
+  $("#menuBtn").setAttribute("aria-expanded","false");switchDeskDoc("er")};
 $("#menuSplit").onclick=()=>{$("#menuPop").classList.remove("show");setSplit(!split)};
 $("#menuOrig").onclick=()=>{$("#menuPop").classList.remove("show");
   const o=$("#wsOpenOrig");

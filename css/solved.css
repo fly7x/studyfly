@@ -13,10 +13,8 @@
 @media (max-width:640px){
   .desk-tabs button{min-width:0;padding:0 8px}
   #tabSolved svg{display:none}
-  /* make room for the third tab in the one-line desk bar */
-  .desk-bar:has(#tabSolved:not([hidden])) .desk-title,
-  .desk-bar:has(#tabSolved:not([hidden])) #timerBtn{display:none}
-  .desk-bar:has(#tabSolved:not([hidden])) .desk-actions{gap:5px}
+  /* the third tab fits by compacting the bar (polish.css v27) —
+     the title and timer stay visible, nothing is hidden or clipped */
 }
 
 /* Solved button in paper rows, beside QP / MS */

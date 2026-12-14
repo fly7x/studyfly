@@ -475,12 +475,17 @@ function showSolved(){
   }
   $("#tabPaper").classList.remove("on");
   $("#tabMs").classList.remove("on");
+  $("#tabPaper").setAttribute("aria-selected","false");
+  $("#tabMs").setAttribute("aria-selected","false");
   const tab=$("#tabSolved");
   tab.hidden=false;tab.classList.add("on");
+  tab.setAttribute("aria-selected","true");
   $("#panePaper").classList.add("hidden");
   $("#paneMs").classList.add("hidden");
   $("#paneSolved").classList.remove("hidden");
   document.body.classList.add("solved-on");
+  /* Solved belongs to the paper, even if thresholds were showing */
+  if(typeof syncDeskTitle==="function")syncDeskTitle();
   if(typeof lastOpened!=="undefined"&&lastOpened.started&&!lastOpened.uploaded){
     lastOpened.doc.type="solved";
     if(typeof renderContinue==="function")renderContinue();
@@ -518,7 +523,7 @@ function hideSolvedPane(){
   const pane=$("#paneSolved");
   if(pane)pane.classList.add("hidden");
   const tab=$("#tabSolved");
-  if(tab)tab.classList.remove("on");
+  if(tab){tab.classList.remove("on");tab.setAttribute("aria-selected","false")}
 }
 function syncSolvedTab(){
   const tab=$("#tabSolved");
