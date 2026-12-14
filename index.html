@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="css/glass.css">
 <link rel="stylesheet" href="css/compact.css">
 <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/solved.css">
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body>
@@ -301,6 +302,7 @@
     <div class="wrap papers-body">
       <h2 class="sec">Back to it</h2>
       <div class="back-grid" id="backToIt"></div>
+      <div id="solvedStrip"></div>
       <div class="era-note" id="eraNote"></div>
       <div id="boardSections"></div>
     </div>
@@ -338,7 +340,7 @@
       <div class="wrap">
         <div class="lib-results" id="libResults"></div>
         <section class="subject-about" id="subjectAbout"></section>
-        <p class="lib-note">Select <b>QP</b> for a question paper or <b>MS</b> for its mark scheme. Papers ending in 1, 2 and 3 (41, 42, 43) are the same paper set for different time zones; all variants the board set are listed, including Feb/March variant 2, (9-1) June variants 1–2 with a single November variant, and Edexcel regional <b>R</b> variants. Sittings that have not been released are not listed. Where no copy is available in paperfly, the row is marked unavailable and offers the board's official page and PDF upload instead.</p>
+        <p class="lib-note">Select <b>QP</b> for a question paper or <b>MS</b> for its mark scheme. Where a <b>Solved</b> button appears, the paper is worked through a question at a time, with a model answer worth every mark. Papers ending in 1, 2 and 3 (41, 42, 43) are the same paper set for different time zones; all variants the board set are listed, including Feb/March variant 2, (9-1) June variants 1–2 with a single November variant, and Edexcel regional <b>R</b> variants. Sittings that have not been released are not listed. Where no copy is available in paperfly, the row is marked unavailable and offers the board's official page and PDF upload instead.</p>
       </div>
     </div>
 
@@ -353,6 +355,7 @@
     <div class="desk-tabs" role="tablist" aria-label="Document">
       <button id="tabPaper" class="on" role="tab" aria-label="Question paper">QP</button>
       <button id="tabMs" role="tab" aria-label="Mark scheme">MS</button>
+      <button id="tabSolved" role="tab" aria-label="Solved — worked through, a question at a time" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Solved</button>
     </div>
     <div class="desk-actions">
       <button class="desk-pill" id="timerBtn" title="Exam timer — tap to start or pause">
@@ -386,6 +389,7 @@
         </div>
       </div>
     </section>
+    <section class="pane hidden" id="paneSolved" aria-label="Solved — worked-through answers"></section>
     <div class="text-pop" id="textPop" role="dialog" aria-label="Annotation editor">
       <div class="text-pop-head"><b id="textPopTitle">Text box</b>
         <button class="text-pop-close" id="textCancel" type="button" aria-label="Cancel">×</button></div>
@@ -567,6 +571,7 @@
 
 <script src="js/catalogue.js"></script>
 <script src="js/app.js"></script>
+<script src="js/solved.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/glass.js"></script>
 <script src="js/models3d.js"></script>

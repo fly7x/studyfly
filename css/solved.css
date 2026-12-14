@@ -1,0 +1,195 @@
+/* ================= paperfly Solved =================
+   Third desk tab beside QP | MS, Solved button in paper rows, and the
+   worked-through reading column. Matches the dark desk; cards expand
+   smoothly, answers sit in a highlighted box, traps are yellow. */
+
+/* desk tab */
+.desk-tabs button{min-width:64px}
+#tabSolved{gap:6px;color:#ffd02e}
+#tabSolved svg{width:15px;height:15px;flex:none}
+#tabSolved.on{color:#15161c}
+#tabSolved[hidden]{display:none!important}
+@media (max-width:640px){
+  .desk-tabs button{min-width:0;padding:0 8px}
+  #tabSolved svg{display:none}
+  /* make room for the third tab in the one-line desk bar */
+  .desk-bar:has(#tabSolved:not([hidden])) .desk-title,
+  .desk-bar:has(#tabSolved:not([hidden])) #timerBtn{display:none}
+  .desk-bar:has(#tabSolved:not([hidden])) .desk-actions{gap:5px}
+}
+@media (max-width:640px){
+  .solved-strip-grid{grid-template-columns:1fr 1fr;gap:9px}
+  .solved-strip-card{padding:13px 14px}
+  .solved-strip-card b{font-size:.92rem;line-height:1.3}
+  .solved-strip-card span{font-size:.8rem;line-height:1.35}
+}
+
+/* Solved button in paper rows, beside QP / MS */
+.paper-line .doc-btn.solved{
+  background:rgba(255,208,46,.14);border-color:#ffd02e;color:#ffd02e;
+  min-width:auto;padding:0 14px}
+.paper-line .doc-btn.solved:hover{background:rgba(255,208,46,.26)}
+@media (max-width:640px){
+  .paper-line .doc-btn.solved{padding:0 10px}
+}
+
+/* reading column replaces the PDF panes; ink dock steps aside */
+body.solved-on .desk-toolbar,
+body.solved-on .tool-hint,
+body.solved-on .selection-bar{display:none!important}
+#paneSolved{flex:1 1 auto;min-width:0}
+#paneSolved.hidden{display:none!important}
+.solved-scroll{height:100%;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:76px 16px 64px;scrollbar-width:thin}
+.solved-in{max-width:820px;margin:0 auto;animation:solved-in .32s ease both}
+@keyframes solved-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .solved-in{animation:none}
+  .solved-body{transition:none!important}
+  .solved-toggle svg{transition:none!important}
+}
+.solved-loading{display:flex;align-items:center;gap:12px;justify-content:center;
+  color:#c9d4ea;font-weight:700;padding:64px 16px;text-align:center}
+.solved-spinner{width:22px;height:22px;flex:none;border-radius:50%;
+  border:3px solid rgba(34,211,238,.25);border-top-color:#22d3ee;
+  animation:solved-spin .7s linear infinite}
+@keyframes solved-spin{to{transform:rotate(360deg)}}
+
+/* hero + strategy */
+.solved-hero{margin-bottom:18px}
+.solved-kicker{display:inline-flex;align-items:center;gap:7px;
+  color:#ffd02e;font-weight:800;font-size:.82rem;letter-spacing:.02em;
+  background:rgba(255,208,46,.12);border:1.5px solid rgba(255,208,46,.55);
+  border-radius:999px;padding:6px 13px}
+.solved-kicker svg{width:15px;height:15px}
+.solved-hero h2{color:#fff;font-size:clamp(1.7rem,4.5vw,2.5rem);
+  line-height:1.08;margin:16px 0 6px;font-weight:900;letter-spacing:-.01em}
+.solved-sub{color:#aebadd;font-weight:700;margin:0 0 14px}
+.solved-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.solved-meta span{color:#dbe7f7;font-weight:700;font-size:.85rem;
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);
+  border-radius:999px;padding:6px 12px}
+.solved-strategy{background:rgba(34,211,238,.08);
+  border:1.5px solid rgba(34,211,238,.4);border-radius:20px;padding:18px 20px}
+.solved-strategy h3{color:#7dd3fc;margin:0 0 10px;font-size:1rem;font-weight:900}
+.solved-strategy ul{margin:0;padding-left:20px;color:#e6eefc;
+  display:grid;gap:7px;line-height:1.5}
+.solved-strategy b{color:#fff}
+
+/* sticky controls */
+.solved-controls{position:sticky;top:-76px;z-index:5;
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:12px 0;margin-bottom:14px;
+  background:linear-gradient(rgba(5,7,13,.92),rgba(5,7,13,.82) 70%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.solved-ctl{font:inherit;font-weight:800;font-size:.88rem;cursor:pointer;
+  color:#e6eefc;background:rgba(255,255,255,.08);
+  border:1.5px solid rgba(255,255,255,.22);border-radius:999px;
+  padding:9px 16px;min-height:40px;
+  transition:background-color .18s,border-color .18s,transform .12s}
+.solved-ctl:hover{background:rgba(255,255,255,.15)}
+.solved-ctl:active{transform:scale(.97)}
+.solved-ctl[aria-pressed="true"]{background:#ffd02e;border-color:#ffd02e;color:#15161c}
+.solved-progress{margin-left:auto;color:#8fa0c4;font-weight:800;
+  font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* question cards */
+.solved-cards{display:grid;gap:14px}
+.solved-card{background:rgba(255,255,255,.055);
+  border:1.5px solid rgba(255,255,255,.14);border-radius:20px;
+  padding:18px 20px;content-visibility:auto;contain-intrinsic-size:auto 180px;
+  transition:border-color .2s,background-color .2s}
+.solved-card.opened{border-color:rgba(34,211,238,.5);
+  background:rgba(255,255,255,.075)}
+.solved-card-head{display:flex;align-items:flex-start;gap:12px}
+.solved-qnum{flex:none;font-weight:900;color:#15161c;background:#22d3ee;
+  border-radius:10px;padding:4px 10px;font-size:.88rem;line-height:1.35;
+  font-variant-numeric:tabular-nums}
+.solved-card-head h3{flex:1;min-width:0;color:#fff;margin:2px 0 0;
+  font-size:1.06rem;font-weight:800;line-height:1.35}
+.solved-marks{flex:none;color:#ffd02e;font-weight:900;font-size:.95rem;
+  padding-top:3px;font-variant-numeric:tabular-nums}
+.solved-question{color:#c3cfe6;line-height:1.55;margin:12px 0 0}
+.solved-question b{color:#fff}
+.solved-cards.hide-questions .solved-question{display:none}
+.solved-toggle{display:inline-flex;align-items:center;gap:8px;
+  font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;
+  color:#22d3ee;background:rgba(34,211,238,.1);
+  border:1.5px solid rgba(34,211,238,.45);border-radius:999px;
+  padding:9px 16px;min-height:42px;margin-top:14px;
+  transition:background-color .18s,transform .12s}
+.solved-toggle:hover{background:rgba(34,211,238,.2)}
+.solved-toggle:active{transform:scale(.97)}
+.solved-toggle svg{width:16px;height:16px;transition:transform .25s ease}
+.solved-card.opened .solved-toggle svg{transform:rotate(180deg)}
+.solved-body{display:grid;grid-template-rows:0fr;
+  transition:grid-template-rows .34s cubic-bezier(.4,0,.2,1)}
+.solved-card.opened .solved-body{grid-template-rows:1fr}
+.solved-body-in{overflow:hidden;min-height:0}
+.solved-steps{margin:16px 0 0;padding-left:24px;color:#dbe7f7;
+  display:grid;gap:8px;line-height:1.55}
+.solved-steps li::marker{color:#22d3ee;font-weight:900}
+.solved-steps b{color:#fff}
+.solved-answer{margin-top:16px;background:rgba(34,211,238,.13);
+  border:1.5px solid #22d3ee;border-radius:16px;padding:14px 18px 16px}
+.solved-answer-label{display:block;color:#22d3ee;font-weight:900;
+  font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.solved-answer p{margin:0 0 7px;color:#fff;line-height:1.55;font-weight:600}
+.solved-answer p:last-child{margin-bottom:0}
+.solved-answer ul{margin:0;padding-left:20px;color:#fff;
+  display:grid;gap:6px;line-height:1.55;font-weight:600}
+.solved-answer b{color:#a5f3fc}
+.solved-trap{display:flex;gap:11px;align-items:flex-start;margin-top:14px;
+  background:rgba(255,208,46,.13);border:1.5px solid rgba(255,208,46,.65);
+  border-radius:16px;padding:13px 16px}
+.solved-trap svg{width:20px;height:20px;flex:none;color:#ffd02e;margin-top:1px}
+.solved-trap p{margin:0;color:#fde68a;line-height:1.55}
+.solved-trap b{color:#ffd02e}
+.solved-revise{margin:14px 0 2px;color:#8fa0c4;font-size:.9rem;font-weight:700}
+.solved-revise b{color:#c3cfe6}
+
+/* topic breakdown + disclaimer */
+.solved-topics{margin-top:26px;background:rgba(255,255,255,.055);
+  border:1.5px solid rgba(255,255,255,.14);border-radius:20px;padding:20px}
+.solved-topics h3{color:#fff;margin:0 0 16px;font-size:1.05rem;font-weight:900}
+.solved-topic-row{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr auto;
+  align-items:center;gap:12px;padding:6px 0}
+.solved-topic-name{color:#dbe7f7;font-weight:700;line-height:1.35}
+.solved-topic-bar{display:block;height:10px;border-radius:999px;
+  background:rgba(255,255,255,.1);overflow:hidden}
+.solved-topic-bar i{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#0891c9,#22d3ee)}
+.solved-topic-marks{color:#8fa0c4;font-weight:800;font-size:.85rem;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.solved-topic-note{color:#8fa0c4;margin:12px 0 0;line-height:1.5}
+.solved-disclaimer{color:#72809f;font-size:.86rem;line-height:1.6;
+  margin:22px 4px 0}
+@media (max-width:640px){
+  .solved-scroll{padding:64px 12px 56px}
+  .solved-controls{top:-64px}
+  .solved-card{padding:16px}
+  .solved-topic-row{grid-template-columns:1fr auto}
+  .solved-topic-bar{grid-column:1/-1;order:3}
+}
+
+/* Solved strip on the Papers page */
+.solved-strip{margin:34px 0 6px}
+.solved-strip-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.solved-strip-head h2{margin:0}
+.solved-strip-head p{color:#8fa0c4;font-weight:700;margin:0}
+.solved-strip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:12px;margin-top:16px}
+.solved-strip-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  font:inherit;text-align:left;cursor:pointer;color:#fff;
+  background:rgba(255,208,46,.07);border:1.5px solid rgba(255,208,46,.45);
+  border-radius:18px;padding:16px 18px;min-height:44px;
+  transition:background-color .18s,transform .12s,border-color .18s}
+.solved-strip-card:hover{background:rgba(255,208,46,.14);border-color:#ffd02e}
+.solved-strip-card:active{transform:scale(.98)}
+.solved-strip-card b{font-size:1rem;font-weight:900}
+.solved-strip-card span{color:#aebadd;font-weight:700;font-size:.88rem}
+.solved-strip-card .solved-strip-tag{display:inline-flex;align-items:center;gap:6px;
+  color:#ffd02e;font-weight:900;font-size:.8rem;letter-spacing:.04em;
+  text-transform:uppercase;margin-bottom:5px}
+.solved-strip-card .solved-strip-tag svg{width:14px;height:14px}

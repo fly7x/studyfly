@@ -587,6 +587,7 @@ function renderDocs(){
   $("#paneMs").setAttribute("aria-label","Mark scheme");
   $("#tabPaper").textContent=d.type==="er"?"Report":d.type==="gt"?"Thresholds":"QP";
   $("#tabMs").textContent="MS";
+  if(typeof syncSolvedTab==="function")syncSolvedTab();
   if(!$("#view-workspace").classList.contains("on"))return;
   if(real&&leftUrl){
     const msFirst=d.type==="ms"&&real.ms;
@@ -628,7 +629,8 @@ function openDocument(d){
   $("#scrollPaper").scrollTop=0;$("#scrollMs").scrollTop=0;
   go("workspace");
   renderDocs();
-  if(d.type==="ms"){setSplit(false);showTab("ms")}
+  if(d.type==="solved"&&typeof showSolved==="function"&&showSolved()){/* Solved tab */}
+  else if(d.type==="ms"){setSplit(false);showTab("ms")}
   else{showTab("paper")}
   if(pdfState.paper.pages>0&&pdfPage>1)goToPage(pdfPage,true,"paper");
   const real=realFor(d.code,d.year,d.sess,d.paper,d.variant);
@@ -641,6 +643,7 @@ function openDocument(d){
 let split=false,rightMode="ms",activePane="paper";
 function showTab(which){
   clearSelection();
+  if(typeof hideSolvedPane==="function")hideSolvedPane();
   if(lastOpened.started&&!lastOpened.uploaded){
     lastOpened.doc.type=which==="ms"?"ms":(currentDoc.type==="er"||currentDoc.type==="gt"?currentDoc.type:"qp");
     renderContinue();saveState();
@@ -659,6 +662,7 @@ function showTab(which){
 }
 function setSplit(on){
   clearSelection();
+  if(on&&typeof hideSolvedPane==="function")hideSolvedPane();
   split=on;
   $("#splitToggle").setAttribute("aria-pressed",on);
   $("#splitToggle").classList.toggle("on",on);
