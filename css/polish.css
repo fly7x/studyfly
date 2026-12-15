@@ -1518,3 +1518,39 @@ body.desk-mode .toast{bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var
   .pdf-status.viewer-note{padding-top:52px}
   .menu-pop{top:48px}
 }
+
+/* ===== v28 — calculator stays, finger scroll without lag, no ink dot =====
+   Calculator: fixed to the viewport, above the dock, never dismissed
+   by scrolling/tapping the paper (JS no longer closes it on outside
+   pointerdown); drag position + corner-resize scale are untouched.
+   The workspace view itself must not animate a transform, or every
+   fixed child (calculator, dock) is briefly re-parented to it. */
+#view-workspace.on{animation:none}
+.calc-pop{position:fixed;z-index:46;bottom:auto;touch-action:manipulation;
+  will-change:transform;overscroll-behavior:contain}
+/* No small dot/ring following the pen while writing. */
+.ink-cursor{display:none!important}
+/* Finger scroll: the pane owns its overscroll (no pull-to-refresh
+   or page chaining stealing the gesture at the ends). */
+#panes .pane-scroll{overscroll-behavior:contain}
+#paneSolved .solved-scroll{overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
+body.desk-mode{overscroll-behavior:none}
+/* While the paper moves, floating glass drops backdrop blur (the
+   blur of moving content behind pills/dock/calculator was repainted
+   every scroll frame). Surfaces go near-opaque instead so text
+   stays readable; full glass returns when scrolling settles. */
+body.desk-scrolling .desk-back,body.desk-scrolling .desk-title,
+body.desk-scrolling .desk-tabs,body.desk-scrolling .desk-pill,
+body.desk-scrolling .desk-toolbar,body.desk-scrolling .calc-pop,
+body.desk-scrolling .menu-pop,body.desk-scrolling .tool-settings,
+body.desk-scrolling .selection-bar,body.desk-scrolling .revision-pop,
+body.desk-scrolling .tool-hint,body.desk-scrolling .toast{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.desk-scrolling .desk-back,body.desk-scrolling .desk-title,
+body.desk-scrolling .desk-tabs,body.desk-scrolling .desk-pill{
+  background:rgba(10,16,32,.92)!important}
+body.desk-scrolling .calc-pop{background:rgba(255,255,255,.97)!important}
+/* annotation editor never runs off the bottom over the dock */
+.text-pop{max-height:calc(100dvh - 130px);overflow-y:auto;
+  overscroll-behavior:contain}
