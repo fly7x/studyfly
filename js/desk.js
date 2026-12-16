@@ -790,8 +790,17 @@ function rememberPage(n){
   clearTimeout(rememberPageTimer);
   rememberPageTimer=setTimeout(flushRememberPage,350);
 }
-function flushRememberPage(){
+function flushRememberPage(force){
   if(!rememberPageTimer)return;
+  /* Never rebuild the home/dashboard cards or write localStorage
+     mid-stroke: scroll-to-question then write immediately is the
+     normal flow, and this timer used to land inside the first
+     word. It waits for the pen to lift; pagehide still flushes. */
+  if(!force&&typeof penActive!=="undefined"&&penActive){
+    clearTimeout(rememberPageTimer);
+    rememberPageTimer=setTimeout(flushRememberPage,350);
+    return;
+  }
   clearTimeout(rememberPageTimer);rememberPageTimer=0;
   renderContinue();
   if(typeof renderDashboardLists==="function")renderDashboardLists();
@@ -799,9 +808,9 @@ function flushRememberPage(){
 }
 /* Closing/reloading inside the debounce window must not lose the
    page the user reached. */
-addEventListener("pagehide",flushRememberPage);
+addEventListener("pagehide",()=>flushRememberPage(true));
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="hidden")flushRememberPage()});
+  if(document.visibilityState==="hidden")flushRememberPage(true)});
 /* Page tops are cached: reading getBoundingClientRect for every
    page on every scroll event forced layout in the scroll path.
    The cache key covers everything that can move a page top
@@ -824,17 +833,11 @@ function currentPdfPage(k){
   for(const t of tops.list){if(t.top<=probe)cur=t.page;else break}
   return cur;
 }
-/* While the paper is moving, the floating glass pills/dock/
-   calculator drop their backdrop blur (see polish.css): blurring
-   the moving paper behind them every frame is the other big
-   scroll cost on iPad. The blur returns as soon as it settles. */
-let deskScrollIdleTimer=0;
-function markDeskScrolling(){
-  document.body.classList.add("desk-scrolling");
-  clearTimeout(deskScrollIdleTimer);
-  deskScrollIdleTimer=setTimeout(()=>
-    document.body.classList.remove("desk-scrolling"),160);
-}
+/* No blur toggling while scrolling: flipping a class on <body>
+   to drop backdrop-filter repainted every glass surface (and
+   tripped the glass MutationObserver) at scroll start, again
+   160ms after it settled, and could land mid-stroke. The glass
+   stays exactly as it was in the thresholds build. */
 function updatePageVal(){
   const k=activePane,sc=scrollEl(k),wrap=wrapEl(k),pages=pageCount(k);
   let cur;
@@ -871,17 +874,15 @@ function goToPage(n,instant,keyOverride){
   rememberPage(n);updatePageVal();
 }
 ["paper","ms"].forEach(k=>{
-  /* Passive + rAF-coalesced: at most one page-tracking pass per
-     frame, never inside the scroll event itself. */
-  let pageValRaf=0;
+  /* Page tracking runs synchronously in the scroll event, as it
+     did before the scroll-perf pass. The passive + rAF version
+     moved its layout reads into the animation frame, where they
+     competed with the pan/ink paint. No page-tracking work at
+     all on pointerdown: a pen stroke never waits on it, and the
+     indicator is already current from the last scroll. */
   scrollEl(k).addEventListener("scroll",()=>{
-    markDeskScrolling();
-    if(activePane!==k||pageValRaf)return;
-    pageValRaf=requestAnimationFrame(()=>{pageValRaf=0;updatePageVal()});
-  },{passive:true});
-  scrollEl(k).addEventListener("pointerdown",e=>{activePane=k;
-    /* never make a pen stroke wait on page tracking/layout reads */
-    requestAnimationFrame(updatePageVal)});
+    if(activePane===k)updatePageVal();
+  });
   /* ctrl/cmd + wheel zooms on desktop; plain wheel scrolls */
   scrollEl(k).addEventListener("wheel",e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
@@ -889,12 +890,6 @@ function goToPage(n,instant,keyOverride){
     setZoom(k,zoom[k]*(e.deltaY<0?1.08:0.93));
   },{passive:false});
 });
-/* Solved scrolls natively; it still gets the blur-off-while-moving
-   treatment, and the calculator simply stays put over it. */
-document.addEventListener("scroll",e=>{
-  if(e.target&&e.target.closest&&e.target.closest("#paneSolved"))
-    markDeskScrolling();
-},{passive:true,capture:true});
 
 /* ================= annotation: ink anchored to its page =================
    PDF.js renders each page to canvas; paperfly's own ink layer sits in
@@ -948,11 +943,16 @@ function saveInkSettings(){
    the new pen would never show. Only the pen's writing feel + colour
    change; favourites, presets, eraser, dock layout all survive, and
    saved notes themselves are untouched. */
-if(!inkSettings.protoInk){
-  inkSettings.protoInk=1;
+if(inkSettings.protoInk<2){
+  /* Re-assert the exact prototype pen (size 3, streamline 0.2,
+     thinning 0.1, cyan) over any saved settings, so the writing
+     feel cannot drift back to the old engine's values. */
+  inkSettings.protoInk=2;
   inkSettings.pen.color=PEN_COLORS[0];
   inkSettings.pen.thickness=3;
+  inkSettings.pen.opacity=100;
   inkSettings.pen.stabilizer=10;
+  inkSettings.pen.style="fountain";
   inkSettings.pen.pressure=true;
   inkSettings.pen.pressureSensitivity=10;
   inkSettings.pen.snap=false;
@@ -1078,7 +1078,15 @@ function scheduleAnnotationSave(k){
   if(!annotationReady[k])return;
   clearTimeout(annotationSaveTimers[k]);
   setInkSaveStatus("Saving notes on this device…");
-  annotationSaveTimers[k]=setTimeout(()=>saveAnnotationNow(k),55);
+  /* The clone + IndexedDB write must never land mid-stroke: at
+     55ms after pen-up it fired inside the next word whenever
+     writing was fast. It waits for the pen to lift (pagehide /
+     document switch still flush immediately). */
+  annotationSaveTimers[k]=setTimeout(()=>{
+    if(typeof penActive!=="undefined"&&penActive){
+      scheduleAnnotationSave(k);return}
+    annotationSaveTimers[k]=null;saveAnnotationNow(k);
+  },55);
 }
 function flushAnnotationSaves(){
   ["paper","ms"].forEach(k=>{
@@ -2676,30 +2684,16 @@ function finishLiveSegments(k,action){
   let action=null,gesture=null,penDown=false,penLiftedAt=0;
   let touchSession=null,lastSelectTap={id:null,at:0};
   let scrollMomentum=null;
-  /* Finger pan + pinch are coalesced to one scroll/zoom write per
-     animation frame (the tldraw/Excalidraw pattern for a
-     touch-action:none surface): pointermove can fire far faster
-     than the display, and writing scrollTop + zoom layout on
-     every event was the lag. Deltas accumulate; nothing is lost. */
-  let panPending=null,panRaf=0,gesturePending=false,gestureRaf=0;
-  function flushPan(){
-    if(panRaf){cancelAnimationFrame(panRaf);panRaf=0}
-    if(!panPending)return;
-    sc.scrollLeft-=panPending.dx;sc.scrollTop-=panPending.dy;
-    panPending=null;markDeskScrolling();
-  }
-  function queuePan(dx,dy){
-    if(!panPending)panPending={dx:0,dy:0};
-    panPending.dx+=dx;panPending.dy+=dy;
-    if(!panRaf)panRaf=requestAnimationFrame(()=>{panRaf=0;flushPan()});
-  }
+  /* Prototype pan/pinch, verbatim: every pointermove moves the
+     paper synchronously in the event itself (panX += dx in the
+     test sheet; scrollLeft/Top here). The rAF-coalesced version
+     put a frame of lag between finger and paper and dropped the
+     final pinch delta when fingers lifted before the frame ran. */
   function cancelScrollMomentum(){
     if(scrollMomentum){cancelAnimationFrame(scrollMomentum.raf);scrollMomentum=null}
   }
   function startScrollMomentum(vx,vy){
     cancelScrollMomentum();
-    const sp=Math.hypot(vx,vy);
-    if(sp>3){vx*=3/sp;vy*=3/sp} /* px/ms cap: a flick glides, never teleports */
     scrollMomentum={vx,vy,last:performance.now(),raf:0};
     const step=now=>{
       if(!scrollMomentum)return;
@@ -2707,7 +2701,6 @@ function finishLiveSegments(k,action){
       const ox=sc.scrollLeft,oy=sc.scrollTop;
       sc.scrollLeft-=scrollMomentum.vx*dt;
       sc.scrollTop-=scrollMomentum.vy*dt;
-      markDeskScrolling();
       const decay=Math.exp(-dt/325);
       scrollMomentum.vx*=decay;scrollMomentum.vy*=decay;
       if(Math.hypot(scrollMomentum.vx,scrollMomentum.vy)<.02||
@@ -2748,8 +2741,6 @@ function finishLiveSegments(k,action){
      already on the sheet becomes a rejected palm while the pen is
      down (finger-sized ones reactivate as scroll on pen-up). */
   function revertRecentTouchSteer(){
-    panPending=null;
-    if(panRaf){cancelAnimationFrame(panRaf);panRaf=0}
     const now=performance.now();
     if(action&&action.type==="finger-scroll"&&
        now-(action.startedAt||0)<450){
@@ -2976,13 +2967,19 @@ function finishLiveSegments(k,action){
   sc.addEventListener("contextmenu",e=>{
     if(tool!=="hand")e.preventDefault();
   });
-  /* No touchstart/touchmove preventDefault handlers: touch-action:
-     none on the surface already stops the browser claiming the
-     gesture for scroll/zoom, and selection/callout are killed by
-     CSS + the desk-mode guards above. The old non-passive touch
-     handlers forced every touchmove through a blocking JS round
-     trip on top of pointermove — pure scroll lag. Pointer events
-     alone own input here, as in tldraw/Excalidraw. */
+  /* Prototype touch guard, verbatim: Safari long-press callout /
+     scroll takeover on the sheet — pointer events above own all
+     input (pen writes, fingers pan/pinch), touch defaults own
+     nothing. Removing these in the scroll-perf pass let Safari
+     claim palm/finger gestures again and cancel strokes.
+     Real controls in the pane keep their taps. */
+  ["touchstart","touchmove","touchend"].forEach(type=>{
+    sc.addEventListener(type,e=>{
+      if(e.target.closest&&e.target.closest(
+        "button,a,input,textarea,select,label,[contenteditable]"))return;
+      e.preventDefault();
+    },{passive:false});
+  });
   sc.addEventListener("pointerdown",e=>{
     activePane=k;syncUndo();cancelScrollMomentum();
     const pageEl=e.target.closest?e.target.closest(".pdf-page"):null;
@@ -3029,7 +3026,6 @@ function finishLiveSegments(k,action){
         pointers.delete(e.pointerId);return;
       }
       if(action&&action.type!=="finger-scroll")cancelAction(true);
-      flushPan();
       action=null;gesture=null;startGesture();
       e.preventDefault();return;
     }
@@ -3116,29 +3112,24 @@ function finishLiveSegments(k,action){
     if(!action&&!gesture)updateInkCursor(e,pageEl);
     if(gesture&&touchCount()>=2){
       e.preventDefault();
-      /* Coalesce pinch to one zoom/layout pass per frame; the
-         latest finger positions in `pointers` are what count. */
-      if(!gestureRaf)gestureRaf=requestAnimationFrame(()=>{
-        gestureRaf=0;
-        if(!gesture||touchCount()<2)return;
-        const pts=[...pointers.values()].filter(p=>p.type==="touch").slice(0,2);
-        if(pts.length<2)return;
-        const dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-        const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
-        sc.scrollLeft-=midX-gesture.midX;
-        sc.scrollTop-=midY-gesture.midY;
-        if(gesture.dist>10&&dist>10){
-          const next=Math.min(2.5,Math.max(.55,gesture.zoom*dist/gesture.dist));
-          if(Math.abs(next-zoom[k])>.001){
-            const r=sc.getBoundingClientRect(),ratio=next/zoom[k];
-            zoom[k]=next;applyZoom(k);
-            sc.scrollLeft+=(midX-r.left+sc.scrollLeft)*(ratio-1);
-            sc.scrollTop+=(midY-r.top+sc.scrollTop)*(ratio-1);
-          }
+      /* Prototype pinch: applied synchronously in the move event,
+         never deferred to a frame the fingers may not wait for. */
+      const pts=[...pointers.values()].filter(p=>p.type==="touch").slice(0,2);
+      if(pts.length<2)return;
+      const dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
+      sc.scrollLeft-=midX-gesture.midX;
+      sc.scrollTop-=midY-gesture.midY;
+      if(gesture.dist>10&&dist>10){
+        const next=Math.min(2.5,Math.max(.55,gesture.zoom*dist/gesture.dist));
+        if(Math.abs(next-zoom[k])>.001){
+          const r=sc.getBoundingClientRect(),ratio=next/zoom[k];
+          zoom[k]=next;applyZoom(k);
+          sc.scrollLeft+=(midX-r.left+sc.scrollLeft)*(ratio-1);
+          sc.scrollTop+=(midY-r.top+sc.scrollTop)*(ratio-1);
         }
-        gesture.midX=midX;gesture.midY=midY;
-        markDeskScrolling();
-      });
+      }
+      gesture.midX=midX;gesture.midY=midY;
       return;
     }
     if(!action||action.id!==e.pointerId)return;
@@ -3153,7 +3144,7 @@ function finishLiveSegments(k,action){
       action.vx=(action.vx||0)*.7+(dx/dt)*.3;
       action.vy=(action.vy||0)*.7+(dy/dt)*.3;
       action.lastT=now;
-      queuePan(dx,dy); /* one scroll write per frame, deltas kept */
+      sc.scrollLeft-=dx;sc.scrollTop-=dy; /* prototype: pan in the event */
       action.lastX=e.clientX;action.lastY=e.clientY;return;
     }
     const aspect=pageAspect(k,action.page);
@@ -3255,7 +3246,6 @@ function finishLiveSegments(k,action){
     else redrawOverlay(k,action.page);
   });
   function finishAction(e,cancelled){
-    flushPan(); /* land the final pan delta before momentum/zoom */
     if(e.pointerType==="pen"){penDown=false;penActive=false;
       penLiftedAt=Date.now();penLiftedAtGlobal=Date.now()}
     const wasTouch=e.pointerType==="touch";
