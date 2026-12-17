@@ -2731,10 +2731,17 @@ function finishLiveSegments(k,action){
     finishAction({pointerId:stale.id,
       pointerType:stale.pointerType||"pen"},stale.pointerType==="touch");
   }
-  function startFingerScroll(id,x,y){
+  function startFingerScroll(id,x,y,reactivated){
+    /* Any scroll taking over — new finger, resting finger after
+       pen lift, remaining pinch finger, rescued contact — stops
+       a momentum glide dead. Pointerdown already cancels it, but
+       a finger that was already on the sheet never gets a fresh
+       pointerdown, so the glide used to fight its first scroll. */
+    cancelScrollMomentum();
     action={type:"finger-scroll",id,pointerType:"touch",lastX:x,lastY:y,
       vx:0,vy:0,lastT:performance.now(),startedAt:performance.now(),
-      sl0:sc.scrollLeft,st0:sc.scrollTop};
+      sl0:sc.scrollLeft,st0:sc.scrollTop,moved:0,
+      reactivated:!!reactivated};
   }
   /* Prototype beginStroke: a palm may land a moment before the
      Pencil and start steering — revert that steer, and every touch
@@ -2777,7 +2784,7 @@ function finishLiveSegments(k,action){
     if(touchCount()>=2){gesture=null;startGesture()}
     else{
       const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
-      if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y);
+      if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y,true);
     }
   }
   function cancelAction(restore){
@@ -2797,6 +2804,11 @@ function finishLiveSegments(k,action){
   function endTouchSession(e,cancelled){
     if(!touchSession||!touchSession.active.has(e.pointerId))return;
     touchSession.active.delete(e.pointerId);
+    /* A session id whose contact is no longer tracked (tap on an
+       in-pane control, dropped pointerup) must not keep the
+       session alive and inflate the next gesture's finger count. */
+    [...touchSession.active].forEach(id=>{
+      if(!pointers.has(id))touchSession.active.delete(id)});
     if(touchSession.active.size)return;
     const session=touchSession;touchSession=null;
     const duration=Date.now()-session.start;
@@ -2808,6 +2820,7 @@ function finishLiveSegments(k,action){
   function startGesture(){
     const pts=[...pointers.values()].filter(p=>p.type==="touch").slice(0,2);
     if(pts.length<2)return;
+    cancelScrollMomentum();
     gesture={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
       midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,zoom:zoom[k],
       startedAt:performance.now(),zoom0:zoom[k],
@@ -3013,27 +3026,65 @@ function finishLiveSegments(k,action){
          becomes the scroll finger the instant the pen lifts
          (reactivateRejected). */
       if(penDown||penActive||palmSize){
-        rejected.set(e.pointerId,{palmSize,x:e.clientX,y:e.clientY});
+        rejected.set(e.pointerId,{palmSize,x:e.clientX,y:e.clientY,
+          sx:e.clientX,sy:e.clientY});
+        /* Prototype captures every contact, palms included: an
+           uncaptured rejected touch could lift over the dock and
+           leave a stale entry posing as a second finger. */
+        try{sc.setPointerCapture(e.pointerId)}catch(err){}
         return;
       }
       beginTouchSession(e);
+      /* Stop-start guard: a scroll contact whose capture Safari
+         dropped (and whose up never arrived) is pruned before it
+         can pose as a phantom second finger and turn this scroll
+         into a pinch against a point that never moves. */
+      [...pointers.entries()].forEach(([id,rec])=>{
+        if(rec.type!=="touch"||!rec.captureLost||id===e.pointerId)return;
+        pointers.delete(id);
+        if(action&&action.id===id)action=null;
+        gesture=null;
+      });
+      /* A resting finger reactivated at pen lift that has not
+         actually scrolled yet must not consume this deliberate
+         scroll as a pinch: demote it back to resting and give
+         the scroll to the finger that just landed. It reactivates
+         again if it moves on its own. */
+      if(action&&action.type==="finger-scroll"&&action.reactivated&&
+         (action.moved||0)<6&&action.id!==e.pointerId){
+        const rec=pointers.get(action.id);
+        if(rec)rejected.set(action.id,{palmSize:false,x:rec.x,y:rec.y,
+          sx:rec.x,sy:rec.y});
+        pointers.delete(action.id);action=null;
+      }
     }
     pointers.set(e.pointerId,{type:e.pointerType,x:e.clientX,y:e.clientY,
       startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY});
+    /* Real controls in the pane keep their click: never capture
+       their pointer for scrolling or drawing, and never let one
+       pose as a pinch finger or leave a stale touch session. */
+    if(e.target.closest&&e.target.closest(
+      "button,a,input,textarea,select,label,[contenteditable]")){
+      pointers.delete(e.pointerId);
+      if(touchSession){touchSession.active.delete(e.pointerId);
+        if(!touchSession.active.size)touchSession=null}
+      return;
+    }
     if(e.pointerType==="touch"&&touchCount()>=2){
       if(action&&action.pointerType==="pen"){
-        rejected.set(e.pointerId,{palmSize:isPalm(e),x:e.clientX,y:e.clientY});
-        pointers.delete(e.pointerId);return;
+        rejected.set(e.pointerId,{palmSize:isPalm(e),x:e.clientX,y:e.clientY,
+          sx:e.clientX,sy:e.clientY});
+        pointers.delete(e.pointerId);
+        try{sc.setPointerCapture(e.pointerId)}catch(err){}
+        return;
       }
       if(action&&action.type!=="finger-scroll")cancelAction(true);
       action=null;gesture=null;startGesture();
+      /* Prototype captures the pinch fingers too: the second
+         finger used to go uncaptured, so lifting it over the
+         dock/top bar could strand it in the pointer map. */
+      try{sc.setPointerCapture(e.pointerId)}catch(err){}
       e.preventDefault();return;
-    }
-    /* Real controls in the pane keep their click: never capture
-       their pointer for scrolling or drawing. */
-    if(e.target.closest&&e.target.closest(
-      "button,a,input,textarea,select,label,[contenteditable]")){
-      pointers.delete(e.pointerId);return;
     }
     if(action&&action.id!==e.pointerId)forceFinishStaleAction(e.pointerId);
     if(tool==="hand"){
@@ -3073,7 +3124,31 @@ function finishLiveSegments(k,action){
       const info=rejected.get(e.pointerId);
       info.x=e.clientX;info.y=e.clientY;
       if(!penDown&&!penActive)reactivateRejected();
-      if(rejected.has(e.pointerId))return;
+      if(rejected.has(e.pointerId)){
+        /* A palm-sized contact that deliberately drags with the
+           pen up is a thumb/finger pad trying to scroll, not a
+           resting palm: promote it instead of leaving that whole
+           contact dead until lift-and-retry. While the pen is
+           down nothing here runs, so palm rejection while
+           writing is unchanged. Scroll starts at the current
+           position — no jump. */
+        if(info.palmSize&&e.pointerType==="touch"&&(e.buttons&1)&&
+           !penDown&&!penActive&&!action&&!gesture&&touchCount()===0&&
+           (tool==="hand"||fingerShouldScroll())&&
+           Math.hypot(e.clientX-(info.sx??info.x),
+                      e.clientY-(info.sy??info.y))>30){
+          rejected.delete(e.pointerId);
+          pointers.set(e.pointerId,{type:"touch",x:e.clientX,y:e.clientY,
+            startX:e.clientX,startY:e.clientY,
+            lastX:e.clientX,lastY:e.clientY});
+          beginTouchSession(e);
+          if(touchSession)touchSession.moved=99;
+          startFingerScroll(e.pointerId,e.clientX,e.clientY);
+          try{sc.setPointerCapture(e.pointerId)}catch(err){}
+          e.preventDefault();
+        }
+        return;
+      }
     }
     /* Rescue: pen is down and moving but no live stroke owns it
        (down landed in the margin, or Safari dropped the down).
@@ -3102,11 +3177,50 @@ function finishLiveSegments(k,action){
       }
     }
     const rec=pointers.get(e.pointerId);
+    const recPrevX=rec?rec.x:e.clientX,recPrevY=rec?rec.y:e.clientY;
     if(rec){
       rec.x=e.clientX;rec.y=e.clientY;
       if(touchSession&&rec.type==="touch")
         touchSession.moved=Math.max(touchSession.moved,
           Math.hypot(e.clientX-rec.startX,e.clientY-rec.startY));
+    }
+    /* Scroll rescue, mirroring the pen rescue above: a finger
+       that is down and moving but owns no scroll — its action
+       was finished by a stray capture loss/cancel during a
+       pause, it is the remaining pinch finger, or its down was
+       consumed elsewhere — starts scrolling from here instead
+       of staying dead until lift-and-retry. Scroll tools only:
+       a finger that draws (no stylus seen) is never hijacked,
+       and nothing runs while the pen is down. */
+    if(e.pointerType==="touch"&&(e.buttons&1)&&!penDown&&!penActive&&
+       (tool==="hand"||fingerShouldScroll())&&!gesture&&
+       (!action||action.id!==e.pointerId)&&
+       !(action&&action.type!=="finger-scroll")){
+      if(action&&action.type==="finger-scroll"&&action.id!==e.pointerId){
+        /* Stale scroll owner: finish it (no glide — the rescue
+           scroll cancels momentum as it starts) and take over. */
+        forceFinishStaleAction(e.pointerId);
+      }
+      if(!pointers.has(e.pointerId)){
+        pointers.set(e.pointerId,{type:"touch",x:e.clientX,y:e.clientY,
+          startX:recPrevX,startY:recPrevY,lastX:e.clientX,lastY:e.clientY});
+        beginTouchSession(e);
+        if(touchSession)touchSession.moved=Math.max(touchSession.moved,99);
+      }
+      if(touchCount()>=2){gesture=null;startGesture();e.preventDefault();return}
+      startFingerScroll(e.pointerId,e.clientX,e.clientY);
+      /* Pan this event's own delta too, so the rescue move is
+         not a dead frame. */
+      sc.scrollLeft-=(e.clientX-recPrevX);
+      sc.scrollTop-=(e.clientY-recPrevY);
+      action.moved=Math.hypot(e.clientX-recPrevX,e.clientY-recPrevY);
+      try{sc.setPointerCapture(e.pointerId)}catch(err){}
+      e.preventDefault();return;
+    }
+    if(action&&action.id===e.pointerId&&action.captureLost){
+      action.captureLost=false;
+      const r=pointers.get(e.pointerId);if(r)r.captureLost=false;
+      try{sc.setPointerCapture(e.pointerId)}catch(err){}
     }
     const pageEl=e.target.closest?e.target.closest(".pdf-page"):null;
     if(!action&&!gesture)updateInkCursor(e,pageEl);
@@ -3144,6 +3258,7 @@ function finishLiveSegments(k,action){
       action.vx=(action.vx||0)*.7+(dx/dt)*.3;
       action.vy=(action.vy||0)*.7+(dy/dt)*.3;
       action.lastT=now;
+      action.moved=(action.moved||0)+Math.hypot(dx,dy);
       sc.scrollLeft-=dx;sc.scrollTop-=dy; /* prototype: pan in the event */
       action.lastX=e.clientX;action.lastY=e.clientY;return;
     }
@@ -3249,13 +3364,20 @@ function finishLiveSegments(k,action){
     if(e.pointerType==="pen"){penDown=false;penActive=false;
       penLiftedAt=Date.now();penLiftedAtGlobal=Date.now()}
     const wasTouch=e.pointerType==="touch";
-    const wasGesture=!!gesture;
     pointers.delete(e.pointerId);rejected.delete(e.pointerId);
     if(gesture&&touchCount()<2)gesture=null;
+    let finishedScroll=false;
     if(action&&action.id===e.pointerId){
       clearTimeout(action.holdTimer);
       const finished=action;action=null;
+      finishedScroll=finished.type==="finger-scroll"||
+        finished.type==="drag-scroll";
+      /* Prototype glide condition: only when no finger remains.
+         With a resting/remaining finger still down, the glide
+         fought that finger's scroll, which never gets a fresh
+         pointerdown to cancel it. */
       if(finished.type==="finger-scroll"&&!cancelled&&!penDown&&
+         touchCount()===0&&
          performance.now()-(finished.lastT||0)<90&&
          Math.hypot(finished.vx||0,finished.vy||0)>.15)
         startScrollMomentum(finished.vx,finished.vy);
@@ -3346,14 +3468,28 @@ function finishLiveSegments(k,action){
       }
       hideInkCursor();
     }
-    if(wasGesture&&!cancelled&&!penDown&&touchCount()===1&&!action){
-      const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
-      if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y);
+    /* Remaining-finger handover, not just after a pinch: if a
+       finger is still on the sheet when the scrolling finger
+       lifts (resting finger, pinch partner), it becomes the
+       scroll finger immediately instead of sitting dead in the
+       pointer map and turning the next touch into a pinch. */
+    if(wasTouch&&!penDown&&!penActive&&touchCount()>=1&&!action&&
+       (tool==="hand"||fingerShouldScroll())){
+      if(touchCount()>=2){gesture=null;startGesture()}
+      else{
+        const entry=[...pointers.entries()].find(([,v])=>v.type==="touch");
+        if(entry)startFingerScroll(entry[0],entry[1].x,entry[1].y,true);
+      }
     }
     /* a resting finger becomes the scroll finger the instant the
        pen lifts; a flicked scroll keeps gliding like native */
     if(e.pointerType==="pen")reactivateRejected();
-    try{
+    /* Prototype never releases capture by hand — the browser
+       releases it implicitly after pointerup/cancel. The manual
+       release queued a lostpointercapture after every scroll,
+       which could land on a reused pointerId's next scroll and
+       finish it before it moved. Pen/draw finishes unchanged. */
+    if(!finishedScroll)try{
       if(sc.hasPointerCapture&&sc.hasPointerCapture(e.pointerId))
         sc.releasePointerCapture(e.pointerId);
     }catch(err){}
@@ -3371,6 +3507,24 @@ function finishLiveSegments(k,action){
         finishAction(e,ev==="pointercancel");
     }));
   sc.addEventListener("lostpointercapture",e=>{
+    /* A scroll/pinch contact that loses capture mid-gesture
+       (Safari gesture takeover, reused pointerId) is not
+       finished here: finishing it left the still-down finger
+       dead until lift-and-retry — the stop-start scroll. Mark
+       it; its next move re-captures (rescue above), its lift
+       finishes via pointerup/window, and a fresh finger prunes
+       it if the lift never arrives. Pen/draw keep the
+       prototype behaviour: capture loss ends the stroke. */
+    if(action&&action.id===e.pointerId&&
+       (action.type==="finger-scroll"||action.type==="drag-scroll")){
+      action.captureLost=true;
+      const rec=pointers.get(e.pointerId);if(rec)rec.captureLost=true;
+      return;
+    }
+    if(gesture&&pointers.has(e.pointerId)){
+      const rec=pointers.get(e.pointerId);if(rec)rec.captureLost=true;
+      return;
+    }
     if(action&&action.id===e.pointerId)finishAction(e,false);
   });
   sc.addEventListener("pointerleave",e=>{
