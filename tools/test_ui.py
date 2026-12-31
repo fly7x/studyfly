@@ -47,12 +47,11 @@ def check_css(page):
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.evaluate("""Array.from(document.querySelectorAll(
-      '.phone-dock,.topline,.lookup,.time-area,.subject-file,.latest,.quick-row,.fav-card,dialog,.collection-list,.desk-bar,#boardSections,.paper-tools,#paperSelector,.exam-set,.exam-row,.sheet-actions'
+      '.mast-in,.cover,.cover-actions,.file-bar,.lookup,.quick-row,.fav-card,dialog,.collection-list,.desk-bar,#boardSections,#paperSelector,.exam-row,.sheet-actions'
     )).every(el => {
       const r = el.getBoundingClientRect();
       if (!r.width) return true;
-      if (el.matches('.phone-dock') && innerWidth <= 960 &&
-          (r.bottom > innerHeight || r.top < pageScroll.getBoundingClientRect().bottom)) return false;
+      if (el.matches('.mast-in') && r.bottom > pageScroll.getBoundingClientRect().top + 1) return false;
       if (r.left < -1 || r.right > innerWidth + 1) return false;
       // GlassLayer draws shadows past the host. Its canvas has no hit area.
       if (el.matches('[data-glass-ready]') || el.querySelector('[data-glass-ready]')) {
@@ -62,7 +61,7 @@ def layout(page):
         });
       }
       const overflow = el.scrollWidth - el.clientWidth;
-      if (overflow > 2) console.error(el.className, overflow);
+      if (overflow > 2) console.error(el.id, el.className, overflow);
       return overflow <= 2;
     })""")
 
@@ -79,23 +78,43 @@ def check_flow(browser, width, height):
         else:
             button.click()
 
+    def visit(view):
+        if width <= 760:
+            tap("#moreMenu")
+        tap(f'nav [data-go="{view}"]:visible')
+
     def search(text):
-        if page.is_visible("#paperSearch"):
-            tap("#paperSearch")
-        elif page.is_visible("#openSearch"):
-            tap("#openSearch")
+        tap("#openSearch")
         page.fill("#headerSearch", text)
 
     layout(page)
-    assert page.is_visible("#uploadBtnTop")
+    assert page.is_visible("#subjectPage")
     assert page.locator(".wordmark:visible img").get_attribute("src") == "assets/wing.webp"
-    assert page.locator(".subject-file").count() == 4
+    assert page.locator(".course-link").count() == 4
+    assert page.inner_text("#courseName") == "Physics"
+    # Use both session controls, then confirm subject, artwork and papers change.
+    if width <= 760:
+        page.select_option("#sessionSelect", index=1)
+    else:
+        tap("#sittings button:nth-of-type(2)")
+    assert "Feb/March" in page.text_content("#currentSession")
+    tap("#nextSession")
+    assert "Oct/Nov" in page.text_content("#currentSession")
+    tap("#prevSession")
+    assert "Feb/March" in page.text_content("#currentSession")
+    tap(".course-link:nth-child(2)")
+    page.wait_for_selector("html[data-scene=luna]")
+    assert page.inner_text("#courseName") == "Biology"
+    tap(".course-link:first-child")
+    tap("#openSearch")
     assert page.locator(".quick-main").count() == 4
+    layout(page)
     tap(".quick-star")
-    tap('nav [data-go="starred"]:visible')
+    tap("#closeSearch")
+    visit("starred")
     assert page.locator("#starredList .starred-row").count() == 1
     tap("[data-unstar-paper]")
-    tap('nav [data-go="home"]:visible')
+    visit("home")
     tap("#focusBtn")
     tap('[data-minutes="15"]')
     tap('#begin')
@@ -104,10 +123,10 @@ def check_flow(browser, width, height):
     tap("#resetFocus")
     assert page.inner_text("#countdown") == "15:00"
     tap("#focusSheet [data-dismiss]")
-    if width <= 740:
+    if width <= 760:
         tap("#moreMenu")
     tap("[data-settings]:visible")
-    assert page.locator("[data-wall]").count() == 10
+    assert page.locator("[data-wall]").count() == 14
     tap('[data-wall="coast"]')
     page.wait_for_selector('html[data-scene="coast"]')
     tap("#clockMode")
@@ -115,19 +134,27 @@ def check_flow(browser, width, height):
     page.reload()
     assert page.get_attribute("html","data-scene") == "coast"
     assert page.inner_text("#ampm") in ("AM", "PM")
-    tap(".subject-file")
     page.wait_for_selector("#subjectPage")
     layout(page)
     page.evaluate("pageScroll.scrollTo({top:pageScroll.scrollHeight,behavior:'instant'})")
+    page.wait_for_selector(".back-top")
+    assert page.evaluate("""() => {
+        const top=document.querySelector('.back-top').getBoundingClientRect();
+        return [...document.querySelectorAll('.mast button:not(.back-top), .save-paper')].every(el=>{
+          const r=el.getBoundingClientRect();
+          return !r.width || top.left>=r.right || top.right<=r.left || top.bottom<=r.top || top.top>=r.bottom;
+        });
+    }""")
     tap(".back-top")
     page.wait_for_function("pageScroll.scrollTop < 2")
     # Regression for the iPhone Chemistry Paper 22 layout.
     search("0971")
-    tap(".launch [data-hit='0']")
+    tap("#lookupSheet [data-hit='0']")
     assert "0971" in page.inner_text("#libHead")
-    tap("[data-filter-paper='2']")
+    assert "Chemistry" in page.inner_text('.course-link[aria-pressed="true"]')
     tap("#paperFilters")
     layout(page)
+    tap("[data-filter-paper='2']")
     tap("[data-filter-variant='2']")
     assert page.get_attribute("[data-filter-variant='2']", "aria-pressed") == "true"
     tap("#applyFilters")
@@ -144,26 +171,32 @@ def check_flow(browser, width, height):
     tap("[data-session-options]")
     assert page.is_visible("#openThresholds") and page.is_visible("#openReport")
     tap("#sessionSheet .round")
-    tap("[data-filter-sort]")
-    assert page.inner_text("[data-filter-sort]") == "Oldest"
+    if width > 760:
+        tap("[data-filter-sort]")
+    else:
+        tap("#paperFilters")
+        page.select_option("#filterOrder", value="oldest")
+        tap("#applyFilters")
+    assert page.get_attribute("[data-filter-sort]", "title") == "Oldest first"
     tap("#filterSelection")
     tap("#paperFilters")
     page.select_option("#filterSession", label="May/June")
     tap("#applyFilters")
     assert "May/June" in page.inner_text("#filterSelection")
     tap(".save-paper:visible")
-    tap('nav [data-go="starred"]:visible')
+    visit("starred")
     assert page.locator("#starredList .starred-row").count()
     assert not page.locator("#toast.show").count()
     layout(page)
-    tap('nav [data-go="home"]:visible')
+    visit("home")
     tap("#editFavs")
     layout(page)
     page.fill("#favSearch", "Physics")
     tap(".fav-pick")
     tap("#favDone")
-    assert page.locator(".subject-file").count() == 3
-    tap('nav [data-go="library"]:visible')
+    assert page.locator(".course-link").count() == 4  # Three saved plus the active 0971.
+    assert not page.locator(".course-link").filter(has_text="Physics").count()
+    visit("library")
     tap(".code-section summary")
     layout(page)
     tap('#boardSections [data-qual="1"]')
@@ -171,7 +204,7 @@ def check_flow(browser, width, height):
     tap(".subject-row")
     page.wait_for_selector("#subjectPage")
     layout(page)
-    tap('nav [data-go="home"]:visible')
+    visit("home")
     search("0625")
     page.press("#headerSearch", "ArrowDown")
     page.keyboard.press("Enter")
@@ -216,14 +249,16 @@ def backgrounds(browser):
         }
     """)
     page.goto(BASE)
-    assert page.get_attribute("html","data-scene") == "violet"
+    assert page.get_attribute("html","data-scene") == "saturn"
     page.evaluate("advanceScene()")
-    page.wait_for_selector("html[data-scene=aurora]")
+    page.wait_for_selector("html[data-scene=luna]")
     page.reload()
-    assert page.get_attribute("html","data-scene") == "alpine"
-    page.click(".subject-file")
-    page.click("[data-filter-paper='2']")
-    assert page.evaluate("document.querySelector('.liquid-selection').getAnimations().length > 0")
+    assert page.get_attribute("html","data-scene") == "saturn"
+    page.click(".course-link:nth-child(3)")
+    page.wait_for_selector("html[data-scene=quartz]")
+    assert page.evaluate("document.querySelector('.wall-photo.in-view').getAnimations().length > 0")
+    page.reload()
+    assert page.get_attribute("html","data-scene") == "quartz"
     page.close()
 
 
@@ -236,15 +271,15 @@ def rendering(browser):
     page = open_page(browser, 1280, 800, "normal")
     page.wait_for_function("triedGL || !window.WebGL2RenderingContext", timeout=15000)
     if page.evaluate("glContexts.size"):
-        page.wait_for_selector(".lookup[data-glass-ready]", timeout=15000)
-        page.wait_for_selector(".phone-dock[data-glass-ready]", timeout=15000)
+        page.wait_for_selector("#openSearch[data-glass-ready]", timeout=15000)
+        page.wait_for_selector("#paperMore[data-glass-ready]", timeout=15000)
         assert page.evaluate("glContexts.size") == 1
         layout(page)
         page.emulate_media(reduced_motion="reduce")
         page.wait_for_selector("[data-glass-ready]", state="detached")
         assert not page.locator("[data-glass-host] canvas").count()
         page.emulate_media(reduced_motion="no-preference")
-        page.wait_for_selector(".phone-dock[data-glass-ready]", timeout=15000)
+        page.wait_for_selector("#paperMore[data-glass-ready]", timeout=15000)
         # Throttle frames during a sustained interaction and check cleanup.
         page.evaluate("""() => {
           const frame = window.requestAnimationFrame.bind(window);
@@ -254,6 +289,7 @@ def rendering(browser):
         page.wait_for_selector("html.glass-slow", timeout=10000)
         page.evaluate("clearInterval(window.pressure)")
         assert not page.locator("[data-glass-host] canvas").count()
+        page.click("#openSearch")
         assert page.locator("#headerSearch").is_editable()
     else:
         print("Browser has no WebGL2 context. Verified CSS only.")

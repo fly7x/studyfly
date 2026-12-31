@@ -112,7 +112,7 @@
 
   // Travel between persistent tabs. Transient filter rows use CSS selection
   // so a new list or a keystroke never needs a document-wide mutation scan.
-  const bars = document.querySelectorAll(".phone-dock, .desk-tabs");
+  const bars = document.querySelectorAll(".desk-tabs");
   for (const bar of bars) {
     const lens = document.createElement("span");
     lens.className = "lg-lens";
@@ -144,7 +144,7 @@
   const top = document.querySelector(".back-top");
   function scrollState() {
     root.classList.toggle("scrolled",pageScroll.scrollTop > 32);
-    const hide = pageScroll.scrollTop < pageScroll.clientHeight * 0.8;
+    const hide = pageScroll.scrollTop < Math.min(380,pageScroll.clientHeight * 0.7);
     if (top.hidden !== hide) top.hidden = hide;
   }
   pageScroll.addEventListener("scroll",scrollState,{passive:true});

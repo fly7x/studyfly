@@ -631,11 +631,8 @@ function openDocument(d){
   currentDoc=d;
   pdfPage=Math.max(1,d.page||1);
   lastOpened={started:true,page:pdfPage,finished:false,doc:{...d}};
-  const si=(typeof d.shelf==="number")?d.shelf
-    :SHELVES.findIndex(sh=>sh.subjects.some(x=>x[1]===d.code));
-  if(si>=0){const sj=SHELVES[si].subjects.findIndex(x=>x[1]===d.code);
-    if(sj>=0){lib.shelf=si;lib.subject=sj;lib.qualOpen=true;lib.subjectOpen=true;
-      lib.page="subject";lib.subjectRenderedFor="";lib.qualRenderedFor=-1}}
+  // The reader owns currentDoc. Keep the underlying subject, session,
+  // filters and scroll position intact for Back, even after a global search.
   if(typeof recordOpened==="function")recordOpened({doc:{...d},page:pdfPage});
   saveState();
   const pane=$("#panePaper");pane.classList.remove("uploaded");

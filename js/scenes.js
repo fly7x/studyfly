@@ -1,6 +1,10 @@
 /* Local wallpapers. Only the current full-size scene loads on a cold start. */
 const scenes=(()=>{
   const photos={
+    saturn:["Saturn","#ffe9b5","#efc27b"],
+    luna:["Luna","#dff5ca","#a8dcb2"],
+    quartz:["Quartz","#ffdbbe","#f2a78e"],
+    spiral:["Nautilus","#e8deff","#c2a6f6"],
     violet:["Violet hour","#ecd8ff","#ba9cff"],
     aurora:["Aurora","#9eeded","#8caaff"],
     alpine:["Alpine","#b8e0ff","#92c3eb"],
@@ -21,7 +25,7 @@ const scenes=(()=>{
   const saveData=()=>navigator.connection?.saveData||less.matches;
   const keys=Object.keys(photos);
   const rotation=keys.filter(key=>key!=="ink");
-  let active=keys.includes(get("scene"))?get("scene"):"violet";
+  let active,theme;
   let interval=get("interval")||"15";
   let timer=0,version=0,front=0;
   const next=(names,key)=>names[(names.indexOf(key)+1)%names.length];
@@ -34,8 +38,7 @@ const scenes=(()=>{
 
   function updateTheme(){
     root.dataset.scene=active;
-    const label=document.getElementById("sceneName");
-    if(label)label.textContent=photos[active][0];
+    document.getElementById("subjectMode").setAttribute("aria-pressed",interval!=="visit"&&interval!=="fixed"&&theme===active);
     const [,light,accent]=photos[active];
     root.style.setProperty("--wall",source(active));
     root.style.setProperty("--accent-light",light);
@@ -59,7 +62,7 @@ const scenes=(()=>{
   }
   async function change(key){
     const id=++version;
-    if(active===key){schedule();return}
+    if(active===key){updateTheme();schedule();return}
     if(key!=="ink"){
       const photo=new Image();
       photo.src=url(key);
@@ -79,26 +82,46 @@ const scenes=(()=>{
     updateTheme();
     // Once the transition finishes, release the old decoded photo.
     setTimeout(()=>{
+      if(id!==version)return;
       if(layers[front]!==old)old.style.backgroundImage="none";
       document.dispatchEvent(new Event("wallpaper-ready"));
     },reduced.matches||saveData()?0:700);
     schedule();
   }
-  if(!saveData() && get("scene") && (interval==="visit"||interval!=="fixed"&&!reduced.matches)){
-    active=next(rotation,active);
-  }
-  layers[0].style.backgroundImage=source(active);
-  layers[0].dataset.photo=active;
-  layers[0].classList.add("in-view");
-  updateTheme();
-  function connect(settings){
+  function subject(key){
+    if(active){
+      if(theme===key)return;
+      theme=key;
+      if(interval!=="fixed"&&interval!=="visit")change(key);
+      else updateTheme();
+      return;
+    }
+    theme=key;
+    const saved=get("scene");
+    active=key;
+    if(photos[saved]&&interval==="fixed")active=saved;
+    else if(interval==="visit"&&saved&&!saveData()&&!reduced.matches)active=next(rotation,saved);
+    layers[0].style.backgroundImage=source(active);
+    layers[0].dataset.photo=active;
+    layers[0].classList.add("in-view");
     updateTheme();
+    schedule();
+  }
+  function connect(settings){
     const select=document.querySelector("#wallInterval");
     select.value=interval;
     select.onchange=()=>{
       interval=select.value;
       save("interval",interval);
+      updateTheme();
       schedule();
+    };
+    document.getElementById("subjectMode").onclick=()=>{
+      if(interval==="fixed"||interval==="visit"){
+        select.value="15";
+        select.onchange();
+      }
+      change(theme);
     };
     const list=settings.querySelector(".wallpapers");
     list.innerHTML=keys.map(key=>`<button data-wall="${key}" aria-pressed="${active===key}"
@@ -129,5 +152,5 @@ const scenes=(()=>{
     document.addEventListener("visibilitychange",schedule);
     schedule();
   }
-  return {connect};
+  return {connect,subject};
 })();

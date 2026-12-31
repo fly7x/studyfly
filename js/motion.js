@@ -28,19 +28,16 @@ const motion=(()=>{
     level=next;
     if(light())return;
     const get=s=>document.querySelector(s);
-    if(view==="home"){
-      enter(get(".time-area"),0,0,9);
-      enter(get(".command"),36);
-      enter(get(".folder-zone"),62);
-      enter(get(".latest"),98);
-    }else if(view==="workspace"){
+    if(view==="workspace"){
       // The reader maintains its own transform and hit testing for annotation.
       play(get("#view-workspace"),[{opacity:.25},{opacity:1}],210);
     }else if(next===2){
-      enter(get(".subject-head"),0,x,9);
-      enter(get(".paper-tools"),28,x,11);
-      enter(get("#paperSummary"),53,x);
-      results(65);
+      enter(get("#libHead"),0,x,12);
+      enter(get(".cover-actions"),30,x,9);
+      if(was!=="library"||x)enter(get(".subject-strip"),60);
+      enter(get(".index-title"),75);
+      enter(get(".file-bar"),75);
+      results(90);
     }else if(next===1){
       // A single subject list can span several screens.
       enter(get("#qualPage .qual-hero"),0,x);
@@ -77,5 +74,6 @@ const motion=(()=>{
     const out=play(sheet,[{opacity:1,transform:"none"},{opacity:0,transform:"translateY(15px) scale(.97)"}],155,0,"ease-in");
     out.onfinish=()=>{sheet.classList.remove("leaving");sheet.close()};
   }
-  return {page,enter,results,expand,pop,dismiss};
+  const behavior=()=>light()?"instant":"smooth";
+  return {page,enter,results,behavior,expand,pop,dismiss,play};
 })();

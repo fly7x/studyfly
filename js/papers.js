@@ -1,4 +1,3 @@
-/* Paper controls stay mounted while results change. Only open sessions build rows. */
 function syncSubjectStar(){
   const on=lib.favourites.has(lib.shelf+"|"+lib.subject);
   const b=$("[data-favourite]");
@@ -10,64 +9,77 @@ function renderLibrary(){
   const key=lib.shelf+"|"+lib.subject;
   lib.subjectRenderedFor=key;
   const sh=shelf(),sub=sh.subjects[lib.subject];
-  const {icon,subjectIcon}=paperflyUI;
-  const symbol=subjectIcon(sub[0]);
-  const hue={flask:2,leaf:1,atom:0,sum:3}[symbol]??lib.subject%4;
+  const {icon}=paperflyUI;
   const label=sub[0].replace(/ \(9-1\)$/,"");
   const qual=is91(sub)?"IGCSE (9-1)":qualShort(sh);
-  $("#libHead").innerHTML=`<div class="course-mark hue-${hue}">${icon(symbol)}</div>
-    <div><h1>${esc(label)}</h1><p>${esc(sh.board)} ${esc(qual)}<span>${esc(displayCode(lib.shelf,sub))}</span></p></div>`;
+  const entries=subjectEntries(sh,sub);
+  const n=new Set(entries.map(e=>e.year+e.sess)).size;
+  const available=entries.filter(e=>e.real).length;
+  const total=available?available+" papers":entries.length+" listings";
+  $("#libHead").innerHTML=`<div class="imprint">${esc(sh.board)} ${esc(qual)}<i></i>${esc(displayCode(lib.shelf,sub))}</div>
+    <h1 id="courseName" class="${label.length>17?"long-name":label.length>8?"medium-name":""}">${esc(label)}</h1>
+    <div class="totals">${icon("fileText")} ${total} <i></i>${icon("calendar")} ${n} sessions</div>`;
   $("#returnSubjects").dataset.qual=lib.shelf;
   syncSubjectStar();
-  paperBrowser.open(sh,sub);
+  paperBrowser.open(sh,sub,entries);
 }
+
+// Keep both layouts on the same selection. Only the visible sitting needs rows.
 const paperBrowser=(()=>{
-  const track=$("#paperSelector"),results=$("#libResults"),filter=$("#filterSheet");
-  const sessions=$("#filterSession"),years=$("#filterYear"),variants=$("#variants");
-  let all=[],groups=[],draft="all";
+  const results=$("#libResults"),filter=$("#filterSheet");
+  const sessions=$("#filterSession"),years=$("#filterYear"),order=$("#filterOrder");
+  const index=$("#sittings"),mobile=$("#sessionSelect"),extras=$("[data-session-options]");
+  const paper=$("#component"),variant=$("#variant"),sort=$("[data-filter-sort]");
   const glyph=key=>paperflyUI.icon(key);
   const count=n=>n+" paper"+(n===1?"":"s");
-  const months={"January":1,"Feb/March":3,"May/June":6,"October":10,"Oct/Nov":11,"November":11};
-  const matches=(e,variant=lib.fVariant,sitting=lib.fSitting,year=lib.fYear)=>
-    (lib.fPaper==="all"||e.paper===+lib.fPaper)&&
-    (variant==="all"||e.variant===variant)&&
-    (sitting==="all"||e.sess===sitting)&&
-    (year==="all"||e.year===+year);
-  function selectPaper(value){
-    lib.fPaper=value;
-    for(const [i,b] of [...track.querySelectorAll("button")].entries()){
-      const on=b.dataset.filterPaper===value;
-      b.setAttribute("aria-pressed",on);
-      if(on)track.style.setProperty("--position",i);
-    }
+  const months={January:1,"Feb/March":3,"May/June":6,October:10,"Oct/Nov":11,November:11};
+  let all=[],groups=[],active,choices=[],numbers=[],draft;
+  function matches(e,f=lib){
+    return (f.fPaper==="all"||e.paper===+f.fPaper)&&
+      (f.fVariant==="all"||e.variant===f.fVariant)&&
+      (f.fSitting==="all"||e.sess===f.fSitting)&&
+      (f.fYear==="all"||e.year===+f.fYear);
   }
-  function open(sh,sub){
-    all=subjectEntries(sh,sub);
-    const papers=["all",...sub[2]];
-    if(!papers.map(String).includes(lib.fPaper))lib.fPaper="all";
-    track.style.setProperty("--options",papers.length);
-    track.innerHTML='<span class="liquid-selection" aria-hidden="true"></span>'+papers.map(n=>
-      `<button data-filter-paper="${n}" aria-label="${n==="all"?"All papers":"Paper "+n}">${n==="all"?"All":n}</button>`
-    ).join("");
-    selectPaper(lib.fPaper);
-    track.parentElement.classList.toggle("many-options",papers.length>7);
+  function menu(select,values,value,none,prefix=""){
+    select.replaceChildren(new Option(none,"all"),...values.map(v=>new Option(prefix+(v||"Main"),v)));
+    select.value=value;
+  }
+  function open(sh,sub,entries){
+    all=entries;
+    active=null;
+    numbers=sub[2].map(String);
+    choices=variantOptions(sh,sub).map(String);
+    if(!numbers.includes(lib.fPaper))lib.fPaper="all";
+    if(!choices.includes(lib.fVariant))lib.fVariant="all";
+    menu(paper,numbers,lib.fPaper,"All papers","Paper ");
+    menu(variant,choices,lib.fVariant,"All variants","Variant ");
+    $("#variantSelect").hidden=$("#variantGroup").hidden=choices.length<2;
     render(false);
   }
   function fileButton(e,type,abbreviation,label){
     const available=type==="solved"||!!e.real?.[type];
     return `<button class="doc-btn ${type}${available?"":" missing"}" data-open="${e.year}|${esc(e.sess)}|${e.paper}|${esc(e.variant)}|${type}"
       title="${available?label:"Unavailable. View options"}" aria-label="${label} ${e.paper}${esc(e.variant)}, ${esc(e.sess)} ${e.year}${available?"":", unavailable"}">
-      <span>${abbreviation}</span></button>`;
+      <span class="short">${abbreviation}</span><span class="long">${type==="solved"?abbreviation:label}</span>${glyph("arrow")}</button>`;
+  }
+  function describe(e,code){
+    if(!e.real)return "Unavailable";
+    if(/^(0610|0620|0625|0971|0972|0970)$/.test(code)&&e.year>=2016){
+      return ["","Multiple choice · Core","Multiple choice · Extended","Theory · Core","Theory · Extended","Practical test","Alternative to practical"][e.paper]||"";
+    }
+    if(/^(0580|0980)$/.test(code)&&e.year>=2025)
+      return (e.paper<3?"Non-calculator":"Calculator")+(e.paper%2?" · Core":" · Extended");
+    return e.variant?"Variant "+esc(e.variant):"";
   }
   function lines(group){
-    const sub=shelf().subjects[lib.subject];
+    const code=shelf().subjects[lib.subject][1];
     return group.entries.map(e=>{
       const {year,sess,paper,variant}=e;
-      const solved=hasSolved(sub[1],year,sess,paper,variant);
+      const solved=hasSolved(code,year,sess,paper,variant);
       const starred=isStarredPaper(year,sess,paper,variant);
       const label=String(paper)+variant;
       return `<div class="exam-row${solved?" has-solution":""}">
-        <span class="paper-id">${glyph("file")}<span>Paper </span>${esc(label)}${e.real?"":'<small>Unavailable</small>'}</span>
+        <div class="paper-id">${glyph("file")}<div>Paper ${esc(label)}<small>${describe(e,code)}</small></div></div>
         ${fileButton(e,"qp","QP","Question paper")}
         ${fileButton(e,"ms","MS","Mark scheme")}
         ${solved?fileButton(e,"solved","Solved","Worked answers"):""}
@@ -76,76 +88,106 @@ const paperBrowser=(()=>{
       </div>`;
     }).join("");
   }
-  function card(group,i){
-    const {entries,name,extra}=group;
-    const expanded=i===0||entries.length<=6;
-    return `<section class="exam-set" data-sitting="${i}">
-      <div class="set-head">
-        <button class="set-toggle" aria-expanded="${expanded}" aria-controls="session-${i}">
-          ${glyph("down")}<b>${esc(name)}</b><span>${count(entries.length)}</span>
-        </button>
-        ${extra?`<button class="session-options" data-session-options aria-label="Grade thresholds and examiner report for ${esc(name)}" aria-haspopup="dialog">${glyph("more")}</button>`:""}
-      </div>
-      <div class="exam-lines" id="session-${i}"${expanded?"":" hidden"}>${expanded?lines(group):""}</div>
-    </section>`;
+  function selectGroup(id,animate=true){
+    active=groups.find(g=>g.id===id)||groups[0];
+    mobile.disabled=!active;
+    mobile.value=active?.id||"";
+    for(const b of index.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.session===active.id);
+    const name=active?.name||"Sessions";
+    $("#currentSession").textContent=$("#sessionHeading").textContent=name;
+    extras.hidden=!active?.extra;
+    $(".session-pager").hidden=groups.length<2;
+    if(groups.length>1){
+      const pos=groups.indexOf(active);
+      $("#sessionPosition").textContent=(pos+1)+" / "+groups.length;
+      for(const [button,group] of [[$("#prevSession"),groups[pos-1]],[$("#nextSession"),groups[pos+1]]]){
+        button.hidden=!group;
+        button.onclick=group?()=>selectGroup(group.id):null;
+        if(group)button.querySelector("span").textContent=group.name;
+      }
+    }
+    results.innerHTML=active?lines(active):`<div class="no-papers">
+      <h2>No papers found</h2><button class="pill frost" data-clear-filters>Clear filters</button></div>`;
+    if(animate){
+      const chosen=index.querySelector("[aria-pressed=true]");
+      if(chosen&&(chosen.offsetTop<index.scrollTop||chosen.offsetTop+chosen.offsetHeight>index.scrollTop+index.clientHeight))
+        index.scrollTo({top:chosen.offsetTop-50,behavior:motion.behavior()});
+      motion.enter($("#sessionHeading"),0,0,7);
+      motion.enter($("#currentSession"),0,0,7);
+      motion.results();
+      const top=$(".files").getBoundingClientRect().top-pageScroll.getBoundingClientRect().top;
+      if(top<0)pageScroll.scrollBy({top:top-12,behavior:motion.behavior()});
+    }
   }
   function render(animate=true){
-    const entries=all.filter(e=>matches(e));
     const selected=[];
     if(lib.era)selected.push(ERAS.find(e=>e.id===lib.era).name);
+    if(lib.fPaper!=="all")selected.push("Paper "+lib.fPaper);
     if(lib.fVariant!=="all")selected.push("Variant "+(lib.fVariant||"Main"));
     if(lib.fSitting!=="all")selected.push(lib.fSitting);
     if(lib.fYear!=="all")selected.push(lib.fYear);
-    $("#paperCount").textContent=count(entries.length);
     const reset=$("#filterSelection");
-    reset.hidden=!selected.length;
+    $("#paperSummary").hidden=!selected.length;
     reset.innerHTML=`<span>${esc(selected.join(" · "))}</span>${glyph("close")}`;
     reset.setAttribute("aria-label","Clear "+selected.join(", "));
     $("#paperFilters").classList.toggle("applied",!!selected.length);
-    $("[data-filter-sort] span").textContent=lib.fSort==="newest"?"Newest":"Oldest";
+    sort.title=lib.fSort==="newest"?"Newest first":"Oldest first";
+    sort.setAttribute("aria-label",sort.title+". Reverse order");
+    paper.value=lib.fPaper;
+    variant.value=lib.fVariant;
+    $("#componentLabel").textContent=paper.selectedOptions[0].label;
+    $("#variantLabel").textContent=variant.selectedOptions[0].label;
     const byDate=new Map();
-    for(const e of entries){
+    for(const e of all){
+      if(!matches(e))continue;
       const date=e.year*12+months[e.sess];
-      if(!byDate.has(date))byDate.set(date,{date,name:e.sess+" "+e.year,entries:[]});
-      const g=byDate.get(date);
+      const id=e.year+"-"+e.sess;
+      if(!byDate.has(id))byDate.set(id,{id,date,name:e.sess+" "+e.year,year:e.year,label:e.sess,entries:[]});
+      const g=byDate.get(id);
       g.entries.push(e);
       if(!g.extra&&(e.real?.gt||e.real?.er))g.extra=e;
     }
     groups=[...byDate.values()].sort((a,b)=>lib.fSort==="newest"?b.date-a.date:a.date-b.date);
-    for(const g of groups)g.entries.sort((a,b)=>a.paper-b.paper);
-    results.innerHTML=groups.map(card).join("")||`<div class="exam-set no-papers">
-      <h2>No papers found</h2><button class="pill frost" data-clear-filters>Clear filters</button></div>`;
-    if(animate)motion.results();
+    let last;
+    index.innerHTML=groups.map(g=>{
+      g.entries.sort((a,b)=>a.paper-b.paper);
+      const heading=last===g.year?"":`<h3>${g.year}</h3>`;
+      last=g.year;
+      return heading+`<button data-session="${esc(g.id)}" aria-label="${esc(g.name)}, ${count(g.entries.length)}">
+        ${esc(g.label)}<span>${g.entries.length}</span></button>`;
+    }).join("");
+    mobile.replaceChildren(...groups.map(g=>new Option(g.name,g.id)));
+    selectGroup(active?.id,animate);
+    if(!animate)index.scrollTop=0;
   }
-  function resetAll(clearPaper=false){
-    lib.fVariant=lib.fSitting=lib.fYear="all";
-    if(clearPaper)selectPaper("all");
+  function resetAll(){
+    lib.fPaper=lib.fVariant=lib.fSitting=lib.fYear="all";
     if(lib.era){
       lib.era=null;
       papersHomeRendered=false;
-      all=subjectEntries(shelf(),shelf().subjects[lib.subject]);
-    }
-    render();
+      renderLibrary();
+      motion.results();
+    }else render();
   }
   function updateCount(){
-    const n=all.filter(e=>matches(e,draft,sessions.value,years.value)).length;
+    draft.fSitting=sessions.value;
+    draft.fYear=years.value;
+    draft.fSort=order.value;
+    const n=all.filter(e=>matches(e,draft)).length;
     const apply=$("#applyFilters");
     apply.textContent=n?"Show "+count(n):"No papers";
     apply.disabled=!n;
-    for(const b of variants.children)b.setAttribute("aria-pressed",String(b.dataset.filterVariant===draft));
+    for(const b of $("#variants").children)b.setAttribute("aria-pressed",b.dataset.filterVariant===draft.fVariant);
+    for(const b of $("#paperSelector").children)b.setAttribute("aria-pressed",b.dataset.filterPaper===draft.fPaper);
   }
   function showFilters(){
-    const sh=shelf(),sub=sh.subjects[lib.subject];
-    const list=variantOptions(sh,sub);
-    draft=lib.fVariant;
-    $("#variantGroup").hidden=list.length<2;
-    variants.innerHTML=["all",...list].map(v=>`<button data-filter-variant="${esc(v)}">${v==="all"?"All":esc(v||"Main")}</button>`).join("");
-    const menu=(select,values,value,none)=>{
-      select.replaceChildren(new Option(none,"all"),...values.map(v=>new Option(v,v)));
-      select.value=value;
-    };
+    draft={fPaper:lib.fPaper,fVariant:lib.fVariant};
+    const buttons=(values,key)=>["all",...values].map(v=>`<button data-filter-${key}="${esc(v)}">${v==="all"?"All":esc(v||"Main")}</button>`).join("");
+    $("#variants").innerHTML=buttons(choices,"variant");
+    $("#paperSelector").innerHTML=buttons(numbers,"paper");
     menu(sessions,[...new Set(all.map(e=>e.sess))],lib.fSitting,"Any session");
     menu(years,[...new Set(all.map(e=>e.year))].sort((a,b)=>b-a),lib.fYear,"All years");
+    order.value=lib.fSort;
     updateCount();
     filter.showModal();
   }
@@ -165,48 +207,43 @@ const paperBrowser=(()=>{
     }
     $("#sessionSheet").showModal();
   }
-  results.onclick=ev=>{
-    const b=ev.target.closest("button");
-    if(!b)return;
-    if(b.hasAttribute("data-clear-filters")){resetAll(true);return}
-    if(b.dataset.open){activate(b.dataset.open);return}
-    const group=groups[b.closest(".exam-set").dataset.sitting];
-    if(b.hasAttribute("data-session-options")){sessionOptions(group);return}
-    if(!b.classList.contains("set-toggle"))return;
-    const list=document.getElementById(b.getAttribute("aria-controls"));
-    if(!list.firstElementChild)list.innerHTML=lines(group);
-    const open=b.getAttribute("aria-expanded")!=="true";
-    b.setAttribute("aria-expanded",open);
-    motion.expand(list,open);
+  index.onclick=e=>{
+    const b=e.target.closest("[data-session]");
+    if(b&&active.id!==b.dataset.session)selectGroup(b.dataset.session);
   };
-  track.onclick=e=>{
-    const b=e.target.closest("[data-filter-paper]");
-    if(!b||b.dataset.filterPaper===lib.fPaper)return;
-    selectPaper(b.dataset.filterPaper);
-    render();
+  mobile.onchange=()=>selectGroup(mobile.value);
+  extras.onclick=()=>sessionOptions(active);
+  results.onclick=e=>{
+    const b=e.target.closest("button");
+    if(b?.hasAttribute("data-clear-filters"))resetAll();
+    if(b?.dataset.open)activate(b.dataset.open);
   };
+  paper.onchange=()=>{lib.fPaper=paper.value;render()};
+  variant.onchange=()=>{lib.fVariant=variant.value;render()};
   $("#paperMore").onclick=()=>$("#paperSheet").showModal();
   $("#paperFilters").onclick=showFilters;
-  $("#paperSearch").onclick=focusLookup;
-  $("#filterSelection").onclick=()=>resetAll();
-  variants.onclick=e=>{
-    const b=e.target.closest("[data-filter-variant]");
-    if(b){draft=b.dataset.filterVariant;updateCount()}
+  $("#filterSelection").onclick=resetAll;
+  $("#variants").onclick=e=>{
+    if(e.target.hasAttribute("data-filter-variant")){draft.fVariant=e.target.dataset.filterVariant;updateCount()}
   };
-  sessions.onchange=years.onchange=updateCount;
+  $("#paperSelector").onclick=e=>{
+    if(e.target.hasAttribute("data-filter-paper")){draft.fPaper=e.target.dataset.filterPaper;updateCount()}
+  };
+  order.onchange=sessions.onchange=years.onchange=updateCount;
   $("#resetFilters").onclick=()=>{
-    draft=sessions.value=years.value="all";
+    draft.fPaper=draft.fVariant=sessions.value=years.value="all";
+    order.value="newest";
     updateCount();
   };
   $("#applyFilters").onclick=()=>{
-    lib.fVariant=draft;
-    lib.fYear=years.value;
-    lib.fSitting=sessions.value;
+    if(draft.fSort!==lib.fSort)active=null;
+    Object.assign(lib,draft);
     motion.dismiss(filter);
     render();
   };
-  $("[data-filter-sort]").onclick=()=>{
+  sort.onclick=()=>{
     lib.fSort=lib.fSort==="newest"?"oldest":"newest";
+    active=null;
     render();
   };
   return {open};

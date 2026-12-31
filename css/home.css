@@ -1,10 +1,10 @@
 /* Paperfly, personal desk */
 :root{--page:100%;
   --line:var(--edge); --muted:var(--secondary); --faint:var(--quiet);
-  --wall:linear-gradient(#233854,#0e1320);
+  --wall:linear-gradient(#161512,#090908);
 }
 body{min-height:100svh;padding:0;background:var(--sky);isolation:isolate}
-.desk-mode .topline{display:none}
+.desk-mode .mast{display:none}
 .view.on{animation:none}
 .glyph{width:20px;height:20px;display:block;flex:none}
 .round,.pill,.wordmark,.frost,.format{
@@ -33,7 +33,7 @@ body{min-height:100svh;padding:0;background:var(--sky);isolation:isolate}
 /* Panels and settings */
 body:has(dialog[open]){overflow:hidden}
 dialog{background:var(--glass-panel);box-shadow:var(--glass-rim),var(--glass-shadow);color:white;border:var(--glass-border);border-radius:28px;padding:26px;width:min(464px,calc(100vw - 32px));max-height:calc(100dvh - 36px);overscroll-behavior:contain}
-dialog::backdrop{background:#0815227a}
+dialog::backdrop{background:#0009}
 dialog>button.round[data-dismiss]{position:absolute;top:14px;right:14px;width:44px;min-height:44px}
 .sheet h2{font-size:24px;letter-spacing:-.045em;font-weight:620;margin-bottom:20px}
 .sheet h3{font-size:15px;font-weight:550;letter-spacing:0}
@@ -51,13 +51,13 @@ dialog>button.round[data-dismiss]{position:absolute;top:14px;right:14px;width:44
 #clockMode::before{content:"";display:block;background:white;border-radius:50%;width:21px;height:21px;transition:transform var(--speed) var(--spring)}
 #clockMode:checked::before{transform:translateX(19px)}
 #focusSheet{
-  background:linear-gradient(#11284022,#0109116b),var(--wall) center/cover;
+  background:linear-gradient(#10100f70,#080908a8),var(--wall) 65% center/cover;
   text-align:center;padding:clamp(38px,8vh,90px) 16px;width:min(830px,calc(100vw - 22px));
 }
 #focusSheet h2{font-weight:570;font-size:22px;letter-spacing:-.03em;margin:8px 0}
 #countdown{font-size:clamp(66px,15vw,148px);font-variant-numeric:tabular-nums;font-weight:380;letter-spacing:-.07em;line-height:1.3;text-shadow:0 2px 30px #0b1a3070}
 .durations,.timer-controls{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:20px}
-.durations button{min-height:40px;padding:0 clamp(9px,2vw,20px);background-color:#14253563}
+.durations button{min-height:40px;padding:0 clamp(9px,2vw,20px);background-color:#1e1c185c}
 .durations button[aria-pressed=true]{background:#ffffff44;border-color:#ffffffbf}
 #begin{min-width:120px}
 .fav-card h2{margin:0 0 20px;font-weight:620}

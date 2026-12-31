@@ -9,74 +9,101 @@
 <link rel="shortcut icon" href="assets/paperfly-icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/paperfly-icon-180.png" sizes="180x180">
 <link rel="manifest" href="/assets/site.webmanifest">
-<meta name="theme-color" content="#161127">
+<meta name="theme-color" content="#090908">
 <meta name="msapplication-TileImage" content="assets/paperfly-icon-192.png">
-<meta name="msapplication-TileColor" content="#161127">
+<meta name="msapplication-TileColor" content="#090908">
 <link rel="preconnect" href="https://proxy.cors.dev">
 <link rel="preconnect" href="https://corsproxy.link">
-<title>paperfly</title>
+<title>Paperfly</title>
 <meta name="description" content="Personal study desk for Cambridge and Edexcel past papers.">
-<meta property="og:title" content="paperfly">
+<meta property="og:title" content="Paperfly">
 <meta property="og:description" content="Cambridge and Edexcel past papers and mark schemes.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/paperfly-icon-512.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="paperfly wing">
+<meta property="og:image:alt" content="Paperfly wing">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="paperfly">
+<meta name="twitter:title" content="Paperfly">
 <meta name="twitter:description" content="Cambridge and Edexcel past papers and mark schemes.">
 <meta name="twitter:image" content="assets/paperfly-icon-512.png">
 <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 
-<link rel="stylesheet" href="css/core.css">
-<link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/compact.css">
-<link rel="stylesheet" href="css/polish.css">
-<link rel="stylesheet" href="css/solved.css">
-<link rel="stylesheet" href="css/glass.css">
-<link rel="stylesheet" href="css/flight.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/papers.css">
-<link rel="stylesheet" href="css/studio.css">
+<link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/core.css?v=atlas1">
+<link rel="stylesheet" href="css/theme.css?v=atlas1">
+<link rel="stylesheet" href="css/compact.css?v=atlas1">
+<link rel="stylesheet" href="css/polish.css?v=atlas1">
+<link rel="stylesheet" href="css/solved.css?v=atlas1">
+<link rel="stylesheet" href="css/glass.css?v=atlas1">
+<link rel="stylesheet" href="css/flight.css?v=atlas1">
+<link rel="stylesheet" href="css/home.css?v=atlas1">
+<link rel="stylesheet" href="css/atlas.css?v=atlas1">
+<link rel="stylesheet" href="css/reader.css?v=atlas1">
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body data-view="home">
-<div id="scenery" aria-hidden="true"><div class="wall-photo"></div><div class="wall-photo"></div><div class="shade"></div></div>
-<script src="js/scenes.js"></script>
-<header class="topline">
-  <button class="wordmark" data-go="home"><img src="assets/wing.webp" alt="" width="39" height="43">paperfly</button>
-  <nav class="phone-dock glass-float" data-glass-host="fixed" data-swell aria-label="Navigation">
-    <button data-go="home" class="on" aria-current="page"><i data-icon="home"></i>Home</button>
-    <button data-go="library"><i data-icon="books"></i>Papers</button>
-    <button data-go="starred"><i data-icon="star"></i>Starred</button>
-    <button data-go="recent"><i data-icon="history"></i>Recent</button>
-    <button data-go="uploads"><i data-icon="folder"></i>Uploads</button>
-    <button id="moreMenu"><i data-icon="more"></i>More</button>
-  </nav>
-  <div class="utilities">
-    <button class="round frost" data-glass-host data-swell id="openSearch" aria-label="Search" title="Search"><i data-icon="search"></i></button>
-    <button class="round frost" data-next-wall aria-label="Next background" title="Next background"><i data-icon="wall"></i></button>
-    <button class="pill frost" data-glass-host data-swell id="uploadBtnTop" aria-label="Upload PDF"><i data-icon="upload"></i><span>Upload PDF</span></button>
-    <button class="round frost" data-settings aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+<header class="mast">
+  <div class="mast-in shell">
+    <button class="wordmark" data-go="home" aria-label="Paperfly home"><img src="assets/wing.webp" alt="" width="36" height="40">Paperfly</button>
+    <nav class="main-nav" aria-label="Main">
+      <button data-go="home" class="on">Study</button>
+      <button data-go="library">Library</button>
+      <button data-go="starred">Starred</button>
+      <button data-go="recent">Recent</button>
+      <button data-go="uploads">Uploads</button>
+      <span class="nav-stroke" aria-hidden="true"></span>
+    </nav>
+    <button data-glass-host data-swell class="back-top" type="button" hidden aria-label="Scroll to top"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+    <div class="utilities">
+      <button id="openSearch" class="frost" data-glass-host="fixed" data-swell aria-label="Search papers" aria-haspopup="dialog">
+        <i data-icon="search"></i><span>Search papers</span><kbd>⌘ K</kbd>
+      </button>
+      <button id="focusBtn" class="pill frost" data-glass-host="fixed" data-swell aria-label="Focus timer" aria-haspopup="dialog"><i data-icon="timer"></i><span>Focus</span></button>
+      <button id="uploadBtnTop" class="head-icon" aria-label="Upload PDF" title="Upload PDF"><i data-icon="upload"></i></button>
+      <button class="head-icon" data-settings aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+      <button id="moreMenu" class="head-icon" aria-label="Menu" aria-haspopup="dialog"><i data-icon="menu"></i></button>
+    </div>
   </div>
 </header>
 <input type="file" id="pdfInput" accept="application/pdf" hidden>
-<dialog id="moreSheet" class="sheet" aria-label="Menu">
+<dialog id="lookupSheet" class="sheet" aria-label="Find a subject or paper">
+  <div class="search-wrap">
+    <form class="lookup" id="headerSearchForm" role="search">
+      <button aria-label="Search" type="submit"><i data-icon="search"></i></button>
+      <input id="headerSearch" type="search" placeholder="Subject, code or paper" aria-label="Search subjects and papers" autofocus autocomplete="off" spellcheck="false">
+      <button aria-label="Close search" type="button" id="closeSearch"><i data-icon="close"></i></button>
+    </form>
+    <div class="recommendations">
+      <h2 id="suggestTitle">Latest papers</h2>
+      <div id="quickList"></div>
+      <button class="text-link" data-go="library">Browse the library<i data-icon="right"></i></button>
+    </div>
+  </div>
+</dialog>
+<dialog id="moreSheet" class="sheet" aria-label="Main menu">
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
-  <h2>More</h2>
-  <button data-go="uploads"><i data-icon="folder"></i>Uploads</button>
+  <h2>Paperfly</h2>
+  <nav aria-label="Menu">
+    <button data-go="home"><i data-icon="home"></i>Study</button>
+    <button data-go="library"><i data-icon="books"></i>Library</button>
+    <button data-go="starred"><i data-icon="star"></i>Starred</button>
+    <button data-go="recent"><i data-icon="history"></i>Recent</button>
+    <button data-go="uploads"><i data-icon="folder"></i>Uploads</button>
+  </nav>
+  <button data-upload-pdf data-dismiss><i data-icon="upload"></i>Upload PDF</button>
   <button data-settings><i data-icon="settings"></i>Settings</button>
   <button data-legal="faq"><i data-icon="help"></i>Help</button>
 </dialog>
 <dialog id="settingsSheet" class="sheet" aria-labelledby="settingsTitle">
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
   <h2 id="settingsTitle">Settings</h2>
-  <h3>Background</h3>
+  <h3>Cover artwork</h3>
+  <button class="cover-mode" id="subjectMode" aria-pressed="true"><i data-icon="auto"></i>Match each subject<i data-icon="check"></i></button>
   <div class="wallpapers" aria-label="Backgrounds"></div>
-  <label class="hour-option">Change background
-    <select id="wallInterval" aria-label="Change background">
+  <label class="hour-option">Change cover
+    <select id="wallInterval" aria-label="Change cover">
       <option value="5">Every 5 minutes</option>
       <option value="15">Every 15 minutes</option>
       <option value="60">Every hour</option>
@@ -85,12 +112,14 @@
     </select>
   </label>
   <label class="hour-option">24 hour clock<input type="checkbox" id="clockMode" role="switch"></label>
+  <button id="fullScreen"><i data-icon="expand"></i><span>Full screen</span></button>
   <button data-legal="faq"><i data-icon="help"></i>Help and privacy<i data-icon="right"></i></button>
 </dialog>
 <dialog id="focusSheet" aria-label="Focus timer">
   <button data-dismiss aria-label="Minimize timer" class="round frost"><i data-icon="close"></i></button>
   <img src="assets/wing.webp" alt="" width="62" height="70">
   <h2>Focus</h2>
+  <div class="date-line"><time id="localDate"></time> · <time id="localTime"></time><span id="ampm"></span></div>
   <div id="countdown" role="timer">25:00</div>
   <div class="durations" aria-label="Timer length">
     <button data-minutes="15" class="pill frost">15 min</button>
@@ -115,57 +144,18 @@
   </div>
 </div>
 <div id="pageScroll">
-  <div class="launch shell">
-    <section class="time-area" aria-label="Time and date">
-      <time id="localDate"></time>
-      <h1><time id="localTime"></time><span id="ampm"></span></h1>
-    </section>
-    <div class="command">
-      <div class="search-wrap">
-        <form class="lookup frost" id="headerSearchForm" data-glass-host data-swell role="search">
-          <button aria-label="Search" type="submit"><i data-icon="search"></i></button>
-          <input id="headerSearch" type="search" placeholder="Search subjects, papers or codes" aria-label="Search subjects, papers or codes" autocomplete="off" spellcheck="false">
-          <kbd>/</kbd>
-          <button aria-label="Close search" type="button" id="closeSearch"><i data-icon="close"></i></button>
-        </form>
-      </div>
-      <button class="pill frost" id="focusBtn" data-glass-host data-swell aria-label="Focus timer"><i data-icon="timer"></i><span>Focus</span></button>
-    </div>
-  </div>
+  <div id="scenery" aria-hidden="true"><div class="wall-photo"></div><div class="wall-photo"></div></div>
+  <script src="js/scenes.js?v=atlas1"></script>
 <main>
-<div class="view on shell" id="view-home">
-  <section class="folder-zone" aria-labelledby="folderTitle">
-    <div class="zone-title"><h2 id="folderTitle">My subjects</h2>
-      <button id="editFavs"><i data-icon="edit"></i>Edit</button>
-    </div>
-    <div id="folders"></div>
-  </section>
-  <section class="latest" aria-labelledby="latestTitle">
-    <div class="zone-title"><div class="list-switch">
-        <h2 id="latestTitle">Latest papers</h2>
-        <select id="listChoice" aria-label="Papers on Home" hidden>
-          <option value="recent">Recent papers</option>
-          <option value="latest">Latest papers</option>
-        </select>
-      </div>
-      <button id="allPapers" data-go="library">View all <i data-icon="right"></i></button>
-    </div>
-    <div id="quickList" class="glass-float"></div>
-  </section>
-  <footer class="scene-controls">
-    <button data-next-wall title="Next background"><i data-icon="wall"></i><span id="sceneName"></span><i data-icon="shuffle"></i></button>
-    <button id="fullScreen" title="Full screen" aria-label="Full screen"><i data-icon="expand"></i></button>
-  </footer>
-</div>
 <div class="view shell collection" id="view-starred">
-  <h1>Starred</h1><div id="starredList" class="collection-list glass-float"></div>
+  <h1>Starred</h1><div id="starredList" class="collection-list"></div>
 </div>
 <div class="view shell collection" id="view-recent">
-  <h1>Recent</h1><div id="recentList" class="collection-list glass-float"></div>
+  <h1>Recent</h1><div id="recentList" class="collection-list"></div>
 </div>
 <div class="view shell collection" id="view-uploads">
-  <h1>Uploads</h1>
-  <div id="uploadArea" class="collection-list glass-float">
+  <div class="page-title"><h1>Uploads</h1><button class="pill solid" data-upload-pdf><i data-icon="upload"></i>Upload PDF</button></div>
+  <div id="uploadArea" class="collection-list">
     <div class="empty"><i data-icon="folder"></i><b>No PDFs open</b>
     <p>Files stay in this tab until you close it.</p>
     <button class="pill solid" id="uploadBtnDash"><i data-icon="upload"></i>Upload PDF</button></div>
@@ -173,7 +163,7 @@
 </div>
 <div class="view shell collection" id="view-library">
   <div id="papersHome">
-    <h1>Past papers</h1>
+    <h1>Library</h1>
     <div class="papers-results" id="papersSearchResults" aria-live="polite"></div>
     <div id="boardSections"></div>
     <div class="era-note" id="eraNote"></div>
@@ -192,44 +182,72 @@
     <!-- step 2: subjects for the chosen exam -->
     <div id="qualPage" hidden><div id="qualPageIn"></div></div>
 
-    <!-- step 3: papers for the chosen subject, by year / sitting / variant -->
     <div id="subjectPage" hidden>
-      <header class="subject-head">
-        <div class="subject-top">
-          <button class="round frost" data-glass-host data-swell id="returnSubjects" aria-label="Back to subjects"><i data-icon="left"></i></button>
-          <button class="round frost" id="paperSearch" aria-label="Search"><i data-icon="search"></i></button>
-          <button class="round frost" data-favourite aria-label="Star subject"><i data-icon="star"></i></button>
-          <button class="round frost" id="paperMore" aria-label="Paper options" aria-haspopup="dialog"><i data-icon="more"></i></button>
+      <section class="cover" aria-labelledby="courseName">
+        <div class="cover-copy">
+          <div id="libHead"></div>
+          <div class="cover-actions">
+            <button id="resume" class="pill solid" hidden><i data-icon="play"></i><span>Resume</span></button>
+            <button id="random" class="pill solid" data-pick-one><i data-icon="shuffle"></i><span>Random paper</span></button>
+            <button class="round frost" data-glass-host data-swell data-favourite aria-label="Star subject"><i data-icon="star"></i></button>
+            <button class="round frost" data-glass-host data-swell id="paperMore" aria-label="Subject options" aria-haspopup="dialog"><i data-icon="more"></i></button>
+          </div>
         </div>
-        <div id="libHead"></div>
-      </header>
-      <div class="paper-tools">
-        <nav id="paperTrack" class="liquid-track frost" data-glass-host data-swell aria-label="Paper number">
-          <span id="paperSelector"></span>
-        </nav>
-        <button class="round frost" id="paperFilters" aria-label="Filters" data-glass-host data-swell aria-haspopup="dialog"><i data-icon="sliders"></i><span>Filters</span></button>
+        <button class="round frost" id="coverChange" data-next-wall data-glass-host data-swell title="Next cover" aria-label="Next cover"><i data-icon="wall"></i></button>
+      </section>
+      <div class="subject-strip">
+        <div id="courses" role="group" aria-label="My subjects"></div>
+        <button id="editFavs" class="text-link" aria-label="Edit my subjects"><i data-icon="plus"></i><span>Edit subjects</span></button>
       </div>
-      <div id="paperSummary">
-        <span id="paperCount" aria-live="polite"></span>
-        <button id="filterSelection" hidden></button>
-        <button data-filter-sort><i data-icon="sort"></i><span>Newest</span></button>
+      <div class="explorer">
+        <aside class="sessions" aria-label="Exam sessions">
+          <div class="index-title"><h2>Sessions</h2><button data-filter-sort aria-label="Sort sessions" title="Newest first"><i data-icon="sort"></i></button></div>
+          <div id="sittings"></div>
+        </aside>
+        <section class="files" aria-label="Past papers">
+          <div class="file-bar">
+            <h2 id="sessionHeading"></h2>
+            <label class="choose-session">
+              <span id="currentSession"></span><i data-icon="down"></i>
+              <select id="sessionSelect" aria-label="Exam session"></select>
+            </label>
+            <div class="file-tools">
+              <label class="control-select frost"><span id="componentLabel">All papers</span><i data-icon="down"></i>
+                <select id="component" aria-label="Paper number"></select>
+              </label>
+              <label class="control-select frost" id="variantSelect"><span id="variantLabel">All variants</span><i data-icon="down"></i>
+                <select id="variant" aria-label="Variant"></select>
+              </label>
+              <button id="paperFilters" class="round frost" aria-label="Filters" aria-haspopup="dialog"><i data-icon="sliders"></i></button>
+              <button class="round frost" data-session-options aria-label="Session documents" title="Grade thresholds and examiner report" aria-haspopup="dialog"><i data-icon="more"></i></button>
+            </div>
+          </div>
+          <div id="paperSummary" hidden><button id="filterSelection"></button></div>
+          <div id="libResults"></div>
+          <nav class="session-pager" aria-label="Change exam session" hidden>
+            <button id="prevSession" class="text-link"><i data-icon="left"></i><span></span></button>
+            <span id="sessionPosition"></span>
+            <button id="nextSession" class="text-link"><span></span><i data-icon="right"></i></button>
+          </nav>
+        </section>
       </div>
-      <div id="libResults"></div>
     </div>
 </div>
 </main>
 </div>
 
-<!-- The same sheets serve the keyboard, pointer and touch layouts. -->
 <dialog id="filterSheet" class="sheet" aria-labelledby="filterTitle">
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
   <h2 id="filterTitle">Filters</h2>
+  <h3>Paper</h3>
+  <div id="paperSelector" class="choice-row" role="group" aria-label="Paper number"></div>
   <div id="variantGroup">
     <h3>Variant</h3>
     <div id="variants" class="choice-row" role="group" aria-label="Variant"></div>
   </div>
   <label class="sheet-select">Session<select id="filterSession"></select></label>
   <label class="sheet-select">Year<select id="filterYear"></select></label>
+  <label class="sheet-select">Order<select id="filterOrder"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
   <div class="sheet-actions">
     <button class="pill frost" id="resetFilters">Reset</button>
     <button class="pill solid" id="applyFilters">Show papers</button>
@@ -238,7 +256,9 @@
 <dialog id="paperSheet" class="sheet" aria-labelledby="optionsTitle">
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
   <h2 id="optionsTitle">Paper options</h2>
+  <button id="returnSubjects" data-dismiss><i data-icon="books"></i><span>All subjects</span></button>
   <button data-pick-one data-dismiss><i data-icon="shuffle"></i>Random paper</button>
+  <button data-settings><i data-icon="wall"></i>Change cover</button>
   <button data-download-these data-dismiss><i data-icon="download"></i>Download list</button>
   <button data-subject-help data-dismiss><i data-icon="help"></i>Help</button>
 </dialog>
@@ -394,23 +414,23 @@
 <div class="legal-overlay" id="legalOverlay" hidden>
   <div class="legal-modal card" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
     <div class="legal-head">
-      <div><div class="kicker" id="legalKicker">paperfly legal</div><h2 id="legalTitle">Terms of Service</h2></div>
+      <div><div class="kicker" id="legalKicker">Paperfly legal</div><h2 id="legalTitle">Terms of Service</h2></div>
       <button class="icon-circle" id="legalClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <nav class="legal-tabs" id="legalTabs" aria-label="Legal documents"></nav>
     <div class="legal-body" id="legalBody" tabindex="0"></div>
   </div>
 </div>
-<button data-glass-host data-swell class="back-top" type="button" hidden aria-label="Scroll to top"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+
 <div class="toast" id="toast" role="status"></div>
-<script src="js/catalogue.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/app.js"></script>
-<script src="js/solved.js"></script>
-<script src="js/papers.js"></script>
-<script src="js/desk.js"></script>
-<script src="js/studio.js"></script>
-<script src="js/glass.js"></script>
+<script src="js/catalogue.js?v=atlas1"></script>
+<script src="js/motion.js?v=atlas1"></script>
+<script src="js/app.js?v=atlas1"></script>
+<script src="js/solved.js?v=atlas1"></script>
+<script src="js/papers.js?v=atlas1"></script>
+<script src="js/desk.js?v=atlas1"></script>
+<script src="js/studio.js?v=atlas1"></script>
+<script src="js/glass.js?v=atlas1"></script>
 
 </body>
 </html>

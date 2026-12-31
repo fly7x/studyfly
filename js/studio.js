@@ -1,6 +1,12 @@
-/* The desk reads real catalogue entries and the same local history as the reader. */
+/* Shared icons, study shortcuts, global navigation and the focus timer. */
 (() => {
   const paths = {
+    menu:'<path d="M3 8h18M3 16h18"/>',
+    arrow:'<path d="M6 18 18 6M6 6h12v12"/>',
+    plus:'<path d="M12 4v16M4 12h16"/>',
+    check:'<path d="M4 12l5 5L20 6"/>',
+    auto:'<path d="m10 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 14v7m-3.5-3.5h7M19 2v4m-2-2h4"/>',
+    fileText:'<path d="M7 2h7l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 2v6h5M9 12h6m-6 4h4"/>',
     home: '<path d="m3 9 8-6q1-1 2 0l8 6v10a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/>',
     books: '<path d="M4 4v16M8 4v16m4-12v12m3-16 5 15"/>',
     star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1z"/>',
@@ -46,39 +52,12 @@
     if (/computer|technology/i.test(name)) return "code";
     return "book";
   }
-  window.paperflyUI={icon,subjectIcon};
+  const themeOf=name=>({atom:"saturn",leaf:"luna",flask:"quartz",sum:"spiral",code:"aurora",book:"summit"}[subjectIcon(name)]);
+  window.paperflyUI={icon,subjectIcon,themeOf};
   function subjectFor(key) {
     const [i,j]=key.split("|").map(Number);
     const sh=SHELVES[i],sub=sh?.subjects[j];
     if (sub) return {i,j,sh,sub};
-  }
-  // Ink drawings use the same subject palette as the paper rows.
-  const drawings={
-    atom:`<g transform="rotate(-17 60 60)"><ellipse cx="60" cy="60" rx="54" ry="18"/>
-      <ellipse cx="60" cy="60" rx="54" ry="18" transform="rotate(60 60 60)"/>
-      <ellipse cx="60" cy="60" rx="54" ry="18" transform="rotate(120 60 60)"/>
-      <g fill="currentColor"><circle cx="60" cy="60" r="6"/><circle cx="19" cy="48" r="3"/>
-      <circle cx="80" cy="105" r="3"/><circle cx="85" cy="19" r="3"/></g></g>`,
-    leaf:`<g transform="rotate(-27 60 60)">
-      <path d="M15 78Q35 21 111 43Q83 97 15 78ZM16 77Q47 53 110 43M41 63l4-18m12 13 7-20m7 15 11-15M38 65l20 12m-5-18 23 11M73 53l15 9"/>
-      <path d="M8 83Q46 57 112 44M27 68Q42 4 92 11Q72 40 27 68M28 67Q51 31 92 11M12 83Q47 71 81 102Q38 110 12 83ZM12 83Q46 85 80 102" opacity=".65"/></g>`,
-    flask:`<path d="m16 47 18-11 18 11v21L34 79 16 68zM52 47l18-11 18 11v21L70 79 52 68M34 36V16m36 20V16m18 31 18-11M70 79v20m-36-20v19"/>
-      <path d="m21 50 13-8m13 8v15M21 65l13 8m23-23 13-8m13 8v15m-26 0 13 8"/>
-      <g fill="currentColor"><circle cx="34" cy="16" r="4"/><circle cx="70" cy="16" r="3"/><circle cx="106" cy="36" r="4"/>
-      <circle cx="34" cy="98" r="3"/><circle cx="70" cy="99" r="5"/><circle cx="88" cy="68" r="3"/></g>`,
-    sum:`<g transform="rotate(-17 60 60)"><path d="M6 61h106M62 9v102M106 57l6 4-6 4M58 15l4-6 4 6" opacity=".72"/>
-      <path d="M13 104C37 90 47 20 77 21s24 51 34 67"/><path d="M10 22Q26 95 48 95T82 16" opacity=".62"/>
-      <path d="M26 61V94H62m0-73h15v40M48 61v34M94 61v24" stroke-dasharray="2 5" opacity=".6"/>
-      <g fill="currentColor"><circle cx="77" cy="21" r="3"/><circle cx="48" cy="95" r="3"/><circle cx="62" cy="61" r="3"/></g></g>`
-  };
-  function folder({i,j,sub,sh},index){
-    const key=subjectIcon(sub[0]),color={atom:0,leaf:1,flask:2,sum:3}[key]??index%4;
-    const picture=drawings[key]?`<svg viewBox="0 0 120 120" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${drawings[key]}</svg>`:icon(key);
-    return `<button class="subject-file hue-${color}" data-shelf-subject="${i}|${j}"
-        title="${esc(qualTitle(sh))} · ${esc(sub[0])} ${esc(sub[1])}">
-        <span class="engraving">${picture}</span>
-        <strong>${esc(sub[0])}</strong><small>${esc(displayCode(i,sub))}</small>
-      </button>`;
   }
   const latest = new Map();
   function latestDoc({i,j,sub,sh}) {
@@ -111,54 +90,111 @@
       <button class="quick-star${on?" on":""}" data-quick="${index}" aria-pressed="${on}" aria-label="Star ${label}">${icon("star")}</button>
     </div>`;
   }
-  let docs=[],folderState;
-  window.refreshHome=()=>{
-    const subjects=favSubjects.map(subjectFor).filter(Boolean);
-    if(folderState!==favSubjects){
-      folderState=favSubjects;
-      $("#folders").innerHTML=subjects.map(folder).join("")||'<button class="pill frost" id="addFirst">Choose subjects</button>';
-      if(!subjects.length)$("#addFirst").onclick=openFavPicker;
+  let selected;
+  try{selected=localStorage.getItem("paperfly.subject")}catch{}
+  const tabs=$("#courses");
+  // A long syllabus title can wrap even when the artwork normally fits.
+  new ResizeObserver(([entry])=>{
+    if(entry.target.offsetHeight)$("#scenery").style.setProperty("--art-height",entry.target.offsetHeight+"px");
+  }).observe($(".cover"));
+  function markOverflow(){
+    tabs.classList.toggle("overflow-left",tabs.scrollLeft>2);
+    tabs.classList.toggle("overflow-right",tabs.scrollWidth-tabs.clientWidth-tabs.scrollLeft>2);
+  }
+  tabs.addEventListener("scroll",markOverflow,{passive:true});
+  new ResizeObserver(markOverflow).observe(tabs);
+  function home(){
+    if(currentView==="library"&&lib.page==="subject"){
+      pageScroll.scrollTo({top:0,behavior:motion.behavior()});
+      return;
     }
-    const history=openedHistory.length?openedHistory:lastOpened.started&&!lastOpened.uploaded?[lastOpened]:[];
-    const choice=$("#listChoice");
-    choice.hidden=!history.length;
-    const recent=history.length>0 && choice.value==="recent";
-    $("#latestTitle").textContent=recent?"Recent papers":"Latest papers";
-    $("#allPapers").dataset.go=recent?"recent":"library";
-    let rows;
-    if(recent){
-      rows=history.slice(0,4).map((h,i)=>`
-        <button class="history-link hue-${i%4}" data-resume="${i}">
-          <span class="file-icon">${icon("file")}</span><span>${esc(historyTitle(h))}</span>
-          <small>${h.uploaded?"PDF":esc(h.doc.sess+" "+h.doc.year)}</small><span>${i===0&&lastOpened.finished?"Done":"Page "+(h.page||1)}</span>${icon("right")}
-        </button>`).join("");
-    }else{
-      docs=subjects.slice(0,8).map(latestDoc).filter(Boolean);
-      if(!docs.length)docs=defaultSubjects.map(subjectFor).map(latestDoc).filter(Boolean);
-      rows=docs.slice(0,4).map(paperRow).join("");
+    const match=subjectFor(selected||"")||favSubjects.map(subjectFor).find(Boolean)||subjectFor(defaultSubjects[0]);
+    const changed=lib.era!==null;
+    lib.era=null;
+    if(changed)papersHomeRendered=false;
+    openSubject(match.i,match.j);
+  }
+  function refresh(){
+    if(lib.page!=="subject"||currentView!=="library")return;
+    const key=lib.shelf+"|"+lib.subject;
+    const {sub,sh}=subjectFor(key);
+    const keepFocus=tabs.contains(document.activeElement);
+    selected=key;
+    try{localStorage.setItem("paperfly.subject",key)}catch{}
+    // A search result outside My subjects gets one temporary tab at the start.
+    const order=favSubjects.includes(key)?favSubjects:[key,...favSubjects];
+    const subjects=[...new Set(order)].map(subjectFor).filter(Boolean);
+    const left=tabs.scrollLeft;
+    const previous=tabs.querySelector("[aria-pressed=true]");
+    const position=previous?.offsetLeft,width=previous?.offsetWidth;
+    const moving=previous&&previous.dataset.shelfSubject!==key;
+    tabs.innerHTML=subjects.map(({i,j,sh,sub})=>{
+      const current=i+"|"+j;
+      const duplicate=subjects.some(other=>other.sub!==sub&&other.sub[0]===sub[0]);
+      const title=sub[0]+(duplicate?" "+displayCode(i,sub):"");
+      return `<button class="course-link" data-shelf-subject="${current}" aria-pressed="${key===current}"
+        title="${esc(qualTitle(sh))} · ${esc(sub[0])} ${esc(sub[1])}">${icon(subjectIcon(sub[0]))}<span>${esc(title)}</span></button>`;
+    }).join("");
+    tabs.scrollLeft=left;
+    const b=tabs.querySelector("[aria-pressed=true]");
+    markOverflow();
+    const line=document.createElement("span");
+    line.id="tabLine";
+    b.appendChild(line);
+    if(moving&&width&&b.offsetWidth){
+      const dx=position-b.offsetLeft;
+      motion.play(line,[{transform:`translateX(${dx}px) scaleX(${width/b.offsetWidth})`},{transform:"none"}],420);
     }
-    $("#quickList").innerHTML=rows;
-    $("#quickList").onclick=e=>{
-      const resume=e.target.closest("[data-resume]");
-      if(resume){
-        const h=history[resume.dataset.resume];
-        if(h.uploaded)openUploaded(h.file);
-        else openDocument({...h.doc,page:h.page||1});
-        return;
-      }
+    if(keepFocus)b.focus({preventScroll:true});
+    if(b.offsetLeft<tabs.scrollLeft+3||b.offsetLeft+b.offsetWidth>tabs.scrollLeft+tabs.clientWidth-3)
+      tabs.scrollTo({left:b.offsetLeft-(tabs.clientWidth-b.offsetWidth)/2,behavior:motion.behavior()});
+    const history=openedHistory.find(h=>!h.uploaded&&h.doc.code===sub[1]&&h.doc.shelf===lib.shelf);
+    const resume=$("#resume");
+    resume.hidden=!history;
+    $("#random").classList.toggle("icon-random",!!history);
+    $("#random").setAttribute("aria-label","Random paper");
+    $("#random").title="Random paper";
+    if(history){
+      const {type,paper,variant}=history.doc;
+      resume.querySelector("span").textContent=({gt:"Grade thresholds",er:"Examiner report",ms:"Mark scheme "+paper+variant,
+        solved:"Solutions "+paper+variant})[type]||"Resume paper "+paper+variant;
+      resume.onclick=()=>openDocument({...history.doc,page:history.page||1});
+    }
+    scenes.subject(themeOf(sub[0]));
+    document.title=sub[0]+" · Paperfly";
+  }
+  function suggest(){
+    const docs=favSubjects.map(subjectFor).filter(Boolean).slice(0,10).map(latestDoc).filter(Boolean);
+    if(!docs.length)docs.push(...defaultSubjects.map(subjectFor).map(latestDoc).filter(Boolean));
+    const list=$("#quickList");
+    list.innerHTML=docs.map(paperRow).join("");
+    list.onclick=e=>{
       const b=e.target.closest("[data-quick]");
       if(!b)return;
       const d=docs[b.dataset.quick];
       if(b.dataset.kind)openDocument({...d,type:b.dataset.kind});
       else toggleStarPaper(d.year,d.sess,d.paper,d.variant,b,d.shelf,d.subjectIndex);
     };
-  };
-  $("#listChoice").onchange=()=>{window.refreshHome();motion.enter($("#quickList"))};
-  window.refreshHome();
-
-  const narrow=matchMedia("(max-width: 480px)");
-  const hint=()=>$("#headerSearch").placeholder=narrow.matches?"Search subjects or codes":"Search subjects, papers or codes";
-  hint();narrow.addEventListener("change",hint);
+  }
+  window.subjectDesk={home,refresh,suggest};
+  // The marker follows actual text bounds when the font loads or links change.
+  const nav=$(".main-nav"),mark=nav.querySelector(".nav-stroke");
+  function moveMarker(){
+    const b=nav.querySelector(".on");
+    if(!b)return;
+    mark.style.width=b.offsetWidth+"px";
+    mark.style.transform="translateX("+b.offsetLeft+"px)";
+  }
+  const navSize=new ResizeObserver(moveMarker);
+  nav.querySelectorAll("button").forEach(b=>navSize.observe(b));
+  document.addEventListener("route-change",()=>{
+    moveMarker();
+    if(!document.body.classList.contains("browsing-papers")){
+      const name=nav.querySelector(".on")?.textContent;
+      document.title=name?name+" · Paperfly":"Paperfly";
+    }
+  });
+  if(!/Mac|iPhone|iPad/.test(navigator.platform))$("#openSearch kbd").textContent="Ctrl K";
   const settings=$("#settingsSheet"),focus=$("#focusSheet"),more=$("#moreSheet");
   $("#moreMenu").onclick=()=>more.showModal();
   for(const sheet of $$("dialog")){
@@ -224,7 +260,7 @@
   };
   document.addEventListener("visibilitychange",()=>document.hidden?clearTimeout(tick):update());
   update();
-  if(currentView==='home')motion.page('home');
+  home();
   const full=$("#fullScreen");
   full.hidden=!document.fullscreenEnabled;
   full.onclick=async()=>{
@@ -233,5 +269,8 @@
       else await document.documentElement.requestFullscreen();
     }catch{toast("Full screen is unavailable")}
   };
-  document.addEventListener("fullscreenchange",()=>full.setAttribute("aria-pressed",!!document.fullscreenElement));
+  document.addEventListener("fullscreenchange",()=>{
+    full.setAttribute("aria-pressed",!!document.fullscreenElement);
+    full.querySelector("span").textContent=document.fullscreenElement?"Exit full screen":"Full screen";
+  });
 })();

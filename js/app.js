@@ -33,7 +33,7 @@ function saveState(){
 let returnFocus;
 function dialogState(open){
   if(open)returnFocus=document.activeElement;
-  $$(".topline,.launch,main,.back-top").forEach(el=>el.inert=open);
+  $$(".mast,main,.back-top").forEach(el=>el.inert=open);
   if(!open)returnFocus?.focus({preventScroll:true});
 }
 
@@ -41,6 +41,7 @@ function dialogState(open){
 const pageScroll=$("#pageScroll");
 let currentView="home", previousView="home", previousScroll=0;
 function go(view,opts){
+  if(view==="home"){subjectDesk.home();return}
   opts=opts||{};
   const was=currentView;
   if(view==="workspace" && was!==view){
@@ -54,8 +55,9 @@ function go(view,opts){
   $$(".search-results.show").forEach(box=>box.classList.remove("show"));
   if(view==="library")renderPapersPage();
   $$(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+view));
-  $$(".phone-dock button").forEach(b=>{
-    const active=b.dataset.go===view || (b.id==="moreMenu" && view==="uploads");
+  const destination=view==="library"&&lib.page==="subject"?"home":view;
+  $$(".main-nav button,#moreSheet nav button").forEach(b=>{
+    const active=b.dataset.go===destination;
     b.classList.toggle("on",active);
     if(active)b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
@@ -65,7 +67,8 @@ function go(view,opts){
   if(view==="workspace")requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");updatePageVal()});
   if(view==="starred")renderStarred();
   if(view==="recent")renderRecent();
-  if(view==="home")window.refreshHome?.();
+  if(destination==="home")subjectDesk.refresh();
+  document.dispatchEvent(new Event("route-change"));
   motion.page(view,view==="library"?lib.page:"",was);
 }
 function scrollToEl(el){
@@ -78,7 +81,7 @@ document.addEventListener("click",e=>{
     if(g.dataset.go==="library"){
       openPapersHome();
     }else if(g.dataset.go===currentView){
-      pageScroll.scrollTo({top:0,behavior:"auto"});
+      pageScroll.scrollTo({top:0,behavior:"instant"});
     }else go(g.dataset.go);
   }
 });
@@ -191,7 +194,7 @@ faq:{title:"Help",body:""}
 function openLegal(key){
   if(!LEGAL[key])key="terms";
   $("#legalTitle").textContent=LEGAL[key].title;
-  $("#legalKicker").textContent="paperfly";
+  $("#legalKicker").textContent="Paperfly";
   $("#legalTabs").innerHTML=Object.keys(LEGAL).map(k=>
     `<button data-legal-tab="${k}" class="${k===key?"on":""}">${LEGAL[k].title.split(" · ")[0]}</button>`).join("");
   $("#legalBody").innerHTML=key==="faq"
@@ -230,11 +233,7 @@ $("#legalOverlay").addEventListener("pointerdown",e=>{
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("#legalOverlay").hidden)closeLegal()});
 
-/* ================= Papers: home -> your exam -> subject =================
-   Tapping Papers opens its own page ("Which exam is yours?"), tapping a
-   exam opens that exam's subject list, tapping a subject
-   opens its papers with filters. Counts are computed from paperfly's actual
-   catalogue (subjects, catalogue entries, sittings, available papers). */
+/* The study screen and the library share the same catalogue selection. */
 const lib={page:"home",shelf:0,subject:0,query:"",qualQuery:"",sort:"subject",category:null,
   qualOpen:false,subjectOpen:false,qualRenderedFor:-1,subjectRenderedFor:"",
   era:null,codeTab:"cambridge",code91Mode:false,topicsOpen:false,
@@ -594,7 +593,7 @@ document.addEventListener("click",e=>{
     toggleStarPaper(year,sess,+paper,variant,sp);return}
   const us=e.target.closest("[data-unstar-subject]");
   if(us){lib.favourites.delete(us.dataset.unstarSubject);saveState();renderStarred();
-    if(lib.page==="subject")renderLibrary();return}
+    if(lib.page==="subject")syncSubjectStar();return}
   const up=e.target.closest("[data-unstar-paper]");
   if(up){starredPapers.splice(+up.dataset.unstarPaper,1);saveState();renderStarred();return}
   const ss=e.target.closest("[data-starred-subject]");
@@ -779,12 +778,16 @@ function attachLiveSearch(input){
 attachLiveSearch($("#headerSearch"));
 // On iOS the keyboard shrinks the visual viewport without resizing the page.
 // Make room for results once it settles, without scrolling on keystrokes.
+const lookup=$("#lookupSheet");
 const screenArea=window.visualViewport;
 let keyboardTimer;
 screenArea?.addEventListener("resize",()=>{
   clearTimeout(keyboardTimer);
   const field=document.activeElement;
-  if(!field?.matches("#headerSearch,#qualFilter"))return;
+  if(lookup.open&&screenArea.scale===1){
+    lookup.style.setProperty("--visible-area",screenArea.height+"px");
+  }
+  if(!field?.matches("#qualFilter"))return;
   keyboardTimer=setTimeout(()=>{
     if(document.activeElement!==field || screenArea.scale!==1 || innerHeight-screenArea.height<100)return;
     const rect=field.closest("form").getBoundingClientRect();
@@ -794,14 +797,17 @@ screenArea?.addEventListener("resize",()=>{
   },110);
 });
 function closeLookup(){
-  $(".launch").classList.remove("searching");
+  if(lookup.open)lookup.close();
   $(".search-results").classList.remove("show");
   $("#headerSearch").value="";
-  $("#headerSearch").blur();
 }
 function focusLookup(){
-  pageScroll.scrollTo({top:0,behavior:"instant"});
-  $(".launch").classList.add("searching");
+  if(!lookup.open){
+    subjectDesk.suggest();
+    lookup.style.removeProperty("--visible-area");
+    lookup.showModal();
+    lookup.scrollTop=0;
+  }
   $("#headerSearch").focus({preventScroll:true});
 }
 $("#headerSearchForm").onsubmit=e=>{
@@ -810,14 +816,12 @@ $("#headerSearchForm").onsubmit=e=>{
   else focusLookup();
 };
 $("#openSearch").onclick=focusLookup;
-$("#closeSearch").onclick=closeLookup;
-// Closing the inline lookup changes the page height. Let a touch activate
-// the intended result or control before collapsing that space.
-document.addEventListener("click",e=>{
-  if(!e.target.closest(".search-wrap,#openSearch,#paperSearch") && ($(".launch").classList.contains("searching")||$("#headerSearch").value))closeLookup();
+$("#closeSearch").onclick=()=>motion.dismiss(lookup);
+lookup.addEventListener("close",()=>{
+  if(!lookup.open)closeLookup();
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape")closeLookup();
+  if(e.key==="Escape"&&lookup.open){e.preventDefault();motion.dismiss(lookup)}
   if((e.key==="/" || (e.key==="k" && (e.ctrlKey||e.metaKey)))&&!document.body.matches(".desk-mode,.fav-open")&&$("#legalOverlay").hidden&&
      !$("dialog[open]")&&!/input|textarea|select/i.test(document.activeElement.tagName)){
     e.preventDefault();
@@ -852,6 +856,14 @@ function toggleStarPaper(year,sess,paper,variant,btn,i=lib.shelf,j=lib.subject){
     toast(`Paper ${paper}${variant} ${sess} ${year} starred`)}
   if(btn){const on=at<0;btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",on)}
   if(btn)motion.pop(btn.querySelector("svg"));
+  // Search can star a file whose row remains visible under the sheet.
+  if(btn?.hasAttribute("data-quick")&&i===lib.shelf&&j===lib.subject){
+    const row=$$("[data-star-paper]").find(b=>b.dataset.starPaper===[year,sess,paper,variant].join("|"));
+    if(row){
+      row.classList.toggle("on",at<0);
+      row.setAttribute("aria-pressed",at<0);
+    }
+  }
   saveState();renderStarred();
 }
 function renderStarred(){
@@ -948,7 +960,7 @@ function closeFavPicker(){
   $("#favOverlay").hidden=true;
   document.body.classList.remove("fav-open");
   dialogState(false);
-  window.refreshHome?.();
+  subjectDesk.refresh();
 }
 $("#favShelves").addEventListener("click",e=>{
   const b=e.target.closest("[data-fav-shelf]");if(!b)return;
