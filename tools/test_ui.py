@@ -45,13 +45,13 @@ def check_css(page):
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.evaluate("""Array.from(document.querySelectorAll(
-      '.header-in,nav.main,.mobile-nav,.hero-in,.paper-preview,.exam-stats,.fav-card,.panel,.desk-bar'
+      '.header-in,nav.main,.mobile-nav,.hero-in,.board-tile,.home-action,.exam-stats,.fav-card,.panel,.desk-bar,.qual-card,.subject-filter-bar,.filter-seg'
     )).every(el => {
       const r = el.getBoundingClientRect();
       if (!r.width) return true;
       if (r.left < -1 || r.right > innerWidth + 1) return false;
       // GlassLayer draws shadows past the host. Its canvas has no hit area.
-      if (el.matches('[data-glass-ready]')) {
+      if (el.matches('[data-glass-ready]') || el.querySelector('[data-glass-ready]')) {
         return [...el.querySelectorAll('button')].every(button => {
           const b = button.getBoundingClientRect();
           return !b.width || (b.left >= r.left - 1 && b.right <= r.right + 1);
@@ -74,6 +74,12 @@ def check_flow(browser, width, height):
             button.click()
 
     layout(page)
+    assert page.is_visible("#uploadBtnTop")
+    tap("[data-shortcut-board='1']")
+    assert page.locator("#shelfGrid [data-shelf-subject^='1|']").count()
+    page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
+    tap(".back-top")
+    page.wait_for_function("scrollY < 2")
     tap("#headerSearchBtn")
     page.fill("#headerSearch", "0625")
     tap(".header-actions [data-hit='0']")
@@ -82,6 +88,11 @@ def check_flow(browser, width, height):
     tap("[data-filter-paper='4']")
     tap("[data-filter-variant='2']")
     assert page.locator("[data-filter-variant='2'].on").count()
+    if width <= 1059:
+        page.select_option("#filterSession", label="May/June")
+    else:
+        tap('[data-filter-sitting="May/June"]')
+    assert page.locator('[data-filter-sitting="May/June"].on').count()
     tap(".star-paper")
     tap('nav [data-go="dashboard"]:visible')
     assert page.locator("#starredList .starred-row").count()
@@ -93,6 +104,10 @@ def check_flow(browser, width, height):
     tap(".fav-pick")
     tap("#favDone")
     assert page.locator("#dashSubjects .fav-subject").count()
+    tap('nav [data-go="home"]:visible')
+    tap('nav [data-go="library"]:visible')
+    tap(".categories summary")
+    layout(page)
     tap('nav [data-go="home"]:visible')
     tap('.exam-stats [data-shelf-link="1"]')
     page.fill("#qualFilter", "Mathematics")

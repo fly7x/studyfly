@@ -1,16 +1,17 @@
 // Keep the decorative 3D renderer and Three.js off the initial request path.
-// The glass plane and the hangar's SVG artwork need no rendering loop.
+// The horizon and the hangar's SVG artwork need no rendering loop.
 (() => {
-  const hero = document.querySelector(".hero");
+  const stage = document.querySelector("#modelExplorer");
   const show = document.querySelector("#showModels");
   const hide = document.querySelector("#hideModels");
   const canvas = document.querySelector("#wingCanvas");
   const tag = document.querySelector("#heroModelTag");
   let loading;
   function toggle(active) {
-    hero.classList.toggle("models-on",active);
+    stage.hidden = !active;
+    show.setAttribute("aria-expanded",String(active));
     canvas.hidden = hide.hidden = tag.hidden = !active;
-    show.hidden = active;
+
   }
   function loadThree() {
     const urls = [
@@ -38,11 +39,13 @@
     return loading;
   }
   show.onclick = async () => {
+    if (!stage.hidden) { toggle(false); return; }
     show.disabled = true;
     try {
       const startHero = await load();
       if (!startHero()) throw new Error("WebGL unavailable");
       toggle(true);
+      stage.scrollIntoView({block:"center"});
       tag.focus({preventScroll:true});
     } catch {
       toast("3D models need WebGL and a network connection.");

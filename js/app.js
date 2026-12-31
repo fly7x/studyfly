@@ -93,20 +93,6 @@ document.addEventListener("click",e=>{
 
 
 /* ================= home shelves ================= */
-$("#shelfGrid").innerHTML=SHELVES.map((sh,i)=>`
- <article class="shelf card">
-   <span class="code-pill">${sh.pill}</span>
-   <div class="kicker">${sh.board} International</div>
-   <h3>${sh.qual}</h3>
-   <p>${sh.desc}</p>
-   <div class="subjects">${sh.subjects.slice(0,6).map((s,j)=>
-     `<button data-shelf-subject="${i}|${j}"><span>${s[0]}</span><span class="code">${s[1]}</span></button>`).join("")}
-   </div>
-   <div class="foot">
-     <button class="all" data-shelf-link="${i}">All ${sh.subjects.length} subjects</button>
-     <span class="count">${sh.subjects.length} subjects · ${sh.subjects.filter(x=>realCountFor(x[1])).length?sh.subjects.filter(x=>realCountFor(x[1])).length+" subjects with papers":"catalogue + upload"}</span>
-   </div>
- </article>`).join("");
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-shelf-subject]");
   if(b){const[i,j]=b.dataset.shelfSubject.split("|").map(Number);openSubject(i,j)}
@@ -126,10 +112,10 @@ const FAQ=[
  ["What is Solved?","[2]","Solved works through a paper one question part at a time: tap Show how to do it for the steps, then the model answer — one clear point per mark, simplified from the official mark scheme so it is easy to understand, memorise and write. Yellow Trap boxes flag the tempting answer the mark scheme rejects. Solved covers May/June 2026 variant 2 for the core Cambridge IGCSE subjects, including the (9-1) versions (Mathematics 0980, English 0990, Physics 0972, Chemistry 0971, Biology 0970 and Co-ordinated Sciences 0973), and grows paper by paper. Each card shows a screenshot of the question from the real paper; Solved appears as a button beside QP and MS in a subject's paper list and as a third tab once you open the paper."],
  ["Can I write on the papers?","[2]","Yes. Papers open in the workspace with pen, pencil, highlighter, shapes, a measuring ruler, lasso selection, notes, stamps and stroke or pixel erasers. Hold the pen tool for its stabilizer, thickness, opacity and presets. Notes stay anchored to their page, autosave on this device separately for QP and MS, and palm touches are rejected while you write with a stylus."],
  ["Which Cambridge variant should I do?","[3]","Any of them. Cambridge sets a different version of each paper for different time zones, which is why you see 41, 42 and 43. They test the same syllabus to the same standard."],
- ["What does Mark done do?","[1]","It marks the paper as finished and saves that on this device, so Back to it and Continue studying show it as done next time you visit."],
+ ["What does Mark done do?","[1]","It marks the paper as finished and saves that on this device, so Recently opened and Continue studying show it as done next time you visit."],
  ["Are any of these leaked papers?","[2]","No. Everything here is a past paper released by its exam board after the exam."],
  ["What is the difference between 0625 and 0972?","[2]","They are two separate Cambridge IGCSE Physics syllabuses: 0625 is graded A*–G and Physics (9-1) 0972 is graded 9–1. paperfly lists them as separate subjects, each showing only its own papers. The same applies to Biology 0610 / 0970, Chemistry 0620 / 0971, Mathematics 0580 / 0980 and the rest."],
- ["Does paperfly remember where I left off?","[1]","Yes. Your favourite subjects, starred subjects and papers, and the last paper you opened (with its page) are saved locally on this device, so Back to it and Continue studying pick up where you left off."],
+ ["Does paperfly remember where I left off?","[1]","Yes. Your favourite subjects, starred subjects and papers, and the last paper you opened (with its page) are saved locally on this device, so Recently opened and Continue studying pick up where you left off."],
  ["How does search work?","[2]","Search understands subject names, A*–G codes (0625), (9-1) codes (0972), Edexcel codes (4PH1), paper numbers (0625 41), years, sessions and mark scheme."],
  ["Who owns the past papers?","[3]","The exam boards. Papers are embedded from the boards' official sites or the public past-paper archive and remain their copyright. paperfly is not affiliated with or endorsed by either board. The DMCA & Copyright policy in the footer explains how to send a takedown notice."],
  ["What happens to PDFs I upload?","[2]","They stay on your device for the session. paperfly has no account and does not store your files, so an uploaded PDF is gone when you close the tab."]
@@ -328,6 +314,26 @@ const FEATURED=[["0625","0610","0620","0653","0654","0580"],
   ["9709","9701","9702","9700","9695","9708"],
   ["4MA1","4SD0","4EA1","4CH1","4BI1","4PH1"],
   ["WMA11","WHI11","WCH11","WPH11","WBI11","WEC11"]];
+// Home shows one qualification at a time, with shortcuts into the full catalogue.
+function showShortcuts(i){
+  const sh=SHELVES[i];
+  const rows=FEATURED[i].map(code=>subjectByCode(i,code)).filter(Boolean);
+  $$("#subjectTabs button").forEach((button,index)=>{
+    button.setAttribute("aria-pressed",String(index===i));
+  });
+  $("#shelfGrid").innerHTML=rows.map(({sub,j})=>
+    `<button data-shelf-subject="${i}|${j}"><span>${esc(sub[0])}</span><span class="mono">${esc(displayCode(i,sub))}</span></button>`
+  ).join("")+`<button data-shelf-link="${i}">All ${sh.subjects.length} subjects <span>→</span></button>`;
+}
+$("#subjectTabs").innerHTML=SHELVES.map((sh,i)=>
+  `<button class="glass" data-shortcut-board="${i}">${esc(qualShort(sh))}</button>`
+).join("");
+$("#subjectTabs").addEventListener("click",event=>{
+  const btn=event.target.closest("[data-shortcut-board]");
+  if(btn)showShortcuts(+btn.dataset.shortcutBoard);
+});
+showShortcuts(0);
+
 const CATEGORIES=["Sciences","Mathematics","English","Languages",
   "Humanities and social sciences","Business and economics",
   "Computing and technology","Creative and practical"];
@@ -415,9 +421,10 @@ function setShelf(i){openQual(i)}
 function renderBackToIt(){
   const box=$("#backToIt");if(!box)return;
   if(typeof lastOpened==="undefined"||!lastOpened.started){
-    box.innerHTML=`<p class="back-empty">No paper opened yet. Choose your exam below to start.</p>`;
+    box.hidden=box.previousElementSibling.hidden=true;
     return;
   }
+  box.hidden=box.previousElementSibling.hidden=false;
   const d=lastOpened.doc;
   const title=lastOpened.uploaded?esc(lastOpened.title)
     :`${esc(d.subject)} ${esc(d.code)} — Paper ${d.paper}${d.variant||""}${d.type==="ms"?" Mark Scheme":d.type==="er"?" Examiner Report":d.type==="gt"?" Grade Thresholds":d.type==="solved"?" Solved":""}`;
@@ -433,11 +440,10 @@ function renderBackToIt(){
 function qualCardHTML(i){
   const sh=SHELVES[i],real=realPdfCount(sh);
   const featured=FEATURED[i].map(code=>subjectByCode(i,code)).filter(Boolean);
-  return `<article class="qual-card">
+  return `<article class="qual-card art-${i}">
     <button class="qual-card-head ${i<2?"blue":"cyan"}" data-qual="${i}"
       aria-label="Open ${esc(qualTitle(sh))} subjects">
-      <h3>${esc(qualShort(sh))}</h3>
-      <span class="code-pill-y">${esc(exampleCode(sh))}</span>
+      <span class="object" aria-hidden="true"></span><h3>${esc(qualShort(sh))}</h3>
       <span class="counts">${sh.subjects.length} subjects · ${fmtN(real)} papers</span>
     </button>
     <div class="qual-rows">${featured.map(({sub,j})=>`
@@ -445,9 +451,9 @@ function qualCardHTML(i){
         <span class="rn">${esc(sub[0])}</span>
         <span class="rc">${esc(displayCode(i,sub))}</span></button>`).join("")}
     </div>
-    <div class="cat-chips">${categoriesFor(sh).map(c=>
+    <details class="categories"><summary>Categories</summary><div class="cat-chips">${categoriesFor(sh).map(c=>
       `<button data-cat-chip="${i}|${esc(c.name)}">${esc(c.name)}</button>`).join("")}
-    </div>
+    </div></details>
     <button class="all-subjects" data-qual="${i}">All ${sh.subjects.length} subjects
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-7 7 7-7 7"/></svg>
     </button>
@@ -488,13 +494,11 @@ function renderPapersHome(){
     note.innerHTML=`<span>Showing <b>${era.name}</b> papers (${era.yrs}) in subject lists.</span>
       <button data-clear-era="1">Clear filter</button>`;
   }else{note.classList.remove("show");note.innerHTML=""}
-  $("#boardSections").innerHTML=`
-    <div class="board-head"><h2>Cambridge International</h2>
-      <p>IGCSE, with A*–G and (9-1) subjects listed separately, and AS &amp; A Level.</p></div>
-    <div class="qual-grid">${qualCardHTML(0)}${qualCardHTML(1)}</div>
-    <div class="board-head"><h2>Pearson Edexcel</h2>
-      <p>International GCSE (9-1) and International A Level.</p></div>
-    <div class="qual-grid">${qualCardHTML(2)}${qualCardHTML(3)}</div>`;
+  $("#boardSections").innerHTML=["Cambridge International","Pearson Edexcel"].map((name,i)=>
+    `<section class="board-pair">
+      <h2>${name}</h2>
+      <div class="qual-grid">${qualCardHTML(i*2)}${qualCardHTML(i*2+1)}</div>
+    </section>`).join("");
   $("#eraGrid").innerHTML=ERAS.map(e=>`
     <button class="era-card ${e.id}${lib.era===e.id?" on":""}" data-era="${e.id}"
       aria-pressed="${lib.era===e.id}">
@@ -615,7 +619,7 @@ function renderQualList(){
 function renderQualPage(){
   lib.qualRenderedFor=lib.shelf;
   const i=lib.shelf,sh=SHELVES[i],real=realPdfCount(sh);
-  const desc=i===0?"Syllabus codes that start with 0. Core and Extended, Papers 1 to 6. (9-1) subjects are listed separately from their A*–G equivalents, each with its own papers."
+  const desc=i===0?"Core and Extended, Papers 1 to 6. (9-1) subjects are listed separately from their A*–G equivalents, each with its own papers."
     :sh.desc;
   const years=sh.subjects.flatMap(sub=>yearsFor(sub));
   const yrRange=Math.min(...years)+"–"+Math.max(...years);
@@ -623,13 +627,14 @@ function renderQualPage(){
     .sort((a,b)=>realCountFor(b.sub[1])-realCountFor(a.sub[1])||
       catalogueEntries(sh,b.sub)-catalogueEntries(sh,a.sub)).slice(0,6);
   $("#qualPageIn").innerHTML=`
-  <div class="qual-hero"><div class="qual-hero-in">
+  <div class="qual-hero art-${i}"><div class="qual-hero-in">
+    <span class="object" aria-hidden="true"></span>
     <button class="back-step" data-papers-home="1">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
       All exams</button>
     <div class="crumbs">${esc(sh.board.toUpperCase())} <span class="slash">/</span></div>
     <h2>${esc(qualTitle(sh))} <span class="code-pill-y">${esc(exampleCode(sh))}</span></h2>
-    <p class="subline">past papers and mark schemes</p>
+
     <p class="desc">${esc(desc)}</p>
     <div class="counts">${sh.subjects.length} subjects · ${fmtN(real)} papers · ${yrRange}</div>
   </div></div>
@@ -711,9 +716,10 @@ function renderSubjectFilterBar(){
   const sessList=sessOrder.filter(n=>sh.sessions.some(x=>x[0]===n));
   const variants=variantOptions(sh,sub);
   $("#subjectFilterBar").innerHTML=`<div class="subject-filter-in" role="group" aria-label="Filter papers">
+    <h3 class="filter-heading">Filter papers</h3>
     <div class="paper-pills" aria-label="Paper">
       <button data-filter-paper="all" class="${lib.fPaper==="all"?"on":""}">All papers</button>
-      ${sub[2].map(p=>`<button data-filter-paper="${p}" class="${lib.fPaper===String(p)?"on":""}">Paper ${p}</button>`).join("")}
+      ${sub[2].map(p=>`<button data-filter-paper="${p}" class="${lib.fPaper===String(p)?"on":""}" aria-label="Paper ${p}"><span>Paper </span>${p}</button>`).join("")}
     </div>
     <div class="variant-sitting-row">
       ${variants.length>1?`<span class="filter-seg small" aria-label="Variant"><span class="seg-label">Variant</span>
@@ -722,6 +728,10 @@ function renderSubjectFilterBar(){
         <button data-filter-sitting="all" class="${lib.fSitting==="all"?"on":""}">Any sitting</button>
         ${sessList.map(name=>`<button data-filter-sitting="${esc(name)}" class="${lib.fSitting===name?"on":""}">${sessShort[name]||name}</button>`).join("")}
       </span>
+      <select class="filter-select" id="filterSession" aria-label="Filter by sitting">
+        <option value="all">Any sitting</option>
+        ${sessList.map(name=>`<option value="${esc(name)}" ${lib.fSitting===name?"selected":""}>${esc(name)}</option>`).join("")}
+      </select>
       <select class="filter-select" id="filterYear" aria-label="Filter by year">
         <option value="all" ${lib.fYear==="all"?"selected":""}>All years</option>
         ${YEARS.slice().sort((a,b)=>b-a).map(y=>`<option value="${y}" ${lib.fYear===String(y)?"selected":""}>${y}</option>`).join("")}
@@ -729,7 +739,7 @@ function renderSubjectFilterBar(){
       <button class="filter-pill" data-filter-sort="1" aria-label="Toggle sort order">${ico.sort}${lib.fSort==="newest"?"Newest":"Oldest"}</button>
       ${lib.era?`<button class="filter-pill on" data-clear-era="1">${ERAS.find(e=>e.id===lib.era).name} only ${ico.x}</button>`:""}
       <button class="pick-btn" data-pick-one="1">${ico.shuffle}Pick one</button>
-      <button class="filter-pill" data-download-these="1">${ico.download}Download list</button>
+      <button class="filter-pill" data-download-these="1" aria-label="Download list">${ico.download}<span>Download list</span></button>
     </div>
   </div>`;
 }
@@ -836,7 +846,7 @@ function renderLibrary(){
       All ${esc(qualShort(sh))} subjects</button>
     <div class="crumbs">${esc(sh.board.toUpperCase())} <span class="slash">/</span> ${esc(qualShort(sh).toUpperCase())}</div>
     <h2>${esc(sub[0])} <span class="code-pill-y">${esc(displayCode(lib.shelf,sub))}</span></h2>
-    <p class="subline">past papers and mark schemes</p>
+
     <div class="counts">${fmtN(real||total)} papers · ${sittings} sittings · ${yearRange(sub)}</div>
     <div class="subject-actions">
       <button class="circle-btn star-circle${starred?" on":""}" data-favourite="1"
@@ -977,6 +987,11 @@ document.addEventListener("input",e=>{
   if(e.target.id==="qualFilter"){lib.qualQuery=e.target.value;renderQualList()}
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="filterSession"){
+    lib.fSitting=e.target.value;
+    $$("[data-filter-sitting]").forEach(b=>b.classList.toggle("on",b.dataset.filterSitting===lib.fSitting));
+    keepPlace(renderSubjectResults);
+  }
   if(e.target.id==="filterYear"){lib.fYear=e.target.value;keepPlace(renderSubjectResults)}
 });
 document.addEventListener("submit",e=>{
@@ -1293,8 +1308,7 @@ function renderStarred(){
       <button class="star-paper on" data-unstar-paper="${idx}" aria-label="Unstar ${esc(p.subject)} Paper ${p.paper}${esc(p.variant||"")}">${STAR_SVG}</button>
     </div>`).join("");
   box.innerHTML=(subjRows+paperRows)||`<div class="empty"><b>Nothing starred yet</b>
-    <p>Star a subject or a paper and it will show up here for quick access.</p>
-    <button class="btn btn-cyan btn-sm" data-go="library">Browse papers</button></div>`;
+    <p>Tap the star on a paper or subject to save it here.</p></div>`;
 }
 
 /* ================= dashboard =================
@@ -1316,8 +1330,7 @@ function recordOpened(entry){
 }
 function renderDashboardLists(){
   const empty=`<div class="empty"><b>No papers opened yet</b>
-    <p>Papers you open will appear here with the page you reached.</p>
-    <button class="btn btn-cyan btn-sm" data-go="library">Browse papers</button></div>`;
+    <p>Your latest papers will appear here with the page you reached.</p></div>`;
   const cont=$("#continueList"),rec=$("#recentList");
   if(cont)cont.innerHTML=openedHistory.length?openedHistory.slice(0,3).map((h,i)=>`
    <button class="continue-card" data-continue="${i}">
@@ -1346,7 +1359,7 @@ function renderYourSubjects(){
   const dash=$("#dashSubjects"),home=$("#yourSubjectsHome"),grid=$("#favGridHome");
   if(dash)dash.innerHTML=favSubjects.length?favSubjects.map(favCardHTML).join("")
     :`<div class="empty"><b>No favourite subjects yet</b>
-      <p>Choose your subjects and they will live here — nothing random.</p></div>`;
+      <p>Choose the subjects you want to keep handy.</p></div>`;
   if(home&&grid){
     home.hidden=!favSubjects.length;
     grid.innerHTML=favSubjects.map(favCardHTML).join("");
@@ -1410,7 +1423,7 @@ $("#favSkip").onclick=closeFavPicker;
 $("#editFavs").onclick=openFavPicker;
 renderYourSubjects();
 renderStarred();
-$("#homeFavs").onclick=openFavPicker;
+$("#homeFavs").onclick=$("#manageFavs").onclick=openFavPicker;
 $("#favOverlay").addEventListener("click",e=>{if(e.target===$("#favOverlay"))closeFavPicker()});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("#favOverlay").hidden)closeFavPicker();

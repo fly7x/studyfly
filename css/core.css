@@ -2,8 +2,8 @@
 
 :root{
   --ink:#151c36; --ink2:#333d63; --muted:#5b6482; --faint:#8a92b0;
-  --cyan:#06b6d4; --cyan-dark:#0e7490; --cyan-soft:#cffafe; --cyan-bright:#22d3ee; --blue:#2563eb;
-  --yellow:#ffd02e; --yellow-soft:#fff3c4;
+  --cyan:var(--accent); --cyan-dark:#8b6dcd; --cyan-soft:#2c2141; --cyan-bright:var(--accent-light); --blue:#9f79e8;
+  --yellow:var(--gold); --yellow-soft:#fff3c4;
   --bg:#f3f3f9; --card:#ffffff; --line:#dde2f2;
   --shadow:5px 6px 0 var(--ink); --shadow-sm:0 3px 0 var(--ink);
   --radius:18px;
@@ -73,7 +73,7 @@ nav.main button:hover::after,nav.main button.on::after{right:0}
 /* ---------- hero (ruled notebook paper) ---------- */
 .hero{position:relative;border-bottom:2px solid var(--ink);overflow:hidden;background-color:#fdfdff;
   background-image:
-    linear-gradient(90deg,transparent 54px,rgba(34,211,238,.32) 54px,rgba(34,211,238,.32) 56px,transparent 56px),
+    linear-gradient(90deg,transparent 54px,rgba(180,142,255,.32) 54px,rgba(180,142,255,.32) 56px,transparent 56px),
     repeating-linear-gradient(transparent 0 31px,#d9e3f6 31px 32px)}
 .hero-in{width:min(1180px,calc(100% - 40px));margin:0 auto;display:grid;
   grid-template-columns:1.05fr .95fr;gap:30px;padding:64px 0 72px;align-items:center}
@@ -205,17 +205,17 @@ section.block{padding:76px 0 6px}
 .pdf-page{background:#fff;border-radius:6px;overflow:hidden;position:relative;min-height:200px;
   box-shadow:0 3px 6px rgba(0,0,0,.35),0 18px 44px rgba(0,0,0,.45)}
 .pdf-page canvas{display:block;width:100%;height:auto}
-.pdf-page .pdf-page-num{position:absolute;right:10px;bottom:8px;background:rgba(5,8,18,.72);color:#cffafe;
+.pdf-page .pdf-page-num{position:absolute;right:10px;bottom:8px;background:rgba(5,8,18,.72);color:var(--accent-light);
   font:700 .68rem "IBM Plex Mono",monospace;padding:2px 8px;border-radius:999px;pointer-events:none}
 .pdf-status{position:absolute;inset:0;z-index:7;display:none;pointer-events:none;padding:14px}
 .pdf-status.loading{display:flex;align-items:flex-start;justify-content:center}
 .pdf-status.fallback{display:grid;place-items:center;pointer-events:auto;background:rgba(0,0,0,.45)}
 .pdf-load-pill{display:flex;align-items:center;gap:10px;background:rgba(8,14,28,.92);color:#e0f2fe;
-  border:1px solid rgba(103,232,249,.45);border-radius:999px;padding:8px 16px 8px 12px;
+  border:1px solid rgba(212,186,255,.45);border-radius:999px;padding:8px 16px 8px 12px;
   font-size:.85rem;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
 .pdf-load-pill .pdf-spinner{width:18px;height:18px;flex:none;border-width:2.5px}
 .pdf-load-bar{width:74px;height:5px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;flex:none}
-.pdf-load-bar i{display:block;height:100%;width:0;background:#22d3ee;border-radius:99px;transition:width .2s}
+.pdf-load-bar i{display:block;height:100%;width:0;background:var(--accent-light);border-radius:99px;transition:width .2s}
 .gviewer-frame{width:100%;height:calc(100dvh - 190px);min-height:480px;border:0;border-radius:8px;background:#fff;display:block}
 /* small toast pill, never a centre card */
 .toast{padding:9px 18px;font-size:.86rem;border-radius:999px;max-width:min(92vw,460px);
@@ -226,7 +226,7 @@ body.desk-mode .toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var
 .desk-title{flex:1 1 auto;min-width:0;line-height:1.25}
 .desk-title b{font-size:.93rem}
 .desk-title span{font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#wsOpenOrig{font-size:.74rem;font-weight:800;color:#67e8f9;margin-left:7px;white-space:nowrap}
+#wsOpenOrig{font-size:.74rem;font-weight:800;color:var(--accent-light);margin-left:7px;white-space:nowrap}
 .desk-back{width:32px;height:32px;min-height:32px}
 .desk-pill{height:32px;padding:0 11px}
 .desk-done{height:32px}
@@ -350,7 +350,7 @@ footer.site .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:
 .subject-chips button.on .code{color:var(--ink2)}
 .lib-head{margin-top:38px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);
   background-color:#fdfdff;overflow:hidden;
-  background-image:linear-gradient(90deg,transparent 54px,rgba(34,211,238,.32) 54px,rgba(34,211,238,.32) 56px,transparent 56px),
+  background-image:linear-gradient(90deg,transparent 54px,rgba(180,142,255,.32) 54px,rgba(180,142,255,.32) 56px,transparent 56px),
     repeating-linear-gradient(transparent 0 31px,#d9e3f6 31px 32px)}
 .lib-head-in{width:min(1180px,calc(100% - 40px));margin:0 auto;padding:44px 0 48px}
 .crumbs{font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:700;letter-spacing:.13em;

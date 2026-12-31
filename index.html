@@ -9,9 +9,9 @@
 <link rel="shortcut icon" href="assets/paperfly-icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/paperfly-icon-180.png" sizes="180x180">
 <link rel="manifest" href="/assets/site.webmanifest">
-<meta name="theme-color" content="#05070d">
+<meta name="theme-color" content="#000000">
 <meta name="msapplication-TileImage" content="assets/paperfly-icon-192.png">
-<meta name="msapplication-TileColor" content="#05070d">
+<meta name="msapplication-TileColor" content="#000000">
 <link rel="preconnect" href="https://proxy.cors.dev">
 <link rel="preconnect" href="https://corsproxy.link">
 <title>paperfly — Past papers and mark schemes</title>
@@ -23,13 +23,13 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="paperfly feathered wing">
+<meta property="og:image:alt" content="paperfly paper plane">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="paperfly — Past papers and mark schemes">
 <meta name="twitter:description" content="Cambridge and Pearson Edexcel past papers and mark schemes. Open a paper and write on it.">
 <meta name="twitter:image" content="assets/paperfly-icon-512.png">
 <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/core.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/compact.css">
@@ -37,13 +37,14 @@
 <link rel="stylesheet" href="css/solved.css">
 <link rel="stylesheet" href="css/glass.css">
 <link rel="stylesheet" href="css/flight.css">
+<link rel="stylesheet" href="css/home.css">
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body>
 
 <header class="site" id="siteHeader">
   <div class="header-in">
-    <button class="wordmark" data-go="home" aria-label="paperfly home"><span class="paper">paper</span><span class="fly">fly</span><img class="wing-ico" src="assets/wing.png" alt="" aria-hidden="true"></button>
+    <button class="wordmark" data-go="home" aria-label="paperfly home"><img alt="" src="/favicon.svg" width="39" height="39">paperfly</button>
     <nav class="main" data-glass-host="fixed" aria-label="Main">
       <button data-go="home" class="on" aria-current="page"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Home</button>
       <button data-go="library"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z M14 3v6h5M9.5 13h6m-6 4h4"/></svg>Papers</button>
@@ -57,7 +58,6 @@
         </form>
       </div>
       <button class="btn btn-sm" id="uploadBtnTop" data-glass-host="fixed" data-swell aria-label="Upload PDF"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></svg><span>Upload PDF</span></button>
-      <button class="btn btn-cyan btn-sm" data-go="library">Study <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
     </div>
   </div>
 </header>
@@ -72,7 +72,7 @@
 </nav>
 <div class="fav-overlay" id="favOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="favTitle">
   <div class="fav-card" id="favCard" tabindex="-1">
-    <div class="kicker">Welcome to paperfly</div>
+    <div class="kicker">Personalise paperfly</div>
     <h2 id="favTitle">What are your favourite subjects?</h2>
     <p>Pick the subjects you study. They will show up in <b>Your subjects</b>.</p>
     <div class="fav-shelves" id="favShelves" role="tablist" aria-label="Your exam"></div>
@@ -91,52 +91,62 @@
 <main>
 <!-- ============ HOME ============ -->
 <div class="view on" id="view-home">
-  <div class="hero">
-    <img class="flight-art" src="assets/flight.webp" alt="" fetchpriority="high" width="1817" height="866">
+  <section class="hero" aria-labelledby="findTitle">
+    <img class="horizon" src="assets/horizon.webp" alt="" fetchpriority="high">
     <div class="hero-in">
       <div class="hero-copy">
-        <div class="hero-badges">
-          <span class="badge cyan"><i></i>Cambridge · Pearson Edexcel</span>
-        </div>
-        <h1>Past papers,<br><span class="cyan">ready to study.</span></h1>
-        <p class="lede">Explore <b><span data-real-count="total">14,572</span> past papers</b> and mark schemes. Write directly on your papers and mark them side by side.</p>
+        <div class="eyeline"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c.4 7 1.5 9 8 10-6.5.8-7.6 2.9-8 9-.8-6-2-8-8-9 6.2-1 7.3-3 8-10Z" fill="currentColor" stroke-width=".7"/><path d="M19 2v6m-3-3h6"/></svg> Cambridge &amp; Edexcel</div>
+        <h1 id="findTitle">Find your next <em>paper.</em></h1>
+        <p class="lede">Explore <b data-real-count="total">14,572</b> past papers, mark schemes and worked answers.</p>
         <div class="search-wrap">
-          <form class="hero-search" id="heroSearchForm" data-glass-host data-swell>
-            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="heroSearch" type="search" placeholder="Search subject or code…" aria-label="Search subjects or paper codes">
-            <button class="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-7 7 7-7 7"/></svg></button>
+          <form class="hero-search" id="heroSearchForm" data-glass-host data-swell role="search">
+            <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.6"/><path d="m16 16 5 5"/></svg>
+            <input id="heroSearch" type="search" placeholder="Subject, code or paper…" aria-label="Search by subject, code or paper" autocomplete="off">
+            <button class="go" type="submit" aria-label="Search"><span>Search</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
           </form>
         </div>
         <div class="quick-search">
           <span>Popular</span>
-          <button data-search-code="0625">Physics</button>
-          <button data-search-code="0580">Maths</button>
-          <button data-search-code="0620">Chemistry</button>
-          <button data-search-code="0610">Biology</button>
+          <button data-search-code="0625"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" fill="currentColor"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(-45 12 12)"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(45 12 12)"/></svg>Physics</button>
+          <button data-search-code="0580"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7V4H5l8 8-8 8h15v-3"/></svg>Maths</button>
+          <button data-search-code="0620"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3M7 14q3 1 5 0t5 0"/></svg>Chemistry</button>
+          <button data-search-code="0610"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2c0 9 8 11 8 20M16 2c0 9-8 11-8 20M8 4h8M10 8h4m-4 8h4m-6 4h8" transform="rotate(38 12 12)"/></svg>Biology</button>
         </div>
-      </div>
-      <div class="hero-visual">
-        <div class="model-stage">
-          <button type="button" id="showModels" aria-label="Explore interactive 3D study models" title="Explore 3D study models"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></svg></button>
-          <canvas id="wingCanvas" hidden aria-label="Interactive 3D study model. Tap for another model."></canvas>
-          <button id="heroModelTag" hidden type="button" aria-label="Show another random study model">Study model</button>
-          <button id="hideModels" hidden type="button" aria-label="Return to paper plane"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 22 2l-8 20-3-9-9-3ZM11 13 22 2"/></svg></button>
-        </div>
-        <button type="button" class="paper-preview" data-open-real="1" aria-label="Open Cambridge IGCSE Physics Paper 41, May/June 2024">
-          <span class="paper-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.3" transform="rotate(-45 12 12)"/></svg></span>
-          <span class="preview-title"><small>Cambridge IGCSE</small><strong>Physics <span>0625</span></strong></span>
-          <span class="preview-link"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></span>
-          <span class="preview-meta"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z M14 3v6h5M9.5 13h6m-6 4h4"/></svg>Paper 41 · Theory (Extended)<span>May/June 2024</span></span>
-        </button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <section class="exam-stats wrap" aria-label="Browse papers by exam">
-    <button data-shelf-link="0"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg><span><b data-real-count="0">8,288</b><small>Cambridge IGCSE</small></span></button>
-    <button data-shelf-link="1"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7"/></svg><span><b data-real-count="1">5,705</b><small>Cambridge AS &amp; A Level</small></span></button>
-    <button data-shelf-link="2"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg><span><b data-real-count="2">384</b><small>Edexcel International GCSE</small></span></button>
-    <button data-shelf-link="3"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg><span><b data-real-count="3">195</b><small>Edexcel International A Level</small></span></button>
+  <section class="wrap exam-stats" aria-labelledby="examHeading">
+    <div class="section-title">
+      <h2 id="examHeading">Browse by qualification</h2>
+      <button class="text-link" data-go="library">All papers <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="board-tiles">
+      <button class="board-tile glass art-0" data-shelf-link="0">
+        <span class="object" aria-hidden="true"></span>
+        <span class="board-name">Cambridge</span>
+        <strong>IGCSE</strong>
+        <span class="tile-foot"><span><span data-real-count="0">8,288</span> papers</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+      </button>
+      <button class="board-tile glass art-1" data-shelf-link="1">
+        <span class="object" aria-hidden="true"></span>
+        <span class="board-name">Cambridge</span>
+        <strong>AS &amp; A Level</strong>
+        <span class="tile-foot"><span><span data-real-count="1">5,705</span> papers</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+      </button>
+      <button class="board-tile glass art-2" data-shelf-link="2">
+        <span class="object" aria-hidden="true"></span>
+        <span class="board-name">Pearson Edexcel</span>
+        <strong>International GCSE</strong>
+        <span class="tile-foot"><span><span data-real-count="2">384</span> papers</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+      </button>
+      <button class="board-tile glass art-3" data-shelf-link="3">
+        <span class="object" aria-hidden="true"></span>
+        <span class="board-name">Pearson Edexcel</span>
+        <strong>International A Level</strong>
+        <span class="tile-foot"><span><span data-real-count="3">195</span> papers</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+      </button>
+    </div>
   </section>
 
   <section class="wrap continue-wrap" hidden aria-label="Continue your past paper">
@@ -144,43 +154,37 @@
   </section>
 
   <section class="block wrap" id="yourSubjectsHome" hidden>
-    <div class="sec-head"><h2>Your subjects</h2></div>
+    <div class="section-title"><h2>Your subjects</h2><button class="text-link" id="manageFavs">Edit subjects <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></div>
     <div class="fav-grid" id="favGridHome"></div>
   </section>
 
-  <section class="block wrap">
-    <div class="sec-head intro-head"><h2>How paperfly works</h2>
-      <button class="btn btn-sm" type="button" id="homeFavs"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6.4 7 .9-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-.9z"/></svg>Favourite subjects</button></div>
-    <div class="how-grid">
-      <article class="how-card card"><span class="num">1</span><h3>Pick your subjects.</h3>
-        <p>Choose a board and your exam, then a subject. Each opens on its own page.</p>
-        <button class="link" data-go="library">Pick yours</button></article>
-      <article class="how-card card"><span class="num">2</span><h3>Open a past paper and write on it.</h3>
-        <p>Select QP on any paper — any variant, any sitting — and it opens in the workspace, mark scheme a tap away.</p>
-        <button class="link" data-go="library">Find a paper</button></article>
-      <article class="how-card card"><span class="num">3</span><h3>Mark it side by side.</h3>
-        <p>Question paper left, mark scheme right, your notes on both. Mark it honestly.</p>
-        <button class="link" data-open-real="1">Open a paper</button></article>
-      <article class="how-card card"><span class="num">4</span><h3>Pick up where you left off.</h3>
-        <p>Back to it shows the last paper you opened and the page you were on.</p>
-        <button class="link" data-go="dashboard">Open dashboard</button></article>
+  <section class="wrap start-grid" aria-label="Study tools">
+    <article class="practice glass">
+      <div class="eyeline"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" fill="currentColor"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(-45 12 12)"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(45 12 12)"/></svg> Try the study desk</div>
+      <h2>Physics <em>0625</em></h2>
+      <p>Cambridge IGCSE · May/June 2024 · Paper&nbsp;41</p>
+      <button class="paper-preview btn btn-cyan" id="tryDeskBtn">Open paper <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      <div class="paper-art" aria-hidden="true"><div>0625 / 41<span></span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" fill="currentColor"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(-45 12 12)"/><ellipse cx="12" cy="12" rx="4.2" ry="11" transform="rotate(45 12 12)"/></svg><span></span></div></div>
+    </article>
+    <div class="actions-list">
+      <button class="home-action glass" id="uploadBtnHome"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v5h16v-5M12 16V3M6 9l6-6 6 6"/></svg><span>Open your PDF<small>Annotate a mock, worksheet or notes.</small></span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+      <button class="home-action glass" id="homeFavs"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6.4 7 .9-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-.9z"/></svg><span>Favourite subjects<small>Pin the subjects you study here.</small></span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+      <button class="home-action glass" id="showModels" aria-controls="modelExplorer" aria-expanded="false"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg><span>Explore in 3D<small>Rotate models of atoms, DNA and more.</small></span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
     </div>
   </section>
-
-  <section class="block wrap" id="shelves">
-    <div class="sec-head"><div class="kicker">Boards and exams</div><h2>Choose your exam.</h2></div>
-    <div class="shelf-grid" id="shelfGrid"></div>
-    <div class="banner card">
-      <div><div class="kicker">The desk</div>
-        <h3>IGCSE Physics 0625, Paper 41 — May/June 2024. Open it and write on it.</h3>
-        <p>Timer, calculator and mark scheme side by side in one workspace.</p></div>
-      <button class="btn" id="tryDeskBtn">Open the paper</button>
-    </div>
+  <section class="wrap model-stage glass" id="modelExplorer" aria-label="Interactive model" hidden>
+    <canvas id="wingCanvas" hidden aria-label="Tap for another model"></canvas>
+    <button id="heroModelTag" class="btn" type="button" title="Show another model" hidden>Next model</button>
+    <button id="hideModels" class="icon-circle" aria-label="Close model viewer" hidden><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
   </section>
 
-  <section class="block wrap">
-    <div class="sec-head"><div class="kicker">3D models</div><h2>Aircraft models.</h2>
-      <p>Each model rotates on its own. Tap the cube near the paper plane to explore an atom, a rocket, DNA, a planet. Tap it for another.</p></div>
+  <section class="wrap subject-index" id="shelves">
+    <div class="section-title"><h2>Subject shortcuts</h2><button class="text-link" data-go="library">Full library <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></div>
+    <div id="subjectTabs" class="subject-tabs" role="group" aria-label="Qualification"></div>
+    <div id="shelfGrid"></div>
+  </section>
+  <details class="wrap aircraft">
+    <summary><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg> Aircraft collection <span>6 interactive models</span></summary>
     <div class="hangar-grid">
       <article class="model-card card wide">
         <div class="stage"><span class="model-tag">THE AIRCRAFT</span>
@@ -192,7 +196,7 @@
         <div class="stage"><span class="model-tag">JET ENGINE</span>
           <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><ellipse cx="160" cy="90" rx="118" ry="66" fill="#fff" stroke="#151c36" stroke-width="5"/><ellipse cx="196" cy="90" rx="52" ry="52" fill="#151c36"/><ellipse cx="196" cy="90" rx="52" ry="52" fill="none" stroke="#0891c9" stroke-width="10"/><circle cx="196" cy="90" r="14" fill="#ffd02e" stroke="#151c36" stroke-width="4"/><path d="M196 44v92M150 90h92M164 58l64 64M228 58l-64 64" stroke="#aab8d4" stroke-width="6"/></svg></div>
           <canvas id="modelEngine" aria-label="Interactive 3D jet engine. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Turbofan</h3><p>22 fan blades, spiral spinner, cyan intake lip and exhaust cone.</p></div>
+        <div class="meta"><h3>Turbofan</h3><p>22 fan blades, spiral spinner, violet intake lip and exhaust cone.</p></div>
       </article>
       <article class="model-card card">
         <div class="stage"><span class="model-tag">TAIL FIN</span>
@@ -219,34 +223,11 @@
         <div class="meta"><h3>Nose &amp; cockpit</h3><p>Flight deck glass, radome and the front office where papers get marked.</p></div>
       </article>
     </div>
-  </section>
+  </details>
 
-  <section class="block wrap">
-    <div class="trio">
-      <article class="card"><div class="kicker">The desk</div>
-        <h3>Don't download it. <span class="hl">Write on it.</span></h3>
-        <p>Papers open in your browser, with a pen, highlighter, shapes and the mark scheme a tap away.</p>
-        <button class="btn" data-open-real="1">Try it on a paper</button></article>
-      <article class="card"><div class="kicker">The library</div>
-        <h3>Every subject, <span class="hl">filed properly.</span></h3>
-        <p>Cambridge IGCSE and AS &amp; A Level, then Edexcel — years, sessions and variants, with QP and MS side by side. (9-1) subjects are listed separately from A*–G.</p>
-        <button class="btn" data-go="library">Browse papers</button></article>
-      <article class="card"><div class="kicker">Your PDFs</div>
-        <h3>Your own <span class="hl">PDFs.</span></h3>
-        <p>Upload a mock, a worksheet or your notes and annotate them in the same workspace, next to the mark scheme.</p>
-        <button class="btn" id="uploadBtnHome">Upload a PDF</button></article>
-    </div>
-  </section>
-
-  <section class="block wrap">
-    <div class="sec-head" style="text-align:left;max-width:860px;margin-left:auto;margin-right:auto">
-      <div class="kicker">Questions</div><h2>Frequently asked.</h2></div>
-    <div class="faq-card card" id="faqCard"></div>
-    <div class="cta card">
-      <h2>Find your paper.</h2>
-      <p>Start with IGCSE Physics 0625 Paper 41 from May/June 2024, or choose your exam.</p>
-      <button class="btn btn-cyan" data-go="library">Find a paper</button>
-    </div>
+  <section class="wrap help-grid">
+    <div><h2>Common questions</h2><p>Using paperfly to find, solve and mark a paper.</p></div>
+    <div class="faq-card" id="faqCard"></div>
   </section>
 </div>
 
@@ -254,8 +235,7 @@
 <div class="view" id="view-dashboard">
   <div class="wrap">
     <div class="page-head">
-      <div><div class="kicker">Dashboard</div><h1>Welcome back</h1>
-        <p>Pick up where you left off.</p></div>
+      <div><h1>Your <em>dashboard</em></h1><p>Your study history, favourites and uploads on this device.</p></div>
       <div class="search-wrap">
         <form class="search-pill" id="dashSearchForm" data-glass-host data-swell>
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -264,22 +244,19 @@
         </form>
       </div>
     </div>
-    <div class="continue-banner card" id="continueDash" style="margin-top:30px"></div>
-    <section class="panel card" id="starredPanel" style="margin-top:22px"><h2>Starred</h2>
-      <p class="sub">Subjects and papers you starred</p>
-      <div id="starredList"></div></section>
-    <div class="dash-grid">
-      <section class="panel card"><h2>Recently opened</h2><p class="sub">Your latest documents</p>
+    <div class="dashboard-layout">
+      <div class="continue-banner card" id="continueDash"></div>
+      <section class="panel card" id="starredPanel"><h2>Starred</h2>
+        <div id="starredList"></div></section>
+      <section class="panel card"><h2>Recently opened</h2>
         <div id="recentList"></div></section>
-    </div>
-    <div class="dash-grid">
-      <section class="panel card"><h2>Your subjects</h2><p class="sub">The subjects you chose</p>
+      <section class="panel card"><h2>Your subjects</h2>
         <div class="subjects" id="dashSubjects"></div>
         <button class="btn btn-sm" id="editFavs" type="button" style="margin-top:16px">Edit favourite subjects</button></section>
-      <section class="panel card"><h2>Your uploads</h2><p class="sub">Personal PDFs in this session</p>
+      <section class="panel card"><h2>Your uploads</h2>
         <div id="uploadArea">
-          <div class="empty"><b>No PDFs on board yet</b>
-            <p>Upload a question paper, notes or a mock and annotate it on the paperfly desk.</p>
+          <div class="empty"><b>Open a personal PDF</b>
+            <p>Files stay in this browser tab.</p>
             <button class="btn btn-cyan btn-sm" id="uploadBtnDash">Upload a PDF</button></div>
         </div></section>
     </div>
@@ -302,20 +279,19 @@
   <div id="papersHome">
     <div class="papers-hero">
       <div class="papers-hero-in">
-        <div class="kicker">Papers</div>
-        <h1>Past papers</h1>
+        <h1>Paper <em>library</em></h1>
         <form class="papers-search" id="libSearchForm" data-glass-host data-swell role="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="libSearch" type="search" placeholder="Search subject or code…" aria-label="Search subjects, codes and papers" autocomplete="off">
           <button class="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-7 7 7-7 7"/></svg></button>
         </form>
-        <p class="hero-note">Search by subject, code (<b>0625</b>, (9-1) <b>0972</b>) or paper (<b>0625 41</b>), or choose your exam below, then a subject, to see its papers by year, sitting and variant. <button class="legal-link" id="uploadBtnLib" type="button">Upload your own PDF</button></p>
+        <p class="hero-note">Try a subject, a syllabus code like <b>0625</b> or a paper number like <b>0625 41</b>.</p>
         <div class="papers-results" id="papersSearchResults" aria-live="polite"></div>
       </div>
     </div>
     <div class="wrap papers-body">
-      <h2 class="sec">Back to it</h2>
-      <div class="back-grid" id="backToIt"></div>
+      <h2 class="sec" hidden>Continue studying</h2>
+      <div class="back-grid" id="backToIt" hidden></div>
       <div class="era-note" id="eraNote"></div>
       <div id="boardSections"></div>
     </div>
@@ -331,7 +307,7 @@
     <section class="code-section" aria-label="How to read a paper code">
       <div class="wrap">
         <div class="kicker">Reference</div>
-        <h2>How to read a paper code.</h2>
+        <h2>How to read a paper code</h2>
         <p class="lede2">The code on the cover identifies the subject, paper, variant, sitting and year. Type it into search exactly as printed to find the paper.</p>
         <div class="code-tabs" id="codeTabs" role="tablist" aria-label="Code type">
           <button data-code-tab="cambridge" class="on" role="tab">Cambridge</button>
@@ -349,7 +325,7 @@
     <!-- step 3: papers for the chosen subject, by year / sitting / variant -->
     <div id="subjectPage" hidden>
       <div class="lib-head"><div class="lib-head-in" id="libHead"></div></div>
-      <div class="subject-filter-bar" id="subjectFilterBar"></div>
+      <aside class="subject-filter-bar glass-float" id="subjectFilterBar" aria-label="Paper filters"></aside>
       <div class="wrap">
         <div class="lib-results" id="libResults"></div>
         <section class="subject-about" id="subjectAbout"></section>
@@ -505,7 +481,7 @@
   <div class="wrap">
     <div class="cols">
       <div>
-        <button class="wordmark" data-go="home" aria-label="paperfly home"><span class="paper">paper</span><span class="fly">fly</span><img class="wing-ico" src="assets/wing.png" alt="" aria-hidden="true"></button>
+        <button class="wordmark" data-go="home" aria-label="paperfly home"><img alt="" src="/favicon.svg" width="39" height="39">paperfly</button>
         <p>Question papers and mark schemes for Cambridge and Pearson Edexcel, organised by exam and subject.</p>
       </div>
       <div><h4>PAST PAPERS</h4>
@@ -531,7 +507,7 @@
     </div>
     <p class="legal">paperfly is a personal exam-study platform. It isn't affiliated with, sponsored or endorsed by Cambridge University Press &amp; Assessment, Cambridge International, or Pearson Edexcel. Cambridge IGCSE™ and related marks belong to Cambridge University Press &amp; Assessment; Edexcel and Pearson marks belong to Pearson Education Limited. Question papers, mark schemes, examiner reports and grade thresholds are embedded from the exam boards' official sites and the public past-paper archive, and remain the boards' copyright — see the <button class="legal-link" data-legal="dmca">DMCA &amp; Copyright policy</button> and <button class="legal-link" data-legal="terms">Terms of Service</button>.</p>
     <div class="made-by">
-      <canvas id="footerWing" width="340" height="196" aria-label="3D paperfly feathered wing matching the paperfly logo, turning on its own. Made by flyx."></canvas>
+      <canvas id="footerWing" width="340" height="196" aria-label="3D paperfly feathered wing turning on its own. Made by flyx."></canvas>
       <div><b>Made by flyx</b><span>Designed and built by flyx.</span></div>
       <span class="made-ref mono">0625/41/M/J/24</span>
     </div>

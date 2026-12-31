@@ -4,8 +4,8 @@
   "description": "Cambridge and Pearson Edexcel past papers and mark schemes. Open a paper and write on it.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#05070d",
-  "theme_color": "#05070d",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "paperfly-icon-192.png",

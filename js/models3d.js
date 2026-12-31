@@ -7,7 +7,7 @@ function preferences(){
 }
 preferences();
 new MutationObserver(()=>{preferences();wake()}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-const CYAN=0x0891c9,NAVY=0x151c36,YELLOW=0xffd02e;
+const CYAN=0xa379ea,NAVY=0x1e172e,YELLOW=0xf5cf91;
 
 function canvasTex(w,h,draw){
   const c=document.createElement("canvas");c.width=w;c.height=h;
