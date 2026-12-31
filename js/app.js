@@ -3,12 +3,12 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastTimer;
-function toast(msg){const t=$("#toast");t.textContent=msg;
+function toast(msg,duration=3200){const t=$("#toast");t.textContent=msg;
   t.classList.remove("notes-undo");t.classList.add("show");
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200)}
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),duration)}
 
 /* ================= saved on this device =================
-   Favourite subjects, the first-visit picker being done, starred
+   Favourite subjects, starred
    subjects/papers, the last paper opened (and its page) and recent
    history persist in this browser on this device, so paperfly remembers
    you between visits. Uploaded PDFs themselves cannot be kept. */
@@ -18,7 +18,6 @@ function saveState(){
   try{
     const data={...paperflyStore};
     if(typeof favSubjects!=="undefined")data.favSubjects=favSubjects;
-    if(typeof favSeen!=="undefined")data.favSeen=!!favSeen;
     if(typeof lib!=="undefined")data.starredSubjects=[...lib.favourites];
     if(typeof starredPapers!=="undefined")data.starredPapers=starredPapers;
     if(typeof lastOpened!=="undefined"&&lastOpened.started&&!lastOpened.uploaded)
@@ -30,6 +29,14 @@ function saveState(){
   }catch(e){}
 }
 
+// Native controls outside the open dialog must not retain keyboard focus.
+let returnFocus;
+function dialogState(open){
+  if(open)returnFocus=document.activeElement;
+  $$("header.site,.mobile-nav,main,footer.site,.back-top").forEach(el=>el.inert=open);
+  if(!open)returnFocus?.focus({preventScroll:true});
+}
+
 /* ================= routing ================= */
 let currentView="home";
 let libRendered=false;
@@ -37,9 +44,16 @@ function go(view,opts){
   opts=opts||{};
   const was=currentView;
   currentView=view;
+  if(was!==view)$("#toast:not(.notes-undo)")?.classList.remove("show");
+  $("#headerSearchForm").classList.remove("open");
+  $$(".search-results.show").forEach(box=>box.classList.remove("show"));
   if(view==="library")renderPapersPage();
   $$(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+view));
-  $$("nav.main button,.mobile-nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===view));
+  $$("nav.main button,.mobile-nav button").forEach(b=>{
+    b.classList.toggle("on",b.dataset.go===view);
+    if(b.dataset.go===view)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
   document.body.classList.toggle("desk-mode",view==="workspace");
   if(!opts.keepScroll&&was!==view)window.scrollTo({top:0,left:0,behavior:"instant"});
   if(view==="workspace")requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");updatePageVal()});
@@ -47,7 +61,7 @@ function go(view,opts){
 }
 function scrollToEl(el){
   if(!el)return;
-  requestAnimationFrame(()=>el.scrollIntoView({behavior:"smooth",block:"start"}));
+  requestAnimationFrame(()=>el.scrollIntoView({behavior:"auto",block:"start"}));
 }
 /* Inline dropdowns: scroll just enough that the tapped card stays in
    view and its expansion is seen unfolding underneath it — no jump
@@ -57,7 +71,7 @@ function scrollToCard(el){
   requestAnimationFrame(()=>{
     const r=el.getBoundingClientRect();
     if(r.top<84||r.top>window.innerHeight*.55)
-      window.scrollTo({top:window.scrollY+r.top-92,left:0,behavior:"smooth"});
+      window.scrollTo({top:window.scrollY+r.top-92,left:0,behavior:"auto"});
   });
 }
 document.addEventListener("click",e=>{
@@ -70,7 +84,7 @@ document.addEventListener("click",e=>{
     }else if(g.dataset.go==="library"){
       openPapersHome();
     }else if(g.dataset.go===currentView){
-      window.scrollTo({top:0,behavior:"smooth"});
+      window.scrollTo({top:0,behavior:"auto"});
     }else go(g.dataset.go);
   }
   const sl=e.target.closest("[data-shelf-link]");
@@ -157,7 +171,7 @@ privacy:{title:"Privacy Policy",body:`
  <h3>What paperfly collects</h3>
  <p>paperfly has no accounts and does not ask for your name, email or school. Your favourite subjects, starred subjects and papers, the last paper you opened (and its page), recent history and your handwritten notes are saved locally on this device in your browser, so paperfly remembers you between visits. PDFs you upload are opened locally in your browser for the session and are not sent to or stored by paperfly.</p>
  <h3>Third-party content</h3>
- <p>Past papers are embedded directly from Cambridge International's and Pearson's official websites, and fonts load from Google Fonts. Those providers may receive your IP address and browser information and may set their own cookies under their own privacy policies when their content loads.</p>
+ <p>Past papers are embedded directly from Cambridge International's and Pearson's official websites. Fonts are served by paperfly. Those providers may receive your IP address and browser information and may set their own cookies under their own privacy policies when their content loads.</p>
  <h3>Analytics and advertising</h3>
  <p>paperfly does not run advertising trackers. If privacy-respecting analytics are added in future, this policy and the Cookie Policy will be updated first.</p>
  <h3>Children and students</h3>
@@ -198,7 +212,7 @@ cookies:{title:"Cookie Policy",body:`
  <h3>Cookies paperfly sets</h3>
  <p>paperfly itself does not set advertising or tracking cookies. Your favourites, starred items, place in a paper and handwritten notes are kept in your browser's local storage on this device, not in a cookie.</p>
  <h3>Third-party cookies</h3>
- <p>Embedded PDFs from Cambridge International, Pearson and the public past-paper archive, and fonts from Google Fonts, may set cookies or similar technologies under those providers' own policies. Blocking third-party cookies in your browser may stop some embedded papers from loading; the unavailable notice on each paper links to the board's official page instead.</p>
+ <p>Embedded PDFs from Cambridge International, Pearson and the public past-paper archive may set cookies or similar technologies under those providers' own policies. Blocking third-party cookies in your browser may stop some embedded papers from loading; the unavailable notice on each paper links to the board's official page instead.</p>
  <h3>Managing cookies</h3>
  <p>You can clear cookies and site data at any time in your browser settings; clearing site data also removes your locally saved favourites, starred items and handwritten notes. paperfly holds no account data about you.</p>`},
 acceptable:{title:"Acceptable Use & Academic Integrity",body:`
@@ -229,13 +243,17 @@ function openLegal(key){
     ? FAQ.map(f=>`<h3>${esc(f[0])} <span style="color:var(--muted)">${f[1]}</span></h3><p>${esc(f[2])}</p>`).join("")
     : LEGAL[key].body;
   $("#legalBody").scrollTop=0;
+  const opening=$("#legalOverlay").hidden;
+  if(opening)dialogState(true);
   $("#legalOverlay").hidden=false;
   document.body.style.overflow="hidden";
-  $("#legalClose").focus();
+  if(opening)$("#legalClose").focus();
+  else $("#legalTabs .on").focus();
 }
 function closeLegal(){
   $("#legalOverlay").hidden=true;
   document.body.style.overflow="";
+  dialogState(false);
 }
 document.addEventListener("click",e=>{
   const l=e.target.closest("[data-legal]");
@@ -785,13 +803,16 @@ function renderSubjectResults(){
         <button class="btn btn-yellow" data-upload-pdf="1">Upload an old paper</button>
       </div>
     </section>`);
-  res.querySelectorAll("[data-open]").forEach(btn=>btn.onclick=()=>{
-    const[year,sess,paper,variant,type]=btn.dataset.open.split("|");
-    openDocument({shelf:lib.shelf,board:sh.board,
-      qual:sh.full,qualShort:sh.qual,
-      subject:sub[0],code:sub[1],code91:"",year,sess,paper:+paper,variant,type});
-  });
 }
+// One listener survives every change of year, variant or sitting.
+$("#libResults").addEventListener("click",event=>{
+  const btn=event.target.closest("[data-open]");
+  if(!btn)return;
+  const sh=shelf(),sub=sh.subjects[lib.subject];
+  const [year,sess,paper,variant,type]=btn.dataset.open.split("|");
+  openDocument({shelf:lib.shelf,board:sh.board,qual:sh.full,qualShort:sh.qual,
+    subject:sub[0],code:sub[1],code91:"",year,sess,paper:+paper,variant,type});
+});
 function renderLibrary(){
   libRendered=true;
   lib.subjectRenderedFor=lib.shelf+"|"+lib.subject;
@@ -1056,21 +1077,21 @@ function searchEverywhere(raw){
     openSubject(r.shelf,r.subject);
     return;
   }
-  lib.query=q;$("#libSearch").value=q;go("library",{keepScroll:true});renderPapersSearchResults();window.scrollTo({top:0,behavior:"smooth"});
+  lib.query=q;$("#libSearch").value=q;go("library",{keepScroll:true});renderPapersSearchResults();window.scrollTo({top:0,behavior:"auto"});
   toast(`No subject matches “${q}” — try 0625, (9-1) 0972, Physics, or 0625 41`);
 }
 /* live dropdown results under every search box */
 function searchIndex(){
-  const items=[];
+  const items=[], byCode=new Map();
   SHELVES.forEach((sh,i)=>sh.subjects.forEach((sub,j)=>{
+    byCode.set(sub[1],{sh,i,sub});
     items.push({label:`${sub[0]} — ${qualTitle(sh)}`,
       sub:`${sh.board} · ${sub[1]} · ${realCountFor(sub[1])?fmtN(realCountFor(sub[1]))+" papers with mark schemes":"catalogue + upload"}`,
       code:sub[1],act:()=>{lib.query="";$("#libSearch").value="";openSubject(i,j)}});
   }));
   Object.keys(REAL_PAPERS).forEach(k=>{
     const[code,year,sess,paper,variant]=k.split("|");
-    let found=null;
-    SHELVES.forEach((sh,i)=>sh.subjects.forEach((sub,j)=>{if(sub[1]===code)found={sh,i,sub,j}}));
+    const found=byCode.get(code);
     if(!found)return;
     items.push({label:`${found.sub[0]} Paper ${paper}${variant} — ${sess} ${year}`,
       sub:`${found.sh.qual} · question paper + mark scheme`,code:code+" "+paper+variant,
@@ -1078,16 +1099,15 @@ function searchIndex(){
         qualShort:found.sh.qual,subject:found.sub[0],code,year,sess,
         paper:+paper,variant,type:"qp"})});
   });
+  for(const item of items)item.hay=(item.label+" "+item.sub+" "+item.code).toLowerCase();
   return items;
 }
 let SEARCH_INDEX=null;
 function attachLiveSearch(input){
   if(!input)return;
-  const form=input.closest("form");if(!form)return;
-  const wrap=document.createElement("div");wrap.className="search-wrap";
-  form.parentNode.insertBefore(wrap,form);wrap.appendChild(form);
+  const wrap=input.closest(".search-wrap");
   const box=document.createElement("div");box.className="search-results";
-  box.setAttribute("role","listbox");wrap.appendChild(box);
+  box.setAttribute("role","group");box.setAttribute("aria-label","Search results");wrap.appendChild(box);
   const hide=()=>box.classList.remove("show");
   input.addEventListener("input",()=>{
     const q=input.value.trim().toLowerCase();
@@ -1095,13 +1115,14 @@ function attachLiveSearch(input){
     if(!SEARCH_INDEX)SEARCH_INDEX=searchIndex();
     const words=q.split(/\s+/);
     const seenHit=new Set();
-    let hits=SEARCH_INDEX.filter(it=>{
-      const hay=(it.label+" "+it.sub+" "+it.code).toLowerCase();
-      if(!words.every(w=>hay.includes(w)))return false;
+    let hits=[];
+    for(const it of SEARCH_INDEX){
+      if(!words.every(w=>it.hay.includes(w)))continue;
       const key=it.label+"|"+it.code;
-      if(seenHit.has(key))return false;
-      seenHit.add(key);return true;
-    });
+      if(seenHit.has(key))continue;
+      seenHit.add(key);hits.push(it);
+      if(hits.length===8)break;
+    }
     const parsed=parseSearch(input.value);
     if(parsed.shelf>=0&&parsed.paper){
       const d=docFromSearch(parsed);
@@ -1119,9 +1140,14 @@ function attachLiveSearch(input){
     box.classList.add("show");
     box.querySelectorAll("[data-hit]").forEach(b=>b.onclick=()=>{hide();hits[+b.dataset.hit].act()});
   });
-  input.addEventListener("keydown",e=>{
-    if(e.key==="Escape")hide();
-    if(e.key==="Enter")hide();
+  wrap.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){hide();input.focus();return}
+    if(e.target===input&&e.key==="Enter"){hide();return}
+    if(!box.classList.contains("show")||!["ArrowDown","ArrowUp"].includes(e.key))return;
+    const options=[input,...box.querySelectorAll("[data-hit]")];
+    const next=options.indexOf(e.target)+(e.key==="ArrowDown"?1:-1);
+    e.preventDefault();
+    options[(next+options.length)%options.length].focus();
   });
   document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target))hide()});
 }
@@ -1129,28 +1155,45 @@ attachLiveSearch($("#heroSearch"));
 attachLiveSearch($("#dashSearch"));
 /* Papers search shows one in-page result set — no duplicate dropdown */
 attachLiveSearch($("#headerSearch"));
+// On iOS the keyboard shrinks the visual viewport without resizing the page.
+// Make room for results once it settles, without scrolling on keystrokes.
+const screenArea=window.visualViewport;
+let keyboardTimer;
+screenArea?.addEventListener("resize",()=>{
+  clearTimeout(keyboardTimer);
+  const field=document.activeElement;
+  if(!field?.matches("#heroSearch,#dashSearch,#libSearch,#qualFilter"))return;
+  keyboardTimer=setTimeout(()=>{
+    if(document.activeElement!==field || screenArea.scale!==1 || innerHeight-screenArea.height<100)return;
+    const rect=field.closest("form").getBoundingClientRect();
+    const room=screenArea.offsetTop+screenArea.height-rect.bottom;
+    const shift=Math.min(rect.top-screenArea.offsetTop-92,190-room);
+    if(shift>0)window.scrollBy({top:shift,behavior:"instant"});
+  },110);
+});
 $("#heroSearchForm").addEventListener("submit",e=>{e.preventDefault();searchEverywhere($("#heroSearch").value)});
 $("#dashSearchForm").addEventListener("submit",e=>{e.preventDefault();searchEverywhere($("#dashSearch").value)});
 $("#headerSearchForm").addEventListener("submit",e=>{
   e.preventDefault();
   const input=$("#headerSearch");
-  /* on phones the pill starts as just the icon: first tap opens the box */
-  if(matchMedia("(max-width:860px)").matches&&!$("#headerSearchForm").classList.contains("open")){
+  /* Open without moving the other header controls. */
+  if(!$("#headerSearchForm").classList.contains("open")){
     $("#headerSearchForm").classList.add("open");input.focus();return;
   }
   $("#headerSearchForm").classList.remove("open");
   searchEverywhere(input.value);
 });
 document.addEventListener("pointerdown",e=>{
-  if(!e.target.closest("#headerSearchForm"))$("#headerSearchForm").classList.remove("open");
+  if(!e.target.closest(".header-actions .search-wrap"))$("#headerSearchForm").classList.remove("open");
 });
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-open-real]"))openDocument(defaultDoc());
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="/"&&!/input|textarea|select/i.test(document.activeElement.tagName)){
+  if(e.key==="Escape")$("#headerSearchForm").classList.remove("open");
+  if(e.key==="/"&&!document.body.matches(".desk-mode,.fav-open")&&$("#legalOverlay").hidden&&!/input|textarea|select/i.test(document.activeElement.tagName)){
     e.preventDefault();
-    if(currentView==="library"){window.scrollTo({top:0,behavior:"smooth"});$("#libSearch").focus()}
+    if(currentView==="library"&&!$("#papersHome").hidden){window.scrollTo({top:0,behavior:"auto"});$("#libSearch").focus()}
     else{$("#headerSearchForm").classList.add("open");$("#headerSearch").focus()}
   }
 });
@@ -1188,6 +1231,7 @@ function renderContinue(){
       <div class="cont-sub">No paper opened yet. Choose your exam and subject, then select QP or MS.</div>
     </div>
     <button class="btn btn-cyan" data-go="library">Browse papers</button>`;
+  $("#continueHome").parentElement.hidden=!lastOpened.started;
   ["#continueHome","#continueDash"].forEach(sel=>{const el=$(sel);if(el)el.innerHTML=html});
   if(typeof renderBackToIt==="function")renderBackToIt();
 }
@@ -1288,13 +1332,9 @@ function renderDashboardLists(){
     <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`).join(""):empty;
 }
 renderDashboardLists();
-/* ================= favourite subjects (first-visit onboarding) =================
-   Asked once, the first time paperfly opens on this device; the chosen
-   subjects — and only those — appear in Your subjects. The choice and
-   the fact the picker was completed are saved on this device, so it
-   never asks again. Edit them any time from the dashboard. */
+/* Favourite subjects, edited from Home and Dashboard. */
 let favSubjects=Array.isArray(paperflyStore.favSubjects)?paperflyStore.favSubjects:[];
-let favSeen=!!paperflyStore.favSeen,pickerShelf=0;
+let pickerShelf=0;
 function favCardHTML(key){
   const[i,j]=key.split("|").map(Number),sh=SHELVES[i],sub=sh.subjects[j];
   if(!sub)return"";
@@ -1327,30 +1367,40 @@ function renderFavPicker(){
       <span>${esc(sub[0])}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`;
   }).join(""):`<p class="fav-none">No subjects match that search.</p>`;
+  renderFavCount();
+}
+function renderFavCount(){
   $("#favCount").textContent=favSubjects.length
     ?favSubjects.length+" chosen":"None chosen yet";
 }
 function openFavPicker(){
+  dialogState(true);
   renderFavPicker();
   $("#favOverlay").hidden=false;
   document.body.classList.add("fav-open");
+  $("#favCard").focus({preventScroll:true});
 }
 function closeFavPicker(){
-  favSeen=true;saveState();
+  saveState();
   $("#favOverlay").hidden=true;
   document.body.classList.remove("fav-open");
+  dialogState(false);
   renderYourSubjects();
 }
 $("#favShelves").addEventListener("click",e=>{
   const b=e.target.closest("[data-fav-shelf]");if(!b)return;
   pickerShelf=+b.dataset.favShelf;renderFavPicker();
+  $("#favPicks").scrollTop=0;
+  $("#favShelves .on").focus({preventScroll:true});
 });
 $("#favPicks").addEventListener("click",e=>{
   const b=e.target.closest("[data-fav-pick]");if(!b)return;
   const key=b.dataset.favPick;
   favSubjects=favSubjects.includes(key)
     ?favSubjects.filter(k=>k!==key):[...favSubjects,key];
-  saveState();renderFavPicker();renderYourSubjects();
+  const on=favSubjects.includes(key);
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+  saveState();renderFavCount();
 });
 $("#favSearch").addEventListener("input",renderFavPicker);
 $("#favSearchForm").addEventListener("submit",e=>e.preventDefault());
@@ -1360,7 +1410,12 @@ $("#favSkip").onclick=closeFavPicker;
 $("#editFavs").onclick=openFavPicker;
 renderYourSubjects();
 renderStarred();
-if(!favSeen&&!favSubjects.length)setTimeout(openFavPicker,500);
+$("#homeFavs").onclick=openFavPicker;
+$("#favOverlay").addEventListener("click",e=>{if(e.target===$("#favOverlay"))closeFavPicker()});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("#favOverlay").hidden)closeFavPicker();
+});
+$$("[data-search-code]").forEach(b=>b.onclick=()=>searchEverywhere(b.dataset.searchCode));
 document.addEventListener("click",e=>{
   const cont=e.target.closest("[data-continue]"),rec=e.target.closest("[data-recent]");
   const openHist=h=>{if(!h)return;

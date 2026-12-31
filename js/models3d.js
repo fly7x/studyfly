@@ -1,9 +1,12 @@
 
-/* ================= 3D hangar (three.js, loaded after first paint) ================= */
-(function(){
-function boot(){
-if(!window.THREE)return;
-const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* The hangar and hero share a lazy Three.js module. */
+export function boot(THREE){
+let reduced;
+function preferences(){
+  reduced=document.documentElement.matches(".glass-lite,.glass-slow");
+}
+preferences();
+new MutationObserver(()=>{preferences();wake()}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 const CYAN=0x0891c9,NAVY=0x151c36,YELLOW=0xffd02e;
 
 function canvasTex(w,h,draw){
@@ -2124,12 +2127,13 @@ const STAGES=[
  ["modelNose",buildNose,{fps:30,pr:1.4,rx:.1,ry:-.8,dist:9.6,scale:.92,minDist:6,maxDist:19,auto:true,groundY:-2.2,camY:1.25,lookY:-.05}]
 ];
 if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
-STAGES.forEach(([id,build,opts],stageIndex)=>{
+let startHero;
+STAGES.forEach(([id,build,opts])=>{
   const canvas=document.getElementById(id);
   if(!canvas)return;
   let started=false;
   const start=()=>{
-    if(started)return;started=true;
+    if(started)return true;
     try{
       const job=makeStage(canvas,build,opts);
       if(opts.direct)wingStage=job;else sharedJobs.push(job);
@@ -2138,56 +2142,19 @@ STAGES.forEach(([id,build,opts],stageIndex)=>{
       if(!opts.direct&&canvas.clientWidth)try{job.frame(.016,performance.now())}catch(e){}
       const fb=canvas.parentElement.querySelector(".stage-fallback");
       if(fb)setTimeout(()=>fb.remove(),450);
+      if(id==="footerWing")canvas.classList.add("rendered");
       wake();
-    }catch(e){/* fallback artwork stays visible */}
+      started=true;return true;
+    }catch(e){return false}
   };
   if(id==="wingCanvas"){
-    if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:600});
-    else setTimeout(start,40);
+    startHero=start;
   }else{
     new IntersectionObserver((es,o)=>{
       if(es[0].isIntersecting){start();o.disconnect()}
-    },{rootMargin:"520px"}).observe(canvas);
-    /* build the rest at idle, staggered, so scrolling never hitches
-       and every card already shows its real 3D model */
-    const idleStart=()=>setTimeout(start,900+stageIndex*420);
-    if("requestIdleCallback" in window)requestIdleCallback(idleStart,{timeout:4000});
-    else setTimeout(idleStart,1200);
+    },{rootMargin:"180px"}).observe(canvas);
   }
 });
 wake();
+return startHero;
 }
-if(window.THREE)boot();
-else{
-  /* Local bundle first; split-file/static deploys that miss the
-     assets folder fall through to the same three.js release on CDN
-     (classic build, sets window.THREE) instead of leaving every
-     model dead. Each source gets one retry before moving on. */
-  const sources=[
-    "assets/three.min.js",
-    "three.min.js",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"];
-  const start=()=>{
-    let i=0,tried=0;
-    const next=()=>{
-      if(window.THREE){try{boot()}catch(e){}return}
-      if(i>=sources.length)return;
-      const sc=document.createElement("script");
-      sc.src=sources[i];
-      sc.onload=()=>{
-        if(window.THREE){try{boot()}catch(e){}}
-        else{i++;tried=0;next()}};
-      sc.onerror=()=>{
-        sc.remove();
-        if(tried<1){tried++;setTimeout(next,350)}
-        else{i++;tried=0;next()}};
-      document.body.appendChild(sc);
-    };
-    next();
-  };
-  const idle=()=>{if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:900});else setTimeout(start,60)};
-  if(document.readyState==="loading")addEventListener("DOMContentLoaded",idle);
-  else idle();
-}
-})();

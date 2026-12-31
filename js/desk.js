@@ -204,12 +204,7 @@ let pdfJsPromise=null;
 function loadPdfJs(){
   if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
   if(pdfJsPromise)return pdfJsPromise;
-  /* Local copy first; if the hosted copy is missing the assets folder
-     (split-file deploys), fall back to the same PDF.js version on CDN
-     so papers still render in the desk instead of the viewer. */
   const sources=[
-    ["assets/pdf.min.js","assets/pdf.worker.min.js"],
-    ["pdf.min.js","pdf.worker.min.js"],
     ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"],
     ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
@@ -559,8 +554,6 @@ async function renderPdfInto(key,url,title,bytesOverride){
     if(retry)retry.onclick=()=>renderPdfInto(key,url,title,bytesOverride);
   }
 }
-if("requestIdleCallback" in window)requestIdleCallback(()=>loadPdfJs().catch(()=>{}),{timeout:4000});
-else setTimeout(()=>loadPdfJs().catch(()=>{}),2500);
 function setRealPane(paneId,wrapId,url,title){
   if(!url){clearRealPane(paneId,wrapId);return}
   const key=pdfKeyFor(paneId);
@@ -1172,13 +1165,13 @@ function undoInk(k,silent){
   k=k||activePane;
   const st=inkState[k];if(!st.undo.length)return;
   st.redo.push(snapshotInk(k));st.objects=st.undo.pop();
-  inkSelection.ids.clear();afterInkChange(k);if(!silent)toast("Undo");
+  inkSelection.ids.clear();afterInkChange(k);if(!silent)toast("Undo",1000);
 }
 function redoInk(k){
   k=k||activePane;
   const st=inkState[k];if(!st.redo.length)return;
   st.undo.push(snapshotInk(k));st.objects=st.redo.pop();
-  inkSelection.ids.clear();afterInkChange(k);toast("Redo");
+  inkSelection.ids.clear();afterInkChange(k);toast("Redo",1000);
 }
 function clearAllInk(){
   ["paper","ms"].forEach(k=>mutateInk(k,()=>{inkState[k].objects=[]}));
@@ -1797,9 +1790,11 @@ function renderToolOptions(){
       (inkClipboard.length?'<button class="preset-chip" data-paste-ink="1">Paste</button>':"");
   }
   box.innerHTML=html;
-  /* two dock states only: small pill, or pill expanded in place
-     with this tool's colours/sizes — the dock sizes itself to fit,
-     nothing scrolls sideways and nothing is clipped */
+  // Reset the scrolled palette only when switching tools.
+  if(box.dataset.tool !== tool){
+    $("#dockOptions").scrollLeft=0;
+    box.dataset.tool=tool;
+  }
   $("#dockOptions").hidden=!optionsOpen;
   $("#deskToolbar").classList.toggle("expanded",optionsOpen);
 }

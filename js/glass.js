@@ -1,108 +1,135 @@
-/* =====================================================================
-   Liquid Glass behaviour (after bilalgursen/liquid-glass):
-   - pointer-tracked specular highlight on floating glass only
-   - travelling lens: the selection in nav / segmented controls /
-     desk tabs slides as one body of glass with spring easing
-   Press-swell and the glass material itself live in css/polish.css.
-   ===================================================================== */
-(function () {
-  "use strict";
-  var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Native controls are always usable. Only the optics load after paint. */
+(() => {
+  const root = document.documentElement;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const transparency = matchMedia("(prefers-reduced-transparency: reduce)");
+  const data = matchMedia("(prefers-reduced-data: reduce)");
+  const connection = navigator.connection;
+  // Browsers without requestIdleCallback get a quiet period after user input.
+  function idle(fn) {
+    if (window.requestIdleCallback) { requestIdleCallback(fn); return; }
+    let timer;
+    const events = ["scroll", "input", "pointerdown"];
+    function delay() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        events.forEach(event => window.removeEventListener(event, delay));
+        fn();
+      }, 180);
+    }
+    events.forEach(event => window.addEventListener(event, delay, {passive:true}));
+    delay();
+  }
+  const cheap = () => motion.matches || transparency.matches || data.matches || connection?.saveData;
+  root.classList.toggle("glass-lite", !!cheap());
+  let unmount, slow = false, loading = false, unavailable = false;
 
-  /* ---- specular highlight follows the pointer on floating glass ---- */
-  var FLOATING =
-    "header.site .wordmark,header.site nav.main,header.site .header-search," +
-    "header.site .header-actions .btn,.mobile-nav,.desk-toolbar," +
-    ".papers-search,.hero-search,.qual-filter,.seg-control,.filter-seg,.desk-tabs";
-  var ticking = false, lastEvent = null;
-  document.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch") return;
-    lastEvent = e;
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () {
-      ticking = false;
-      if (!lastEvent || !lastEvent.target.closest) return;
-      var el = lastEvent.target.closest(FLOATING);
-      if (!el) return;
-      var r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      el.style.setProperty("--gx", ((lastEvent.clientX - r.left) / r.width * 100) + "%");
-      el.style.setProperty("--gy", ((lastEvent.clientY - r.top) / r.height * 100) + "%");
+  // Sample only during interactions. Ignore the first frame after inactivity,
+  // shader warmup, tab switches and isolated long tasks.
+  let frame = 0, until = 0, last = 0, count = 0, misses = 0;
+  function sample(now) {
+    frame = 0;
+    if (!unmount || document.hidden || now > until) {
+      last = count = misses = 0;
+      return;
+    }
+    if (last) {
+      if (now - last > 24) misses++;
+      count++;
+      if (misses >= 8) {
+        slow = true;
+        configure();
+        return;
+      }
+      if (count === 24) count = misses = 0;
+    }
+    last = now;
+    frame = requestAnimationFrame(sample);
+  }
+  function measure() {
+    if (document.body.classList.contains("desk-mode")) return;
+    until = performance.now() + 1000;
+    if (!frame) frame = requestAnimationFrame(sample);
+  }
+  function monitor(on) {
+    for (const event of ["scroll", "pointerdown", "input", "pointerover"]) {
+      window[on ? "addEventListener" : "removeEventListener"](event, measure, {passive:true});
+    }
+  }
+  const paused = () => cheap() || slow || document.hidden || document.body.classList.contains("desk-mode");
+  function configure() {
+    root.classList.toggle("glass-lite", !!cheap());
+    root.classList.toggle("glass-slow", slow);
+    if (cheap() || slow) {
+      monitor(false);
+      unmount?.();
+      unmount = null;
+      return;
+    }
+    if (loading || unmount || unavailable || !window.WebGL2RenderingContext || paused()) return;
+    loading = true;
+    idle(async () => {
+      if (paused()) { loading = false; return; }
+      try {
+        const {mountGlass} = await import("./glass-layers.js");
+        // The import may finish mid-gesture. Start the singleton and compile
+        // its shaders in a separate idle slot.
+        idle(() => {
+          loading = false;
+          if (paused()) return;
+          try {
+            unmount = mountGlass();
+            if (unmount) monitor(true);
+            else unavailable = true;
+          } catch { unavailable = true; }
+        });
+      } catch { loading = false; unavailable = true; }
     });
-  }, { passive: true });
+  }
+  [motion, transparency, data, connection].forEach(pref => pref?.addEventListener("change",configure));
+  document.addEventListener("visibilitychange", configure);
+  new MutationObserver(configure).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  requestAnimationFrame(() => requestAnimationFrame(configure));
 
-  /* ---- travelling lens ---- */
-  var HOSTS = "nav.main,.mobile-nav,.seg-control,.filter-seg,.desk-tabs";
-
-  function placeLens(host) {
-    var btn = host.querySelector(":scope > button.on");
-    var lens = host.querySelector(":scope > .lg-lens");
-    if (!btn) { if (lens) lens.style.opacity = "0"; return; }
-    if (!lens) {
-      lens = document.createElement("span");
-      lens.className = "lg-lens";
-      lens.setAttribute("aria-hidden", "true");
-      host.insertBefore(lens, host.firstChild);
-      host.classList.add("lg-lens-host");
-      /* first placement lands instantly, later moves travel */
-      lens.style.transition = "none";
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { lens.style.transition = ""; });
+  // Travel between persistent tabs. Transient filter rows use CSS selection
+  // so a new list or a keystroke never needs a document-wide mutation scan.
+  const bars = document.querySelectorAll("nav.main, .mobile-nav, .desk-tabs");
+  for (const bar of bars) {
+    const lens = document.createElement("span");
+    lens.className = "lg-lens";
+    lens.ariaHidden = "true";
+    bar.prepend(lens);
+    let queued = false;
+    function place() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const active = bar.querySelector("button.on");
+        lens.hidden = !active?.offsetWidth;
+        if (lens.hidden) return;
+        lens.style.width = active.offsetWidth + "px";
+        lens.style.height = active.offsetHeight + "px";
+        lens.style.transform = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
+        bar.classList.add("has-lens");
       });
     }
-    var x = btn.offsetLeft, y = btn.offsetTop;
-    var w = btn.offsetWidth, h = btn.offsetHeight;
-    if (!w || !h) { lens.style.opacity = "0"; return; }
-    lens.style.width = w + "px";
-    lens.style.height = h + "px";
-    lens.style.transform = "translate(" + x + "px," + y + "px)";
-    lens.style.opacity = "1";
+    const sizes = new ResizeObserver(place);
+    const selected = new MutationObserver(place);
+    sizes.observe(bar);
+    for (const button of bar.querySelectorAll("button")) {
+      sizes.observe(button);
+      selected.observe(button,{attributes:true,attributeFilter:["class","hidden"]});
+    }
   }
-
-  var scanQueued = false;
-  function scan() {
-    if (scanQueued) return;
-    scanQueued = true;
-    requestAnimationFrame(function () {
-      scanQueued = false;
-      document.querySelectorAll(HOSTS).forEach(placeLens);
-    });
+  const top = document.querySelector(".back-top");
+  function scrollState() {
+    root.classList.toggle("scrolled",scrollY > 32);
+    const hide = scrollY < innerHeight * 0.8;
+    if (top.hidden !== hide) top.hidden = hide;
   }
-
-  /* selection changes happen on click; class flips in the same task */
-  document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest(HOSTS)) scan();
-  }, true);
-  addEventListener("resize", scan, { passive: true });
-  addEventListener("orientationchange", function () { setTimeout(scan, 60); });
-
-  /* hosts are re-rendered when views change (filters, desk tabs) */
-  if ("MutationObserver" in window) {
-    var mo = new MutationObserver(function (records) {
-      for (var i = 0; i < records.length; i++) {
-        var added = records[i].addedNodes;
-        for (var j = 0; j < added.length; j++) {
-          var n = added[j];
-          if (n.nodeType === 1 && n.querySelector &&
-              (n.matches(HOSTS) || n.querySelector(HOSTS))) { scan(); return; }
-        }
-        if (records[i].type === "attributes") {
-          var t = records[i].target;
-          if (t.closest && t.closest(HOSTS)) { scan(); return; }
-        }
-      }
-    });
-    mo.observe(document.body, {
-      childList: true, subtree: true,
-      attributes: true, attributeFilter: ["class"]
-    });
-  }
-
-  if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", scan);
-  else scan();
-  /* fonts settling can change pill widths */
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scan);
-  setTimeout(scan, 350);
+  addEventListener("scroll",scrollState,{passive:true});
+  addEventListener("resize",scrollState);
+  scrollState();
+  top.onclick = () => scrollTo({top:0,behavior:cheap() ? "instant" : "smooth"});
 })();
