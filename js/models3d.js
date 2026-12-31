@@ -221,160 +221,6 @@ function engineMesh(){
 }
 
 
-/* ---- feathered wing (hero + footer) ---- */
-/* Soft plumage texture: white centre, pale-cyan shaded edges and base,
-   fine barb lines — overlapping feathers read as layered plumage with
-   shadow depth, never as hard white spikes. */
-const featherTex=canvasTex(256,512,(g,w,h)=>{
-  const lg=g.createLinearGradient(0,h,0,0);
-  lg.addColorStop(0,"#c9e2ee");lg.addColorStop(.35,"#eef7fb");
-  lg.addColorStop(.72,"#ffffff");lg.addColorStop(1,"#f4fcff");
-  g.fillStyle=lg;g.fillRect(0,0,w,h);
-  /* shaded feather edges so each layer separates softly */
-  const eg=g.createLinearGradient(0,0,w,0);
-  eg.addColorStop(0,"rgba(43,110,145,.34)");eg.addColorStop(.26,"rgba(43,110,145,0)");
-  eg.addColorStop(.74,"rgba(43,110,145,0)");eg.addColorStop(1,"rgba(43,110,145,.26)");
-  g.fillStyle=eg;g.fillRect(0,0,w,h);
-  /* fine barbs sweeping down-and-out from the shaft */
-  g.lineCap="round";
-  for(let i=0;i<44;i++){
-    const y=h-14-i*(h-36)/44;
-    g.strokeStyle="rgba(96,140,170,"+(.10+.10*((i*7)%3)/2)+")";g.lineWidth=2.4;
-    g.beginPath();g.moveTo(w/2,y);
-    g.quadraticCurveTo(w*.20,y-20,6,y-64);g.stroke();
-    g.beginPath();g.moveTo(w/2,y);
-    g.quadraticCurveTo(w*.80,y-20,w-6,y-64);g.stroke();
-  }
-  /* soft highlight down the middle, pale cyan shaft */
-  const hg=g.createLinearGradient(0,0,w,0);
-  hg.addColorStop(.34,"rgba(255,255,255,0)");hg.addColorStop(.5,"rgba(255,255,255,.5)");
-  hg.addColorStop(.66,"rgba(255,255,255,0)");
-  g.fillStyle=hg;g.fillRect(0,0,w,h);
-  const shaft=g.createLinearGradient(0,h,0,0);
-  shaft.addColorStop(0,"rgba(110,160,190,.85)");shaft.addColorStop(1,"rgba(190,220,235,.55)");
-  g.strokeStyle=shaft;g.lineWidth=4;
-  g.beginPath();g.moveTo(w/2,h-4);g.lineTo(w/2,26);g.stroke();
-});
-function featherMesh(len,wid,mat){
-  /* Broad feather with a rounded, fringed-looking tip — the sides stay
-     wide most of the length and curve in gently, so no spike/porcupine
-     silhouette. Slight asymmetry like a real flight feather. */
-  const s=new THREE.Shape();
-  s.moveTo(0,0);
-  s.bezierCurveTo(wid*.54,len*.08,wid*.52,len*.38,wid*.34,len*.72);
-  s.bezierCurveTo(wid*.24,len*.88,wid*.13,len*.96,0,len);
-  s.bezierCurveTo(-wid*.15,len*.95,-wid*.26,len*.86,-wid*.34,len*.68);
-  s.bezierCurveTo(-wid*.48,len*.38,-wid*.40,len*.09,0,0);
-  const geo=new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,
-    bevelThickness:.02,bevelSize:.02,bevelSegments:2,steps:1,
-    curveSegments:14});
-  const pos=geo.attributes.position,uv=geo.attributes.uv;
-  for(let i=0;i<uv.count;i++)
-    uv.setXY(i,pos.getX(i)/wid+.5,pos.getY(i)/len);
-  const m=new THREE.Mesh(geo,mat);
-  /* receive soft shading from neighbours, but cast no hard spike
-     shadows across the plumage */
-  m.castShadow=false;m.receiveShadow=true;
-  return m;
-}
-function buildFeatherWing(){
-  /* The paperfly wing, built to the logo's silhouette: shoulder low at
-     the left, broad soft layered plumage sweeping up to a fringed tip
-     at the top right, long flight feathers pointing right and down.
-     Feathers only — NO backing plate/sheet behind them; the renderer
-     is transparent so the wing floats on the page's dark background
-     exactly like the header icon. A deep under-layer of very broad
-     pale-cyan feathers fills the silhouette and gives shadow depth. */
-  const g=new THREE.Group();
-  const tints=[0xffffff,0xf6fcff,0xeaf6fc,0xdef1fa,0xeef7fb,0xfbfdff];
-  const mats=tints.map(c=>new THREE.MeshPhysicalMaterial({map:featherTex,color:c,
-    roughness:.78,metalness:0,clearcoat:.08,side:THREE.DoubleSide,
-    emissive:0xcfe2ee,emissiveMap:featherTex,emissiveIntensity:.16}));
-  const deepMat=new THREE.MeshPhysicalMaterial({map:featherTex,color:0xcfe6f2,
-    roughness:.85,metalness:0,clearcoat:.04,side:THREE.DoubleSide,
-    emissive:0x9fc6da,emissiveMap:featherTex,emissiveIntensity:.12});
-  const plain=new THREE.MeshPhysicalMaterial({color:0xeef6fa,roughness:.75,
-    metalness:0,clearcoat:.08,side:THREE.DoubleSide});
-  const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
-  let seed=0;
-  /* arm curve the feathers grow from: shoulder -> leading edge -> tip */
-  const armPt=t=>{
-    const a={x:-2.45,y:-1.05},b={x:-1.55,y:.55},c={x:.75,y:1.72},u=1-t;
-    return {x:u*u*a.x+2*u*t*b.x+t*t*c.x, y:u*u*a.y+2*u*t*b.y+t*t*c.y};
-  };
-  const addFeather=(x,y,z,angle,len,wid,mat)=>{
-    const f=featherMesh(len,wid,mat||mats[seed%mats.length]);
-    f.position.set(x,y,z);
-    f.rotation.z=angle-Math.PI/2;
-    f.rotation.y=-.05+rnd(seed+9)*.10;
-    f.rotation.x=(rnd(seed+20)-.5)*.08;
-    seed++;g.add(f);return f;
-  };
-  /* deep under-plumage: extra-broad feathers behind everything, pale
-     cyan in shadow, so the silhouette is full and soft-edged */
-  for(let i=0;i<18;i++){
-    const t=i/17,base=armPt(t*.94);
-    const angle=-.50+.68*Math.pow(t,1.1)+(rnd(i+200)-.5)*.06;
-    const len=1.55+1.45*Math.pow(Math.sin(Math.PI*(.08+.8*t)),1.1);
-    addFeather(base.x-.06,base.y-.05,-.20-t*.06,angle,len,.92,deepMat);
-  }
-  /* primary flight feathers: longest through the middle/upper wing,
-     broad and heavily overlapped, tips forming the trailing edge */
-  for(let i=0;i<30;i++){
-    const t=i/29,base=armPt(t*.94);
-    const angle=-.52+.68*Math.pow(t,1.1)+(rnd(i)-.5)*.07;
-    const len=1.5+1.5*Math.pow(Math.sin(Math.PI*(.08+.8*t)),1.1)+(rnd(i+40)-.5)*.22;
-    addFeather(base.x,base.y,.02-t*.14,angle,len,.60-t*.08);
-  }
-  /* secondaries layered over the primaries, toward the leading edge */
-  for(let i=0;i<26;i++){
-    const t=i/25,base=armPt(t*.9);
-    const angle=-.47+.74*Math.pow(t,1.1)+(rnd(i+80)-.5)*.06;
-    const len=(1.4+1.45*Math.pow(Math.sin(Math.PI*(.1+.78*t)),1.1))*.86;
-    addFeather(base.x-.13,base.y+.20,.18-t*.10,angle,len,.54);
-  }
-  /* covert rows: dense scalloped plumage along the leading edge */
-  for(let row=0;row<4;row++){
-    for(let i=0;i<17-row;i++){
-      const t=i/(16-row),base=armPt(t*.96);
-      const angle=-.32+.66*t+(rnd(i+row*31+120)-.5)*.07;
-      addFeather(base.x-.28-row*.17,base.y+.40+row*.16,.30+row*.08,
-        angle,1.05-row*.15,.50,mats[(i+row*2)%mats.length]);
-    }
-  }
-  /* fringed tip feathers reaching up-right, soft and overlapping */
-  for(let i=0;i<9;i++){
-    const t=.8+i*.025,base=armPt(Math.min(t,1));
-    addFeather(base.x-.08,base.y+.06,-.04-i*.015,.24+i*.06,2.0-i*.11,.42);
-  }
-  /* left shoulder plume: feathers standing up the near-vertical edge */
-  for(let i=0;i<12;i++){
-    const t=i/11;
-    addFeather(-2.56+t*.32,-1.26+t*2.0,.22-t*.08,1.12-t*.48,.98+t*.36,.44);
-  }
-  /* downy base fanning down-left, like the icon's lower corner */
-  for(let i=0;i<10;i++){
-    const t=i/9;
-    addFeather(-2.40+t*.52,-1.06-t*.12,.28,-1.78+t*.9,.88+t*.3,.44);
-  }
-  /* leading-edge arm + soft shoulder the plumage grows from */
-  const armCurve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.5,-1.18,.18),new THREE.Vector3(-2.05,-.1,.26),
-    new THREE.Vector3(-1.35,.85,.24),new THREE.Vector3(-.25,1.5,.18),
-    new THREE.Vector3(.85,1.86,.08),new THREE.Vector3(1.5,2.0,0)
-  ]);
-  g.add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(armCurve,44,.085,12),plain)));
-  const shoulder=shadowed(new THREE.Mesh(new THREE.SphereGeometry(.32,24,18),plain));
-  shoulder.scale.set(.82,1.3,.55);shoulder.rotation.z=.35;
-  shoulder.position.set(-2.42,-.95,.18);g.add(shoulder);
-  /* match the icon's proportions (taller, less stretched than a plane
-     wing); centred in its canvas above the Past Papers card */
-  g.scale.set(.86,1.05,1);
-  g.position.x=-.12;
-  return g;
-}
-
-
 /* ---- the detailed wing (hero) ---- */
 function buildDetailedWing(){
   const g=new THREE.Group();
@@ -1568,7 +1414,7 @@ if(/physics|physical science/.test(n)){ /* atom */
    A different one each load from the pool below (atom, rocket, DNA,
    ringed planet, globe, book, flask, telescope, microscope, ...).
    It auto-rotates, swaps itself every few seconds, and a tap swaps
-   it straight away. The paperfly wing stays in the logo + footer. */
+   it straight away. */
 function buildHeroExtra(kind){
   const g=new THREE.Group();
   const W=subjMat(0xf6f8fc,.28),C=subjMat(0x22d3ee,.25),B=subjMat(0x2563eb,.3),
@@ -1814,7 +1660,7 @@ function buildHeroStudy(){
 /* =====================================================================
    Rendering: smooth + high quality, no lag.
    - Hero study model: its own renderer, 60fps, capped pixel ratio, AA, shadows.
-   - Every other model (hangar, footer wing, subject cards) shares ONE
+   - Every other model (hangar, subject cards) shares ONE
      WebGL renderer and is snapshotted into its 2D canvas round-robin,
      a few per frame — never 8 contexts fighting, never all at once.
    - Offscreen / hidden tab / desk mode: nothing renders. The loop
@@ -1988,7 +1834,7 @@ window.paperflySubject3D={observeAll(){
   });
 }};
 
-/* ---- stages: hangar / footer wing / hero study model ---- */
+/* ---- stages: hangar / study model ---- */
 let wingStage=null;
 function makeStage(canvas,build,opts){
   const scene=new THREE.Scene();
@@ -2118,7 +1964,6 @@ function makeStage(canvas,build,opts){
 }
 const STAGES=[
  ["wingCanvas",buildHeroStudy,{direct:true,shadowSize:1024,rx:.06,ry:-.35,dist:8.6,minDist:6,maxDist:14,auto:true,spinSpeed:.42,cycleEvery:14,tapSwap:true,groundY:-2.55,camX:0,camY:.45,lookY:0,baseY:.12}],
- ["footerWing",buildFeatherWing,{fps:30,pr:1.5,rx:.05,ry:-.10,sway:.20,dist:8.8,minDist:6,maxDist:14,auto:true,groundY:-2.95,camX:0,camY:.5,lookY:0,baseY:-.05}],
  ["modelPlane",buildPlane,{fps:45,pr:1.5,shadowSize:1024,rx:.08,ry:-.62,dist:13.6,minDist:9,maxDist:24,auto:true,groundY:-2.22,camX:.6,camY:1.5,lookY:-.15,scale:.92}],
  ["modelEngine",buildEngineModel,{fps:30,pr:1.4,rx:.12,ry:-.7,dist:8.6,minDist:5,maxDist:14,auto:true,groundY:-2.3,camY:1.1}],
  ["modelTail",buildTail,{fps:30,pr:1.4,rx:.14,ry:-.75,dist:8.6,minDist:5.5,maxDist:17,auto:true,groundY:-2.2,camY:1.6,lookY:.4}],
@@ -2142,7 +1987,6 @@ STAGES.forEach(([id,build,opts])=>{
       if(!opts.direct&&canvas.clientWidth)try{job.frame(.016,performance.now())}catch(e){}
       const fb=canvas.parentElement.querySelector(".stage-fallback");
       if(fb)setTimeout(()=>fb.remove(),450);
-      if(id==="footerWing")canvas.classList.add("rendered");
       wake();
       started=true;return true;
     }catch(e){return false}

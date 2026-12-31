@@ -62,7 +62,6 @@ header.site{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);
 .wordmark{font-weight:900;font-size:1.55rem;letter-spacing:-.04em;display:flex;align-items:center;
   gap:1px;padding:2px;white-space:nowrap}
 .wordmark .fly{color:var(--ink)} .wordmark .in{color:var(--cyan)}
-.wordmark .wing-ico{width:30px;height:30px;margin-left:2px;transform:rotate(-6deg)}
 nav.main{display:flex;gap:22px;align-items:center}
 nav.main button{font-weight:800;font-size:1rem;padding:6px 2px;position:relative;color:var(--ink)}
 nav.main button::after{content:"";position:absolute;left:0;right:100%;bottom:-1px;height:5px;
@@ -555,7 +554,6 @@ body.desk-mode .toast{bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var
   .shelf-grid{grid-template-columns:1fr}
   nav.main{display:none}
   .header-in{gap:14px}
-  #uploadBtnTop{display:none}
 }
 @media (max-width:640px){
   .wrap{width:calc(100% - 28px)}

@@ -615,27 +615,6 @@ section.block.wrap{width:min(1180px,calc(100% - 40px));margin-left:auto;
 
 /* filters never trigger scroll anchoring jumps */
 body{overflow-anchor:none}
-.wordmark .wing-ico{mix-blend-mode:normal;filter:none;width:52px;height:40px}
-@media (max-width:860px){.wordmark .wing-ico{width:48px;height:37px}#wingCanvas{height:252px}}
-
-/* v21 — logo order paperfly+wing, footer wing larger/centred */
-.wordmark .wing-ico{margin:0 0 0 6px}
-.made-by{justify-content:center}
-#footerWing{width:min(360px,100%);height:196px;flex:none;margin:0 auto}
-@media (max-width:640px){
-  .made-by{flex-direction:column;text-align:center}
-  .made-by .made-ref{margin:0 auto}
-  #footerWing{height:188px}
-}
-
-@keyframes paperflyWingFlap{
-  0%,100%{transform:rotate(0deg) translateY(0)}
-  14%{transform:rotate(-8deg) translateY(-2.5px)}
-  30%{transform:rotate(5deg) translateY(1px)}
-  44%{transform:rotate(-4.5deg) translateY(-1.5px)}
-  58%{transform:rotate(2deg) translateY(.5px)}
-  74%{transform:rotate(-1.5deg) translateY(-.5px)}
-}
 /* ===== v24 — desk fixes: floating top pills, centred paper, zoom pill,
    movable/resizable calculator, palm rejection, pen-tap targets ===== */
 

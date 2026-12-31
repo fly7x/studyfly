@@ -111,8 +111,9 @@ function prefetchSolved(code){
     loadSolvedData(code).catch(()=>{});
 }
 /* tiny markup: **bold** only, everything else escaped */
-function solvedText(v){
-  return esc(v).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+function solvedText(v,question=false){
+  const text=question?String(v):String(v).replace(/\s+—\s+/g,", ");
+  return esc(text).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
 }
 function solvedAnswerHTML(answer){
   const lines=String(answer).split("\n").map(l=>l.trim()).filter(Boolean);
@@ -168,9 +169,9 @@ function solvedCardHTML(card,i,key){
       <span class="solved-marks" title="Marks for this part">[${card.marks}]</span>
     </div>
     ${shot}
-    ${card.question?`<p class="solved-question">${solvedText(card.question)}</p>`:""}
+    ${card.question?`<p class="solved-question">${solvedText(card.question,true)}</p>`:""}
     <button class="solved-toggle" type="button" data-solved-toggle="${i}" aria-expanded="${opened}">
-      <span>${opened?"Hide the working":"Show how to do it"}</span>
+      <span>${opened?"Hide steps":"Show steps"}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div class="solved-body"><div class="solved-body-in">
@@ -181,7 +182,7 @@ function solvedCardHTML(card,i,key){
       </div>
       ${card.trap?`<div class="solved-trap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4m0 3.2v.1"/></svg>
-        <p><b>Trap.</b> ${solvedText(card.trap)}</p>
+        <p>${solvedText(card.trap)}</p>
       </div>`:""}
       ${card.topic?`<p class="solved-revise">Revise this: <b>${esc(card.topic)}</b></p>`:""}
     </div></div>
@@ -275,7 +276,7 @@ async function drawSolvedShot(ctx,fig){
     const card=fig.closest(".solved-card");
     if(card)card.classList.add("shot-failed");
     const loading=fig.querySelector(".solved-shot-loading");
-    if(loading)loading.innerHTML="Question screenshot could not load — the question is written out below. "+
+    if(loading)loading.innerHTML="Image unavailable. See the question below. "+
       '<button type="button" data-shot-retry="'+i+'">Try again</button>';
   }
 }
@@ -383,22 +384,20 @@ function renderSolved(data,d){
   pane.innerHTML=`<div class="solved-scroll" id="solvedScroll">
     <div class="solved-in">
       <div class="solved-hero">
-        <div class="solved-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Solved · worked through, a question at a time</div>
         <h2>Paper ${esc(d.paper)}${esc(d.variant||"")} · ${esc(d.sess)} ${esc(d.year)}</h2>
         <p class="solved-sub">${esc(d.subject)} ${esc(d.code)} · ${esc(d.qual)}</p>
         <div class="solved-meta">
           <span>${totalMarks} marks</span>
           ${data.duration?`<span>${esc(data.duration)}</span>`:""}
           <span>${cards.length} question parts</span>
-          <span>One point per mark</span>
         </div>
-        ${data.strategy&&data.strategy.length?`<div class="solved-strategy">
-          <h3>How to approach this paper</h3>
+        ${data.strategy&&data.strategy.length?`<details class="solved-strategy">
+          <summary>Exam tips</summary>
           <ul>${data.strategy.map(s=>`<li>${solvedText(s)}</li>`).join("")}</ul>
-        </div>`:""}
+        </details>`:""}
       </div>
       <div class="solved-controls">
-        <button class="solved-ctl" type="button" id="solvedShowAll" aria-pressed="false">Show every answer</button>
+        <button class="solved-ctl" type="button" id="solvedShowAll" aria-pressed="false">Show answers</button>
         <button class="solved-ctl" type="button" id="solvedHideQ" aria-pressed="${solvedState.hideQ}">${solvedState.hideQ?"Show questions":"Hide questions"}</button>
         <span class="solved-progress" id="solvedProgress"></span>
       </div>
@@ -406,8 +405,8 @@ function renderSolved(data,d){
         ${cards.map((card,i)=>solvedCardHTML(card,i,solvedState.key)).join("")}
       </div>
       ${solvedTopicHTML(cards)}
-      ${solvedState.key==="0980|2026|May/June|2|2"?`<p class="solved-disclaimer">Note: the archive copy of the 0980/22 question paper is misfiled (it contains an ICT paper), so the question screenshots and QP for this paper come from the identical Mathematics 0580/22 paper — same questions, same mark scheme.</p>`:""}
-      <p class="solved-disclaimer">Solved answers are paperfly's own explanations, written from the official mark scheme for this paper and simplified so each mark is one clear point you can memorise and write. Wording is original — check the MS tab for the examiner's exact phrasing and every acceptable alternative.</p>
+      ${solvedState.key==="0980|2026|May/June|2|2"?`<p class="solved-disclaimer">Note: the archive copy of the 0980/22 question paper is misfiled (it contains an ICT paper), so the question screenshots and QP for this paper come from the identical Mathematics 0580/22 paper.</p>`:""}
+      <p class="solved-disclaimer">See MS for the official marking criteria.</p>
     </div>
   </div>`;
   const cardsEl=$("#solvedCards");
@@ -418,7 +417,7 @@ function renderSolved(data,d){
     const n=solvedState.opened.size;
     progress.textContent=n+" / "+cards.length+" opened";
     const all=n===cards.length&&cards.length>0;
-    showAllBtn.textContent=all?"Hide every answer":"Show every answer";
+    showAllBtn.textContent=all?"Hide answers":"Show answers";
     showAllBtn.setAttribute("aria-pressed",all);
   }
   function setCard(i,open,save){
@@ -427,7 +426,7 @@ function renderSolved(data,d){
     el.classList.toggle("opened",open);
     const btn=el.querySelector("[data-solved-toggle]");
     btn.setAttribute("aria-expanded",open);
-    btn.querySelector("span").textContent=open?"Hide the working":"Show how to do it";
+    btn.querySelector("span").textContent=open?"Hide steps":"Show steps";
     if(open){solvedState.opened.add(i);
       queueSolvedShot(shotCtx,el.querySelector(".solved-shot"))}
     else solvedState.opened.delete(i);
@@ -488,7 +487,6 @@ function showSolved(){
   if(typeof syncDeskTitle==="function")syncDeskTitle();
   if(typeof lastOpened!=="undefined"&&lastOpened.started&&!lastOpened.uploaded){
     lastOpened.doc.type="solved";
-    if(typeof renderContinue==="function")renderContinue();
     if(typeof saveState==="function")saveState();
   }
   const key=solvedKey(d.code,d.year,d.sess,d.paper,d.variant);
@@ -506,7 +504,7 @@ function showSolved(){
       const data=SOLVED_DATA[key];
       if(data)renderSolved(data,d);
       else pane.innerHTML=`<div class="solved-scroll"><div class="solved-in">
-        <div class="solved-loading">Solved for this paper is not ready yet — use the QP and MS tabs.</div>
+        <div class="solved-loading">No worked answers for this paper yet.</div>
       </div></div>`;
     }).catch(()=>{
       if(solvedState.key!==key)return;

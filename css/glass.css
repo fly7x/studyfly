@@ -2,34 +2,33 @@
    single elevated pane, .glass-action for a primary action. The native
    app's existing classes are aliases so dynamic rows need no JS wrappers. */
 @font-face{font-family:Inter;src:url(../assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(../assets/fonts/plex.woff2) format("woff2");font-weight:500 700;font-display:swap}
-@property --glass-tint{syntax:"<color>";inherits:true;initial-value:#33233f}
+@property --glass-tint{syntax:"<color>";inherits:true;initial-value:#23374b}
 :root {
-  --sky:#000;
-  --text:#faf9fc;
-  --secondary:#bdb9c6;
-  --quiet:#aaa6b5;
-  --edge:rgba(225,215,255,.14);
-  --gold:#f5cf91;
-  --accent:#bd99ff;
-  --accent-light:#d2b9ff;
-  --accent-end:#ac87f6;
-  --accent-gradient:linear-gradient(125deg,#e8dcff,var(--accent-light) 62%,#c4a4ff);
-  --aurora:linear-gradient(102deg,#b387ff 2%,#e3b4ee 48%,#ffdb93 94%);
-  --ink:#19151d;--yellow:var(--gold);--cyan:var(--accent);--cyan-bright:var(--accent-light);
-  --cyan-dark:#8b6dcd;--cyan-soft:#2c2141;--blue:#9f79e8;--bg:var(--sky);
-  --glass-tint:#33233f;
+  --sky:#0b141f;
+  --text:#fff;
+  --secondary:#d1dce6;
+  --quiet:#afbfce;
+  --edge:rgba(224,235,255,.14);
+  --gold:#ffda96;
+  --accent:#a7d8ff;
+  --accent-light:#bfdefc;
+  --accent-end:#7bb5ec;
+  --accent-gradient:linear-gradient(125deg,#f8fbff,var(--accent-light) 62%,#a8d5ff);
+  --aurora:linear-gradient(102deg,#7cade0 2%,#b3d9ed 48%,#ffe5be 94%);
+  --ink:#122439;--yellow:var(--gold);--cyan:var(--accent);--cyan-bright:var(--accent-light);
+  --cyan-dark:#3979a3;--cyan-soft:#1d3448;--blue:#83c1e9;--bg:var(--sky);
+  --glass-tint:#23374b;
   --glass-fill:rgba(255,255,255,.05);
   --glass-hover:rgba(255,255,255,.12);
   --glass-border:1px solid rgba(255,255,255,.22);
   --glass-highlight:rgba(255,255,255,.42);
   --glass-blur:blur(2px) saturate(140%);
   --glass-rim:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.08);
-  --glass-shine:linear-gradient(145deg,rgba(226,209,255,.043),transparent 47%,rgba(215,157,255,.013));
+  --glass-shine:linear-gradient(145deg,rgba(215,232,255,.043),transparent 47%,rgba(176,212,255,.013));
   --glass-shadow:0 14px 38px rgba(0,0,0,.27);
-  --glass-selected:linear-gradient(145deg,rgba(191,156,255,.24),rgba(145,95,235,.17));
-  --glass-panel:linear-gradient(135deg,rgba(29,26,36,.93),rgba(13,11,17,.98));
+  --glass-selected:linear-gradient(145deg,rgba(160,210,255,.24),rgba(89,157,220,.17));
+  --glass-panel:linear-gradient(135deg,rgba(35,52,69,.94),rgba(12,24,36,.97));
   --spring:cubic-bezier(.16,1,.3,1);
   --press:.96;
   --speed:120ms;
@@ -37,10 +36,10 @@
   --shadow:none;
   --shadow-sm:none;
 }
-[data-glass-host="fixed"]{--glass-tint:#18141d}
+[data-glass-host="fixed"]{--glass-tint:#1a2b3d}
 @supports (color:color-mix(in srgb, black, white)){
   :root{
-    --glass-tint:color-mix(in srgb,var(--accent-light) 29%,#16131c);
+    --glass-tint:color-mix(in srgb,var(--accent-light) 29%,#112336);
     --glass-selected:linear-gradient(145deg,
       color-mix(in srgb,var(--accent-light) 24%,transparent),
       color-mix(in srgb,var(--accent-end) 17%,transparent));
@@ -72,7 +71,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent-light);outli
       .code-tabs button,.legal-tabs button,.seg-control button,.filter-seg,.paper-pills button,.filter-pill,.filter-select,
       .pick-btn,.most-pills button,.cat-chips button,.qual-cat-chips button,.doc-btn,.chip,
       .fav-shelves button,.fav-pick,.fav-search,.search-pill,.hero-search,.papers-search,.qual-filter,
-      .header-search.open,nav.main,.mobile-nav,.quick-search button,.model-stage button,
+      .header-search.open,.phone-dock,.quick-search button,.model-stage button,
       .back-top,.search-results,.legal-modal,.fav-card,.toast,.tool-hint,
       .menu-pop,.calc-pop,.text-pop,.revision-pop,.tool-settings,.selection-bar,
       .desk-toolbar,.desk-tabs,.desk-pill,.desk-back,.desk-title,.desk-done,.group-toggle,
@@ -86,7 +85,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent-light);outli
     box-shadow:var(--glass-rim),var(--lift)!important;
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
-  :where(.glass-float,.mobile-nav,nav.main,.header-search.open,.header-search:not(.open) .icon-circle,#uploadBtnTop,
+  :where(.glass-float,.phone-dock,.header-search.open,.header-search:not(.open) .icon-circle,#uploadBtnTop,
       .hero-search,.papers-search,.search-pill,.qual-filter,.back-top,
       .search-results,.legal-modal,.fav-card,.toast,.tool-hint,.menu-pop,.calc-pop,.text-pop,
       .revision-pop,.tool-settings,.selection-bar,.desk-toolbar,.desk-tabs,.desk-back,.desk-pill,.desk-done,.desk-title) {
@@ -98,17 +97,17 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent-light);outli
     --paint:var(--glass-panel);
     --lift:0 22px 70px #0008;
   }
-  :is(.mobile-nav,.back-top,.desk-toolbar,.desk-tabs,.desk-back,.desk-pill,.desk-title) {
-    --paint:linear-gradient(140deg,rgba(34,31,39,.90),rgba(12,11,14,.92));
+  :is(.phone-dock,.back-top,.desk-toolbar,.desk-tabs,.desk-back,.desk-pill,.desk-title) {
+    --paint:linear-gradient(140deg,rgba(32,50,68,.90),rgba(12,21,31,.92));
   }
-  :is(.desk-pill.on,.circle-btn.on,.btn-yellow,.pick-btn,.toast.notes-undo) {
+  :is(.desk-pill.on,.circle-btn.on,.btn-yellow,.toast.notes-undo) {
     --paint:linear-gradient(140deg,#ffe697,var(--yellow));
     color:#171c2f!important;
   }
-  :is(.glass-action,.btn-cyan,.hero-search .go,.papers-search .go,.desk-done) {
-    background:var(--accent-gradient)!important;color:#190d2c!important;
+  :is(.glass-action,.btn-cyan,.pick-btn,.hero-search .go,.papers-search .go,.desk-done) {
+    background:var(--accent-gradient)!important;color:#132539!important;
     border:1px solid var(--glass-highlight)!important;
-    box-shadow:var(--glass-rim),0 4px 22px rgba(174,113,255,.19)!important;
+    box-shadow:var(--glass-rim),0 4px 22px rgba(95,189,255,.19)!important;
   }
   .desk-done.done{background:#45df98!important}
   :is(.glass,.btn,.icon-circle,.circle-btn,.go,.chip,.filter-pill,.doc-btn,.sitting-head,.subject-row,.card,.qual-card,.era-card,.back-card,.qual-row,.subject):is(:hover,:active),
@@ -129,17 +128,17 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent-light);outli
   :is(.seg-control,.filter-seg,.qual-cat-chips,.fav-shelves,.legal-tabs,.code-tabs) button.on,
   .filter-pill.on,.fav-pick.on,.paper-pills button.on,.desk-toolbar .tool.on,.doc-btn.qp {
     background:var(--glass-selected)!important;color:var(--accent-light)!important;
-    border-color:rgba(188,153,255,.55)!important;
+    border-color:rgba(156,208,255,.55)!important;
     box-shadow:var(--glass-rim)!important;
   }
   .doc-btn.solved{color:#ffdc64!important}
   .doc-btn.missing{border-style:dashed!important}
-  :is(.mobile-nav,nav.main,.desk-tabs)>button{
+  :is(.phone-dock,.desk-tabs)>button{
     position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--secondary)!important;
   }
-  :is(.mobile-nav,nav.main,.desk-tabs)>button:is(.on,:hover){color:var(--text)!important}
-  :is(.mobile-nav,nav.main,.desk-tabs):not(.has-lens)>button.on,.lg-lens{
-    background:var(--glass-selected)!important;box-shadow:var(--glass-rim),inset 0 0 0 1px #d8baff50!important;
+  :is(.phone-dock,.desk-tabs)>button:is(.on,:hover){color:var(--text)!important}
+  :is(.phone-dock,.desk-tabs):not(.has-lens)>button.on,.lg-lens{
+    background:var(--glass-selected)!important;box-shadow:var(--glass-rim),inset 0 0 0 1px #daf2ff55!important;
   }
   [data-glass-host][data-glass-ready] {
     background:transparent!important;border-color:transparent!important;box-shadow:none!important;
@@ -147,7 +146,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent-light);outli
   }
   :is(.glass-lite,.glass-slow) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   @media(prefers-reduced-transparency:reduce){
-    :is(.glass-float,nav.main,.mobile-nav,.header-actions button,.header-search.open,.search-results,.toast,.tool-settings,.desk-toolbar,.desk-bar>*,.menu-pop,.calc-pop,.legal-modal,.fav-card){--paint:linear-gradient(#211f25,#110f15)}
+    :is(.glass-float,.phone-dock,.header-actions button,.header-search.open,.search-results,.toast,.tool-settings,.desk-toolbar,.desk-bar>*,.menu-pop,.calc-pop,.legal-modal,.fav-card){--paint:linear-gradient(#192c3f,#101923)}
   }
 }
 .lg-lens{position:absolute;left:0;top:0;pointer-events:none;border-radius:999px;z-index:0}

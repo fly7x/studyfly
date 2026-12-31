@@ -20,7 +20,7 @@ HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
 
 
 def open_page(browser, width, height, mode):
-    mobile = width <= 900
+    mobile = width <= 960
     page = browser.new_page(viewport=dict(width=width, height=height),
                             has_touch=mobile, is_mobile=mobile,
                             reduced_motion="reduce" if mode == "lite" else "no-preference")
@@ -30,6 +30,7 @@ def open_page(browser, width, height, mode):
             {value:Object.assign(new EventTarget(), {saveData:true})})""")
     elif mode == "unsupported":
         page.add_init_script("window.WebGL2RenderingContext = undefined")
+    page.set_default_timeout(6500)
     page.goto(BASE)
     page.evaluate("document.fonts.ready")
     return page
@@ -45,7 +46,7 @@ def check_css(page):
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.evaluate("""Array.from(document.querySelectorAll(
-      '.header-in,nav.main,.mobile-nav,.hero-in,.board-tile,.home-action,.exam-stats,.fav-card,.panel,.desk-bar,.qual-card,.subject-filter-bar,.filter-seg'
+      '.rail,.rail-nav,.phone-dock,.topline,.lookup,.time-area,.subject-file,.latest,.quick-row,.fav-card,dialog,.collection-list,.desk-bar,#boardSections,.subject-filter-bar,.filter-seg'
     )).every(el => {
       const r = el.getBoundingClientRect();
       if (!r.width) return true;
@@ -68,21 +69,51 @@ def check_flow(browser, width, height):
 
     def tap(selector):
         button = page.locator(selector).first
-        if width <= 900:
+        if width <= 960:
             button.tap()
         else:
             button.click()
 
+    def search(text):
+        if page.is_visible("#openSearch"):
+            tap("#openSearch")
+        page.fill("#headerSearch", text)
+
     layout(page)
     assert page.is_visible("#uploadBtnTop")
-    tap("[data-shortcut-board='1']")
-    assert page.locator("#shelfGrid [data-shelf-subject^='1|']").count()
+    assert page.locator(".wordmark:visible img").get_attribute("src") == "assets/wing.webp"
+    assert page.locator(".subject-file").count() == 4
+    assert page.locator(".quick-main").count() == 4
+    tap(".quick-star")
+    tap('nav [data-go="starred"]:visible')
+    assert page.locator("#starredList .starred-row").count() == 1
+    tap("[data-unstar-paper]")
+    tap('nav [data-go="home"]:visible')
+    tap("#focusBtn")
+    tap('[data-minutes="15"]')
+    tap('#begin')
+    assert page.inner_text("#begin") == "Pause"
+    tap("#begin")
+    tap("#resetFocus")
+    assert page.inner_text("#countdown") == "15:00"
+    tap("#focusSheet [data-dismiss]")
+    if width <= 520:
+        tap("#moreMenu")
+    tap("[data-settings]:visible")
+    tap('[data-wall="coast"]')
+    tap("#clockMode")
+    tap("#settingsSheet [data-dismiss]")
+    page.reload()
+    assert page.get_attribute("html","data-scene") == "coast"
+    assert page.inner_text("#ampm") in ("AM", "PM")
+    tap(".subject-file")
+    page.wait_for_selector("#subjectPage")
+    layout(page)
     page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
     tap(".back-top")
     page.wait_for_function("scrollY < 2")
-    tap("#headerSearchBtn")
-    page.fill("#headerSearch", "0625")
-    tap(".header-actions [data-hit='0']")
+    search("0625")
+    tap(".topline [data-hit='0']")
     page.wait_for_selector("#subjectPage")
     layout(page)
     tap("[data-filter-paper='4']")
@@ -93,30 +124,29 @@ def check_flow(browser, width, height):
     else:
         tap('[data-filter-sitting="May/June"]')
     assert page.locator('[data-filter-sitting="May/June"].on').count()
-    tap(".star-paper")
-    tap('nav [data-go="dashboard"]:visible')
+    tap(".star-paper:visible")
+    tap('nav [data-go="starred"]:visible')
     assert page.locator("#starredList .starred-row").count()
     assert not page.locator("#toast.show").count()
     layout(page)
+    tap('nav [data-go="home"]:visible')
     tap("#editFavs")
     layout(page)
     page.fill("#favSearch", "Physics")
     tap(".fav-pick")
     tap("#favDone")
-    assert page.locator("#dashSubjects .fav-subject").count()
-    tap('nav [data-go="home"]:visible')
+    assert page.locator(".subject-file").count() == 3
     tap('nav [data-go="library"]:visible')
-    tap(".categories summary")
+    tap(".code-section summary")
     layout(page)
-    tap('nav [data-go="home"]:visible')
-    tap('.exam-stats [data-shelf-link="1"]')
+    tap('#boardSections [data-qual="1"]')
     page.fill("#qualFilter", "Mathematics")
     tap(".subject-row")
     page.wait_for_selector("#subjectPage")
     layout(page)
     tap('nav [data-go="home"]:visible')
-    page.fill("#heroSearch", "0625")
-    page.press("#heroSearch", "ArrowDown")
+    search("0625")
+    page.press("#headerSearch", "ArrowDown")
     page.keyboard.press("Enter")
     page.wait_for_selector("#subjectPage")
     assert "Physics" in page.inner_text("#libHead")
@@ -155,15 +185,15 @@ def rendering(browser):
     page = open_page(browser, 1280, 800, "normal")
     page.wait_for_function("triedGL || !window.WebGL2RenderingContext", timeout=15000)
     if page.evaluate("glContexts.size"):
-        page.wait_for_selector(".hero-search[data-glass-ready]", timeout=15000)
-        page.wait_for_selector("nav.main[data-glass-ready]", timeout=15000)
+        page.wait_for_selector(".lookup[data-glass-ready]", timeout=15000)
+        page.wait_for_selector(".rail-nav [data-glass-ready]", timeout=15000)
         assert page.evaluate("glContexts.size") == 1
         layout(page)
         page.emulate_media(reduced_motion="reduce")
         page.wait_for_selector("[data-glass-ready]", state="detached")
         assert not page.locator("[data-glass-host] canvas").count()
         page.emulate_media(reduced_motion="no-preference")
-        page.wait_for_selector("nav.main[data-glass-ready]", timeout=15000)
+        page.wait_for_selector(".rail-nav [data-glass-ready]", timeout=15000)
         # Throttle frames during a sustained interaction and check cleanup.
         page.evaluate("""() => {
           const frame = window.requestAnimationFrame.bind(window);
@@ -173,7 +203,7 @@ def rendering(browser):
         page.wait_for_selector("html.glass-slow", timeout=10000)
         page.evaluate("clearInterval(window.pressure)")
         assert not page.locator("[data-glass-host] canvas").count()
-        assert page.locator("#heroSearch").is_editable()
+        assert page.locator("#headerSearch").is_editable()
     else:
         print("Browser has no WebGL2 context. Verified CSS only.")
         assert not page.locator("[data-glass-ready]").count()

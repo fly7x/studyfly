@@ -91,13 +91,33 @@
   new MutationObserver(configure).observe(document.body,{attributes:true,attributeFilter:["class"]});
   requestAnimationFrame(() => requestAnimationFrame(configure));
 
+  // Changing the wallpaper or the view can leave every host the same size.
+  // Refresh the scene once after its CSS has settled, without a React render.
+  let snapTimer;
+  const sceneChanges = new MutationObserver(() => {
+    if (!unmount || paused()) return;
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => {
+      if (!unmount || paused()) return;
+      for (const host of document.querySelectorAll("[data-glass-ready]")) {
+        host.dispatchEvent(new Event("glass-measure"));
+      }
+    }, 150);
+  });
+  sceneChanges.observe(root, {attributes:true,attributeFilter:["data-scene"]});
+  sceneChanges.observe(document.body, {attributes:true,attributeFilter:["data-view"]});
+
   // Travel between persistent tabs. Transient filter rows use CSS selection
   // so a new list or a keystroke never needs a document-wide mutation scan.
-  const bars = document.querySelectorAll("nav.main, .mobile-nav, .desk-tabs");
+  const bars = document.querySelectorAll(".rail-nav, .phone-dock, .desk-tabs");
   for (const bar of bars) {
     const lens = document.createElement("span");
     lens.className = "lg-lens";
     lens.ariaHidden = "true";
+    if(bar.matches(".rail-nav")){
+      lens.dataset.glassHost="fixed";
+      lens.dataset.swell="";
+    }
     bar.prepend(lens);
     let queued = false;
     function place() {

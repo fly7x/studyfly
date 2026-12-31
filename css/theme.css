@@ -181,8 +181,6 @@ footer.site .cols{grid-template-columns:1.3fr 1fr .9fr 1.1fr}
 .legal-link{color:var(--yellow);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:0;min-height:0}
 .made-by{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:34px;
   border:2px solid #262b45;border-radius:18px;padding:16px 22px;background:#050508}
-#footerWing{width:172px;height:104px;touch-action:pan-y;cursor:grab;flex:none}
-#footerWing:active{cursor:grabbing}
 .made-by b{display:block;font-size:1.25rem;font-weight:900}
 .made-by span{color:#aab2d0;line-height:1.55}
 .made-by .made-ref{margin-left:auto;color:#8a92b0;font-weight:600}

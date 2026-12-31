@@ -45,27 +45,23 @@ body.solved-on .selection-bar{display:none!important}
 .solved-loading{display:flex;align-items:center;gap:12px;justify-content:center;
   color:#c9d4ea;font-weight:700;padding:64px 16px;text-align:center}
 .solved-spinner{width:22px;height:22px;flex:none;border-radius:50%;
-  border:3px solid rgba(180,142,255,.25);border-top-color:var(--accent-light);
+  border:3px solid rgba(142,204,255,.25);border-top-color:var(--accent-light);
   animation:solved-spin .7s linear infinite}
 @keyframes solved-spin{to{transform:rotate(360deg)}}
 
 /* hero + strategy */
 .solved-hero{margin-bottom:18px}
-.solved-kicker{display:inline-flex;align-items:center;gap:7px;
-  color:var(--gold);font-weight:800;font-size:.82rem;letter-spacing:.02em;
-  background:rgba(255,208,46,.12);border:1.5px solid rgba(255,208,46,.55);
-  border-radius:999px;padding:6px 13px}
-.solved-kicker svg{width:15px;height:15px}
 .solved-hero h2{color:#fff;font-size:clamp(1.7rem,4.5vw,2.5rem);
-  line-height:1.08;margin:16px 0 6px;font-weight:900;letter-spacing:-.01em}
+  line-height:1.08;margin:0 0 6px;font-weight:900;letter-spacing:-.01em}
 .solved-sub{color:var(--secondary);font-weight:700;margin:0 0 14px}
 .solved-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .solved-meta span{color:#dbe7f7;font-weight:700;font-size:.85rem;
   background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);
   border-radius:999px;padding:6px 12px}
-.solved-strategy{background:rgba(180,142,255,.08);
-  border:1.5px solid rgba(180,142,255,.4);border-radius:20px;padding:18px 20px}
-.solved-strategy h3{color:var(--accent-light);margin:0 0 10px;font-size:1rem;font-weight:900}
+.solved-strategy{background:rgba(142,204,255,.08);
+  border:1.5px solid rgba(142,204,255,.4);border-radius:20px;padding:18px 20px}
+.solved-strategy summary{color:var(--accent-light);font-weight:580;cursor:pointer}
+.solved-strategy[open] summary{margin-bottom:12px}
 .solved-strategy ul{margin:0;padding-left:20px;color:#e6eefc;
   display:grid;gap:7px;line-height:1.5}
 .solved-strategy b{color:#fff}
@@ -93,7 +89,7 @@ body.solved-on .selection-bar{display:none!important}
   border:1.5px solid rgba(255,255,255,.14);border-radius:20px;
   padding:18px 20px;content-visibility:auto;contain-intrinsic-size:auto 180px;
   transition:border-color .2s,background-color .2s}
-.solved-card.opened{border-color:rgba(180,142,255,.5);
+.solved-card.opened{border-color:rgba(142,204,255,.5);
   background:rgba(255,255,255,.075)}
 .solved-card-head{display:flex;align-items:flex-start;gap:12px}
 .solved-qnum{flex:none;font-weight:900;color:#15161c;background:var(--accent-light);
@@ -108,11 +104,11 @@ body.solved-on .selection-bar{display:none!important}
 .solved-cards.hide-questions .solved-question{display:none}
 .solved-toggle{display:inline-flex;align-items:center;gap:8px;
   font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;
-  color:var(--accent-light);background:rgba(180,142,255,.1);
-  border:1.5px solid rgba(180,142,255,.45);border-radius:999px;
+  color:var(--accent-light);background:rgba(142,204,255,.1);
+  border:1.5px solid rgba(142,204,255,.45);border-radius:999px;
   padding:9px 16px;min-height:42px;margin-top:14px;
   transition:background-color .18s,transform .12s}
-.solved-toggle:hover{background:rgba(180,142,255,.2)}
+.solved-toggle:hover{background:rgba(142,204,255,.2)}
 .solved-toggle:active{transform:scale(.97)}
 .solved-toggle svg{width:16px;height:16px;transition:transform .25s ease}
 .solved-card.opened .solved-toggle svg{transform:rotate(180deg)}
@@ -124,7 +120,7 @@ body.solved-on .selection-bar{display:none!important}
   display:grid;gap:8px;line-height:1.55}
 .solved-steps li::marker{color:var(--accent-light);font-weight:900}
 .solved-steps b{color:#fff}
-.solved-answer{margin-top:16px;background:rgba(180,142,255,.13);
+.solved-answer{margin-top:16px;background:rgba(142,204,255,.13);
   border:1.5px solid var(--accent-light);border-radius:16px;padding:14px 18px 16px}
 .solved-answer-label{display:block;color:var(--accent-light);font-weight:900;
   font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}

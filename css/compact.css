@@ -11,7 +11,6 @@ button:active{transform:scale(1.02)}
 header.site{border-bottom:1px solid rgba(165,243,252,.28)}
 .header-in{height:48px;padding:0;gap:18px}
 .wordmark{font-size:1.18rem;gap:3px;padding:0}
-.wordmark .wing-ico{width:29px;height:24px;margin-left:1px;transform:none}
 nav.main{gap:4px}
 nav.main button{font-size:.9rem;padding:6px 12px;border-radius:999px}
 .header-actions{gap:8px}
@@ -240,7 +239,6 @@ footer.site{margin-top:60px;padding:44px 0 30px}
 @media (max-width:860px){
   .header-in{width:calc(100% - 28px);gap:10px}
   .wordmark{font-size:1.08rem}
-  .wordmark .wing-ico{width:26px;height:22px}
   .header-search{height:34px;padding:2px}
   .header-search .icon-circle{width:30px;height:30px;min-height:30px}
   .header-search.open{top:calc(100% + 8px);height:auto;padding:4px 4px 4px 16px;border-width:1px}
@@ -425,7 +423,6 @@ nav.main button{padding:8px 16px;border-radius:999px}
   nav.main{display:flex}
   .mobile-nav{display:none!important}
   body{padding-bottom:0}
-  #uploadBtnTop{display:none}
 }
 
 /* ===== filter block: proper height, comfortable targets, nothing clipped ===== */

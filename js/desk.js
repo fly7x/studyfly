@@ -31,7 +31,7 @@ function coverPage(d,kind){
       <li>Use a black or dark blue pen. You may use an HB pencil for any diagrams or graphs.</li>
       <li>Write your answer to each question in the space provided.</li>
       <li>Do <b>not</b> use an erasable pen or correction fluid.</li>
-      <li>You may use a calculator — there's one in the top bar.</li>
+      <li>You may use a calculator · there's one in the top bar.</li>
       <li>Show all your working and use appropriate units.</li>
     </ul>
     <h4>INFORMATION</h4>
@@ -176,7 +176,7 @@ function finderHTML(d,kind){
   return `<div class="finder-card">
     <span class="avail-badge">${unreleased?"Not yet released":"Unavailable in paperfly"}</span>
     <h3>${esc(d.subject)} ${esc(d.code)} Paper ${d.paper}${d.variant||""}</h3>
-    <p>${esc(d.qual)} · ${esc(d.sess)} ${esc(d.year)} — ${unreleased
+    <p>${esc(d.qual)} · ${esc(d.sess)} ${esc(d.year)} · ${unreleased
       ?`this sitting has not been released, so the ${docName} is not available yet.`
       :`no copy of this ${docName} is available in paperfly. This can happen for locked recent series and subjects with no public archive copy.`}</p>
     <span class="ref">${esc(fileRef(d))}.pdf</span>
@@ -228,13 +228,13 @@ function loadPdfJs(){
 }
 /* Loading reliability: the archive/Cambridge send no CORS headers, so
    papers come through a CORS route. Only one public route serves these
-   PDFs dependably, and it rate-limits parallel requests — QP and MS
+   PDFs dependably, and it rate-limits parallel requests · QP and MS
    fetching at once is what made one of them fail. So fetches are
    serialised through one queue (visible pane first, the other preloads
    behind it), the working route is retried with backoff and a
    no-progress stall timeout, fetched PDFs are cached in memory and in
    IndexedDB so reopening is instant, and the viewer fallback engages
-   automatically if every route fails — never a manual "Try viewer". */
+   automatically if every route fails · never a manual "Try viewer". */
 /* Learned per session: once /api/pdf has served a paper, public
    proxies wait long enough that they are effectively never contacted
    on the server deploy; once it has 404'd (no server route here),
@@ -253,7 +253,7 @@ function pdfRoutes(url){
      ink overlays the real desk pages. Where no such route exists
      (Muse preview, plain static host) it 404s instantly, the race
      discards it (non-OK / not %PDF-), and the proxies below take
-     over — they get a short delay so the server route wins cleanly
+     over · they get a short delay so the server route wins cleanly
      when it exists instead of racing public proxies every time. */
   const routes=[
     {u:"/api/pdf?url="+enc,stall:16000,tag:"api"},
@@ -343,7 +343,7 @@ async function fetchAttempt(route,onProgress,outerSignal){
 /* Race every route at once: the first real PDF wins and the rest are
    aborted. A slow or dead route can no longer hold the paper hostage
    behind a serial retry chain (that chain is what left papers stuck
-   on "Still loading — retrying" and dumped them into the viewer). */
+   on "Still loading · retrying" and dumped them into the viewer). */
 function fetchRace(url,onProgress){
   const routes=pdfRoutes(url);
   return new Promise((resolve,reject)=>{
@@ -420,7 +420,7 @@ async function fetchPdfBytesNow(url,onProgress,onRetry){
     pdfIdb.put(url,buf);
     return buf;
   }catch(err){
-    /* one more wave — a route that was rate-limited a moment ago
+    /* one more wave · a route that was rate-limited a moment ago
        often answers now; the viewer is only for after this fails */
     if(onRetry)onRetry(1,2);
     await new Promise(r=>setTimeout(r,700));
@@ -463,7 +463,7 @@ async function renderPdfInto(key,url,title,bytesOverride){
       setLoading(total?`Loading paper… ${pct}%`:"Loading paper…",pct);
     },()=>{
       if(token!==st.token)return;
-      setLoading("Still loading — retrying connection…",18);
+      setLoading("Still loading · retrying connection…",18);
     },key===activePane);
     if(token!==st.token)return;
     setLoading("Opening paper…",97);
@@ -527,7 +527,7 @@ async function renderPdfInto(key,url,title,bytesOverride){
   }catch(err){
     if(token!==st.token)return;
     /* every automatic route failed: engage the viewer on its own,
-       with a small retry chip — the user never has to click for it */
+       with a small retry chip · the user never has to click for it */
     if(url){
       pagesEl.innerHTML="";
       const frame=document.createElement("iframe");
@@ -624,7 +624,7 @@ function renderDocs(){
   $$("[data-finder-real]").forEach(b=>b.onclick=()=>{
     const r=parseSearch(d.code+" 41"),doc=docFromSearch(r);
     if(realFor(doc.code,doc.year,doc.sess,doc.paper,doc.variant))openDocument(doc);
-    else toast("No available paper for "+d.code+" yet — try the official page or upload a PDF")});
+    else toast("No available paper for "+d.code+" yet · try the official page or upload a PDF")});
 }
 let pdfPage=1;
 function openDocument(d){
@@ -637,7 +637,7 @@ function openDocument(d){
     if(sj>=0){lib.shelf=si;lib.subject=sj;lib.qualOpen=true;lib.subjectOpen=true;
       lib.page="subject";lib.subjectRenderedFor="";lib.qualRenderedFor=-1}}
   if(typeof recordOpened==="function")recordOpened({doc:{...d},page:pdfPage});
-  renderContinue();saveState();
+  saveState();
   const pane=$("#panePaper");pane.classList.remove("uploaded");
   const old=pane.querySelector(".pdf-frame");if(old)old.remove();
   rightMode="ms";
@@ -663,7 +663,7 @@ function showTab(which){
   if(typeof hideSolvedPane==="function")hideSolvedPane();
   if(lastOpened.started&&!lastOpened.uploaded){
     lastOpened.doc.type=which==="ms"?"ms":(currentDoc.type==="er"||currentDoc.type==="gt"?currentDoc.type:"qp");
-    renderContinue();saveState();
+    saveState();
   }
   /* thresholds/report showing in the left pane: no main tab is on,
      QP | MS | Solved are the way back to the paper */
@@ -795,8 +795,6 @@ function flushRememberPage(force){
     return;
   }
   clearTimeout(rememberPageTimer);rememberPageTimer=0;
-  renderContinue();
-  if(typeof renderDashboardLists==="function")renderDashboardLists();
   saveState();
 }
 /* Closing/reloading inside the debounce window must not lose the
@@ -1472,7 +1470,7 @@ function drawRuler(ctx,o,W,H){
    into the desk): a near-uniform pen laid down segment by segment.
    Each new point draws ONE midpoint quadratic segment and is never
    redrawn; finish() adds only a round cap at the last point received
-   while the pen was down — no tail, no catch-up line on lift.
+   while the pen was down · no tail, no catch-up line on lift.
    Points stay in the existing stored format [x,y,width,alpha] in
    page-relative coordinates, so old notes render through this same
    replay and need no migration. Live drawing and replay share this
@@ -2290,7 +2288,7 @@ $("#inkImageInput").addEventListener("change",()=>{
         w,h,rotation:0,opacity:1};
       mutateInk(target.k,()=>inkState[target.k].objects.push(obj),target.page);
       setTool("select",true);setSelection(target.k,target.page,[obj.id]);
-      toast("Image inserted — drag to move, corners resize");
+      toast("Image inserted · drag to move, corners resize");
       pendingImageTarget=null;
     };
     img.src=reader.result;
@@ -2377,8 +2375,13 @@ $("#revisionClose").onclick=()=>{$("#revisionPop").hidden=true};
 
 /* ---------- desk menu: clear notes, download ---------- */
 function syncDeskMenu(){
-  const extra=deskExtraType(currentDoc);
-  const leftName=extra==="gt"?"Thresholds":extra==="er"?"Report":"QP";
+  const upload=!!lastOpened.uploaded;
+  const extra=upload?null:deskExtraType(currentDoc);
+  // A PDF opened beside an exam can still use its mark scheme.
+  const hasPair=!upload||!!pdfState.ms.url;
+  for(const el of $$("#tabMs,#splitToggle,#menuSplit,#menuClearBoth"))el.hidden=!hasPair;
+  $("#menuOrig").hidden=upload;
+  const leftName=upload?"PDF":extra==="gt"?"Thresholds":extra==="er"?"Report":"QP";
   const clear=$("#menuClear span");
   if(clear)clear.textContent="Clear notes on this "+
     (activePane==="ms"?"mark scheme":
@@ -2407,13 +2410,13 @@ function syncDeskMenu(){
     erBtn.setAttribute("aria-current",extra==="er"?"true":"false");
   }
 }
-/* Clearing is instant — no warning. A yellow pill offers to put
+/* Clearing is instant · no warning. A yellow pill offers to put
    the notes straight back. */
 let notesToastTimer=null;
 function showPutBackNotes(panes){
   const t=$("#toast");
   clearTimeout(toastTimer);clearTimeout(notesToastTimer);
-  t.innerHTML='<span>Notes cleared — put back notes?</span>'+
+  t.innerHTML='<span>Notes cleared · put back notes?</span>'+
     '<button type="button" id="putBackNotes">Put back</button>';
   t.classList.add("show","notes-undo");
   const hide=()=>{t.classList.remove("show","notes-undo")};
@@ -2498,7 +2501,7 @@ function markStylusDetected(){
   stylusSeen=true;syncDeskMenu();
   if(first&&!stylusHintShown){
     stylusHintShown=true;
-    showToolHint("Stylus detected — palm rejected",2600);
+    showToolHint("Stylus detected · palm rejected",2600);
   }
 }
 function tiltAmount(e){
@@ -2630,7 +2633,7 @@ function hideInkCursor(){}
 
 /* Live ink: each new point draws exactly one segment onto the live
    canvas, which sits in the same page box at the same backing size
-   as the committed ink canvas — page point (x,y) lands on the
+   as the committed ink canvas · page point (x,y) lands on the
    identical pixel in both, so ink stays under the tip and the
    pen-up transfer below cannot snap. Nothing already drawn is
    ever redrawn while writing. */
@@ -2727,8 +2730,8 @@ function finishLiveSegments(k,action){
       pointerType:stale.pointerType||"pen"},stale.pointerType==="touch");
   }
   function startFingerScroll(id,x,y,reactivated){
-    /* Any scroll taking over — new finger, resting finger after
-       pen lift, remaining pinch finger, rescued contact — stops
+    /* Any scroll taking over · new finger, resting finger after
+       pen lift, remaining pinch finger, rescued contact · stops
        a momentum glide dead. Pointerdown already cancels it, but
        a finger that was already on the sheet never gets a fresh
        pointerdown, so the glide used to fight its first scroll. */
@@ -2739,7 +2742,7 @@ function finishLiveSegments(k,action){
       reactivated:!!reactivated};
   }
   /* Prototype beginStroke: a palm may land a moment before the
-     Pencil and start steering — revert that steer, and every touch
+     Pencil and start steering · revert that steer, and every touch
      already on the sheet becomes a rejected palm while the pen is
      down (finger-sized ones reactivate as scroll on pen-up). */
   function revertRecentTouchSteer(){
@@ -2759,7 +2762,7 @@ function finishLiveSegments(k,action){
       pointers.delete(id);
     });
   }
-  /* Finger scroll works immediately after pen lift — including a
+  /* Finger scroll works immediately after pen lift · including a
      finger already resting on the sheet while writing. It was
      rejected only because the pen was down; if it is finger-sized
      it becomes a scroll/pinch touch right now, no need to lift and
@@ -2848,7 +2851,7 @@ function finishLiveSegments(k,action){
       recognized:false,settings:cloneInk(settings)};
     overlayState={k,page,live:action,lasso:null,transformIds:null};
     /* first point lands exact and draws its dot on the live canvas
-       straight away — ink under the tip from the first pixel */
+       straight away · ink under the tip from the first pixel */
     drawLiveSegments(k,action);
   }
   function startShape(e,pageEl,page,p){
@@ -2976,7 +2979,7 @@ function finishLiveSegments(k,action){
     if(tool!=="hand")e.preventDefault();
   });
   /* Prototype touch guard, verbatim: Safari long-press callout /
-     scroll takeover on the sheet — pointer events above own all
+     scroll takeover on the sheet · pointer events above own all
      input (pen writes, fingers pan/pinch), touch defaults own
      nothing. Removing these in the scroll-perf pass let Safari
      claim palm/finger gestures again and cancel strokes.
@@ -3017,7 +3020,7 @@ function finishLiveSegments(k,action){
       const palmSize=isPalm(e);
       /* Pen writes, fingers steer: touches are rejected only while
          the pen is down, or when the contact itself is palm-sized.
-         No post-lift cooldown — a finger resting during writing
+         No post-lift cooldown · a finger resting during writing
          becomes the scroll finger the instant the pen lifts
          (reactivateRejected). */
       if(penDown||penActive||palmSize){
@@ -3126,7 +3129,7 @@ function finishLiveSegments(k,action){
            contact dead until lift-and-retry. While the pen is
            down nothing here runs, so palm rejection while
            writing is unchanged. Scroll starts at the current
-           position — no jump. */
+           position · no jump. */
         if(info.palmSize&&e.pointerType==="touch"&&(e.buttons&1)&&
            !penDown&&!penActive&&!action&&!gesture&&touchCount()===0&&
            (tool==="hand"||fingerShouldScroll())&&
@@ -3180,10 +3183,10 @@ function finishLiveSegments(k,action){
           Math.hypot(e.clientX-rec.startX,e.clientY-rec.startY));
     }
     /* Scroll rescue, mirroring the pen rescue above: a finger
-       that is down and moving but owns no scroll — its action
+       that is down and moving but owns no scroll · its action
        was finished by a stray capture loss/cancel during a
        pause, it is the remaining pinch finger, or its down was
-       consumed elsewhere — starts scrolling from here instead
+       consumed elsewhere · starts scrolling from here instead
        of staying dead until lift-and-retry. Scroll tools only:
        a finger that draws (no stylus seen) is never hijacked,
        and nothing runs while the pen is down. */
@@ -3192,7 +3195,7 @@ function finishLiveSegments(k,action){
        (!action||action.id!==e.pointerId)&&
        !(action&&action.type!=="finger-scroll")){
       if(action&&action.type==="finger-scroll"&&action.id!==e.pointerId){
-        /* Stale scroll owner: finish it (no glide — the rescue
+        /* Stale scroll owner: finish it (no glide · the rescue
            scroll cancels momentum as it starts) and take over. */
         forceFinishStaleAction(e.pointerId);
       }
@@ -3306,7 +3309,7 @@ function finishLiveSegments(k,action){
     const lastEv=events[events.length-1];
     if(lastEv.clientX!==e.clientX||lastEv.clientY!==e.clientY)
       events=events.concat(e);
-    /* Coalesced Pencil events only — no predicted points, so ink
+    /* Coalesced Pencil events only · no predicted points, so ink
        never runs ahead of the tip and never jumps back. Points
        closer than the prototype minimum are skipped except the
        last event of the batch, which always lands. */
@@ -3392,7 +3395,7 @@ function finishLiveSegments(k,action){
              point drew a catch-up line past where the writing
              stopped (the self-finishing tail). The stroke ends at
              the last point received while the pen was down. Points
-             are stored as drawn — no simplification — so replay
+             are stored as drawn · no simplification · so replay
              reproduces the live ink exactly. */
           finished.points=finished.points.map(pt=>[
             Math.round(pt[0]*1e5)/1e5,Math.round(pt[1]*1e5)/1e5,
@@ -3419,7 +3422,7 @@ function finishLiveSegments(k,action){
           const live=pageLiveCanvas(k,finished.page,false);
           /* Commit by transferring the live bitmap onto the ink
              canvas. Same backing size, same page box: committed
-             ink is the live ink pixel for pixel — zero snap on
+             ink is the live ink pixel for pixel · zero snap on
              pen-up at any zoom, and no full-page redraw between
              words. Eraser (destination-out) and pencil (grain)
              commit through the object renderer instead. */
@@ -3479,7 +3482,7 @@ function finishLiveSegments(k,action){
     /* a resting finger becomes the scroll finger the instant the
        pen lifts; a flicked scroll keeps gliding like native */
     if(e.pointerType==="pen")reactivateRejected();
-    /* Prototype never releases capture by hand — the browser
+    /* Prototype never releases capture by hand · the browser
        releases it implicitly after pointerup/cancel. The manual
        release queued a lostpointercapture after every scroll,
        which could land on a reused pointerId's next scroll and
@@ -3505,7 +3508,7 @@ function finishLiveSegments(k,action){
     /* A scroll/pinch contact that loses capture mid-gesture
        (Safari gesture takeover, reused pointerId) is not
        finished here: finishing it left the still-down finger
-       dead until lift-and-retry — the stop-start scroll. Mark
+       dead until lift-and-retry · the stop-start scroll. Mark
        it; its next move re-captures (rescue above), its lift
        finishes via pointerup/window, and a fresh finger prunes
        it if the lift never arrives. Pen/draw keep the
@@ -3562,7 +3565,7 @@ function resetDone(){const b=$("#doneBtn");b.classList.remove("done");
 $("#doneBtn").onclick=e=>{
   const b=e.currentTarget,on=b.classList.toggle("done");
   b.innerHTML=DONE_ICO+"<span>"+(on?"Done":"Mark done")+"</span>";
-  lastOpened.finished=on;renderContinue();saveState();
+  lastOpened.finished=on;saveState();
   toast(on?`Marked done in ${fmtTimer(timerSec)}`:"Marked as not done");
 };
 
@@ -3819,34 +3822,48 @@ function clampCalc(){
 
 /* ================= PDF upload ================= */
 const pdfInput=$("#pdfInput");
-["uploadBtnTop","uploadBtnDash","uploadBtnLib","uploadBtnHome","uploadBtnFoot"].forEach(id=>{
+["uploadBtnTop","uploadBtnDash"].forEach(id=>{
   const b=document.getElementById(id);if(b)b.onclick=()=>pdfInput.click()});
-let uploadedBytes=null,uploadedName="";
-pdfInput.addEventListener("change",async()=>{
-  const f=pdfInput.files[0];if(!f)return;
-  uploadedBytes=await f.arrayBuffer();
-  uploadedName=f.name;
+const sessionFiles=new Map();
+pdfInput.addEventListener("change",()=>{
+  const file=pdfInput.files[0];
+  if(!file)return;
+  sessionFiles.set([file.name,file.size,file.lastModified].join("|"),file);
+  pdfInput.value="";
+  openUploaded(file);
+});
+async function openUploaded(f){
+  const uploadedBytes=await f.arrayBuffer();
   beginAnnotationSession({
     key:["upload",f.name,f.size,f.lastModified||0].join("|"),
     meta:{uploaded:true,title:f.name,size:f.size,lastModified:f.lastModified||0},
     uploaded:true});
   pdfPage=1;
+  resetTimer();
+  resetDone();
+  $("#scrollPaper").scrollTop=0;
+  zoom.paper=1;
   $("#wsTitle").textContent=f.name;
-  $("#wsSub").textContent="Your uploaded PDF · mark scheme beside it in side-by-side view";
+  $("#wsSub").textContent="Uploaded PDF";
   $("#wsOpenOrig").hidden=true;
-  $("#uploadArea").innerHTML=`
-    <button class="row-item" id="openUpload"><span class="chip qp">PDF</span>
-      <span style="flex:1;min-width:0"><b>${esc(f.name)}</b><span>${(f.size/1024).toFixed(0)} KB · this session</span></span><svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="btn btn-sm" id="uploadAnother" style="margin-top:14px">Upload another</button>`;
-  $("#openUpload").onclick=()=>{go("workspace");showTab("paper")};
-  $("#uploadAnother").onclick=()=>pdfInput.click();
+  const files=[...sessionFiles.values()].reverse();
+  $("#uploadArea").innerHTML=files.map((file,i)=>`
+    <button class="row-item" data-file="${i}"><span class="chip qp">PDF</span>
+      <span style="flex:1;min-width:0"><b>${esc(file.name)}</b><span>${(file.size/1024).toFixed(0)} KB · this session</span></span></button>`).join("");
+  $("#uploadArea").onclick=e=>{
+    const row=e.target.closest("[data-file]");
+    if(row)openUploaded(files[+row.dataset.file]);
+  };
   lastOpened={started:true,uploaded:true,title:f.name,page:1,finished:false,doc:lastOpened.doc};
-  if(typeof recordOpened==="function")recordOpened({uploaded:true,title:f.name,page:1});
-  renderContinue();
-  go("workspace");showTab("paper");
+  if(typeof recordOpened==="function")recordOpened({uploaded:true,title:f.name,file:f,page:1});
+  $("#tabSolved").hidden=true;
+  $("#tabPaper").textContent="PDF";
+  $("#panePaper").setAttribute("aria-label","Uploaded PDF");
+  go("workspace");
+  if(split)setSplit(false);
+  showTab("paper");
   $("#docPaper").innerHTML="";
   renderPdfInto("paper",null,f.name,uploadedBytes);
-  pdfInput.value="";
-});
+}
 
-renderShelfTabs();renderSubjectChips();renderDocs();
+renderDocs();

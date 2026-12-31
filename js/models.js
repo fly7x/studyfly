@@ -1,5 +1,5 @@
 // Keep the decorative 3D renderer and Three.js off the initial request path.
-// The horizon and the hangar's SVG artwork need no rendering loop.
+// The wallpaper and the hangar's SVG artwork need no rendering loop.
 (() => {
   const stage = document.querySelector("#modelExplorer");
   const show = document.querySelector("#showModels");
@@ -58,5 +58,5 @@
     observer.disconnect();
     load().catch(()=>{}); // Leave the fallback artwork visible offline.
   }, {rootMargin:"320px"});
-  document.querySelectorAll(".hangar-grid,#footerWing").forEach(el=>observer.observe(el));
+  document.querySelectorAll(".hangar-grid").forEach(el=>observer.observe(el));
 })();

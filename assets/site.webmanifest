@@ -1,11 +1,11 @@
 {
   "name": "paperfly",
   "short_name": "paperfly",
-  "description": "Cambridge and Pearson Edexcel past papers and mark schemes. Open a paper and write on it.",
+  "description": "Cambridge and Edexcel past papers and mark schemes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#152231",
+  "theme_color": "#152231",
   "icons": [
     {
       "src": "paperfly-icon-192.png",
