@@ -9,9 +9,9 @@
 <link rel="shortcut icon" href="assets/paperfly-icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/paperfly-icon-180.png" sizes="180x180">
 <link rel="manifest" href="/assets/site.webmanifest">
-<meta name="theme-color" content="#152231">
+<meta name="theme-color" content="#161127">
 <meta name="msapplication-TileImage" content="assets/paperfly-icon-192.png">
-<meta name="msapplication-TileColor" content="#152231">
+<meta name="msapplication-TileColor" content="#161127">
 <link rel="preconnect" href="https://proxy.cors.dev">
 <link rel="preconnect" href="https://corsproxy.link">
 <title>paperfly</title>
@@ -38,65 +38,35 @@
 <link rel="stylesheet" href="css/glass.css">
 <link rel="stylesheet" href="css/flight.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/papers.css">
+<link rel="stylesheet" href="css/studio.css">
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body data-view="home">
-<div id="scenery" aria-hidden="true"></div>
-<script>
-  let scene="alpine";
-  try { scene=localStorage.getItem("paperfly.scene")||scene } catch {}
-  document.documentElement.dataset.scene=["alpine","coast","ink"].includes(scene)?scene:"alpine";
-</script>
-<aside class="rail glass-float" aria-label="Sidebar">
-  <button class="wordmark" data-go="home"><img src="assets/wing.webp" alt="" width="40" height="44">paperfly</button>
-  <nav class="rail-nav" aria-label="Navigation">
+<div id="scenery" aria-hidden="true"><div class="wall-photo"></div><div class="wall-photo"></div><div class="shade"></div></div>
+<script src="js/scenes.js"></script>
+<header class="topline">
+  <button class="wordmark" data-go="home"><img src="assets/wing.webp" alt="" width="39" height="43">paperfly</button>
+  <nav class="phone-dock glass-float" data-glass-host="fixed" data-swell aria-label="Navigation">
     <button data-go="home" class="on" aria-current="page"><i data-icon="home"></i>Home</button>
-    <button data-go="library"><i data-icon="books"></i>Past papers</button>
+    <button data-go="library"><i data-icon="books"></i>Papers</button>
     <button data-go="starred"><i data-icon="star"></i>Starred</button>
     <button data-go="recent"><i data-icon="history"></i>Recent</button>
     <button data-go="uploads"><i data-icon="folder"></i>Uploads</button>
+    <button id="moreMenu"><i data-icon="more"></i>More</button>
   </nav>
-  <nav class="exam-links" aria-label="Exams">
-    <h2>Exam boards</h2>
-    <button data-shelf-link="0">Cambridge IGCSE</button>
-    <button data-shelf-link="1">Cambridge AS &amp; A</button>
-    <button data-shelf-link="2">Edexcel IGCSE</button>
-    <button data-shelf-link="3">Edexcel IAL</button>
-  </nav>
-  <div class="rail-end">
-    <button data-go="models"><i data-icon="cube"></i>3D models</button>
-    <div><button data-settings><i data-icon="settings"></i>Settings</button>
-    <button data-legal="faq" aria-label="Help" title="Help"><i data-icon="help"></i></button></div>
+  <div class="utilities">
+    <button class="round frost" data-glass-host data-swell id="openSearch" aria-label="Search" title="Search"><i data-icon="search"></i></button>
+    <button class="round frost" data-next-wall aria-label="Next background" title="Next background"><i data-icon="wall"></i></button>
+    <button class="pill frost" data-glass-host data-swell id="uploadBtnTop" aria-label="Upload PDF"><i data-icon="upload"></i><span>Upload PDF</span></button>
+    <button class="round frost" data-settings aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
   </div>
-</aside>
-<nav class="phone-dock glass-float" data-glass-host="fixed" aria-label="Navigation">
-  <button data-go="home" class="on" aria-current="page"><i data-icon="home"></i>Home</button>
-  <button data-go="library"><i data-icon="books"></i>Papers</button>
-  <button data-go="starred"><i data-icon="star"></i>Starred</button>
-  <button data-go="recent"><i data-icon="history"></i>Recent</button>
-  <button id="moreMenu"><i data-icon="more"></i>More</button>
-</nav>
-<header class="topline shell">
-  <button class="wordmark" data-go="home"><img src="assets/wing.webp" alt="" width="32" height="36">paperfly</button>
-  <button class="round frost" id="openSearch" aria-label="Search"><i data-icon="search"></i></button>
-  <div class="search-wrap">
-    <form class="lookup frost" id="headerSearchForm" data-glass-host data-swell role="search">
-      <button aria-label="Search" type="submit"><i data-icon="search"></i></button>
-      <input id="headerSearch" type="search" placeholder="Search papers or subjects" aria-label="Search papers or subjects" autocomplete="off" spellcheck="false">
-      <kbd>/</kbd>
-      <button aria-label="Close search" type="button" id="closeSearch"><i data-icon="close"></i></button>
-    </form>
-  </div>
-  <button class="round frost" id="fullScreen" title="Full screen" aria-label="Full screen"><i data-icon="expand"></i></button>
-  <button class="round frost" data-settings aria-label="Settings"><i data-icon="settings"></i></button>
-  <button class="pill solid" id="uploadBtnTop" aria-label="Upload PDF"><i data-icon="upload"></i>Upload PDF</button>
 </header>
 <input type="file" id="pdfInput" accept="application/pdf" hidden>
 <dialog id="moreSheet" class="sheet" aria-label="Menu">
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
   <h2>More</h2>
   <button data-go="uploads"><i data-icon="folder"></i>Uploads</button>
-  <button data-go="models"><i data-icon="cube"></i>3D models</button>
   <button data-settings><i data-icon="settings"></i>Settings</button>
   <button data-legal="faq"><i data-icon="help"></i>Help</button>
 </dialog>
@@ -104,11 +74,16 @@
   <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
   <h2 id="settingsTitle">Settings</h2>
   <h3>Background</h3>
-  <div class="wallpapers">
-    <button data-wall="alpine">Alpine</button>
-    <button data-wall="coast">Coast</button>
-    <button data-wall="ink">Ink</button>
-  </div>
+  <div class="wallpapers" aria-label="Backgrounds"></div>
+  <label class="hour-option">Change background
+    <select id="wallInterval" aria-label="Change background">
+      <option value="5">Every 5 minutes</option>
+      <option value="15">Every 15 minutes</option>
+      <option value="60">Every hour</option>
+      <option value="visit">On each visit</option>
+      <option value="fixed">Keep this one</option>
+    </select>
+  </label>
   <label class="hour-option">24 hour clock<input type="checkbox" id="clockMode" role="switch"></label>
   <button data-legal="faq"><i data-icon="help"></i>Help and privacy<i data-icon="right"></i></button>
 </dialog>
@@ -139,21 +114,33 @@
     </div>
   </div>
 </div>
+<div id="pageScroll">
+  <div class="launch shell">
+    <section class="time-area" aria-label="Time and date">
+      <time id="localDate"></time>
+      <h1><time id="localTime"></time><span id="ampm"></span></h1>
+    </section>
+    <div class="command">
+      <div class="search-wrap">
+        <form class="lookup frost" id="headerSearchForm" data-glass-host data-swell role="search">
+          <button aria-label="Search" type="submit"><i data-icon="search"></i></button>
+          <input id="headerSearch" type="search" placeholder="Search subjects, papers or codes" aria-label="Search subjects, papers or codes" autocomplete="off" spellcheck="false">
+          <kbd>/</kbd>
+          <button aria-label="Close search" type="button" id="closeSearch"><i data-icon="close"></i></button>
+        </form>
+      </div>
+      <button class="pill frost" id="focusBtn" data-glass-host data-swell aria-label="Focus timer"><i data-icon="timer"></i><span>Focus</span></button>
+    </div>
+  </div>
 <main>
 <div class="view on shell" id="view-home">
-  <section class="time-area" aria-label="Time and date">
-    <h1><time id="localTime"></time><span id="ampm"></span></h1>
-    <div class="day"><time id="localDate"></time>
-      <button class="pill frost" id="focusBtn" data-glass-host data-swell><i data-icon="play"></i><span>Focus</span></button>
-    </div>
-  </section>
   <section class="folder-zone" aria-labelledby="folderTitle">
     <div class="zone-title"><h2 id="folderTitle">My subjects</h2>
-      <button class="pill frost" id="editFavs"><i data-icon="edit"></i>Edit</button>
+      <button id="editFavs"><i data-icon="edit"></i>Edit</button>
     </div>
     <div id="folders"></div>
   </section>
-  <section class="latest glass-float" aria-labelledby="latestTitle">
+  <section class="latest" aria-labelledby="latestTitle">
     <div class="zone-title"><div class="list-switch">
         <h2 id="latestTitle">Latest papers</h2>
         <select id="listChoice" aria-label="Papers on Home" hidden>
@@ -163,8 +150,12 @@
       </div>
       <button id="allPapers" data-go="library">View all <i data-icon="right"></i></button>
     </div>
-    <div id="quickList"></div>
+    <div id="quickList" class="glass-float"></div>
   </section>
+  <footer class="scene-controls">
+    <button data-next-wall title="Next background"><i data-icon="wall"></i><span id="sceneName"></span><i data-icon="shuffle"></i></button>
+    <button id="fullScreen" title="Full screen" aria-label="Full screen"><i data-icon="expand"></i></button>
+  </footer>
 </div>
 <div class="view shell collection" id="view-starred">
   <h1>Starred</h1><div id="starredList" class="collection-list glass-float"></div>
@@ -180,61 +171,11 @@
     <button class="pill solid" id="uploadBtnDash"><i data-icon="upload"></i>Upload PDF</button></div>
   </div>
 </div>
-<div class="view shell collection" id="view-models">
-  <div class="zone-title"><h1>3D models</h1>
-    <button id="showModels" class="pill frost" aria-controls="modelExplorer" aria-expanded="false"><i data-icon="cube"></i>Explore</button>
-  </div>
-  <section class="wrap model-stage glass" id="modelExplorer" aria-label="Interactive model" hidden>
-    <canvas id="wingCanvas" hidden aria-label="Tap for another model"></canvas>
-    <button id="heroModelTag" class="btn" type="button" title="Show another model" hidden>Next model</button>
-    <button id="hideModels" class="icon-circle" aria-label="Close model viewer" hidden><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
-  </section>
-
-    <div class="hangar-grid">
-      <article class="model-card card wide">
-        <div class="stage"><span class="model-tag">THE AIRCRAFT</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><path d="M18 108 Q120 84 238 66 L300 58 Q312 57 308 68 Q300 84 240 96 L120 122 Q52 128 18 108Z" fill="#fff" stroke="#151c36" stroke-width="5"/><path d="M238 66 L272 22 Q282 12 284 26 L278 62Z" fill="#0891c9" stroke="#151c36" stroke-width="5"/><path d="M150 104 L196 152 Q204 162 190 160 L112 122Z" fill="#ffd02e" stroke="#151c36" stroke-width="5"/><circle cx="252" cy="78" r="6" fill="#151c36"/><circle cx="228" cy="82" r="6" fill="#151c36"/><circle cx="204" cy="86" r="6" fill="#151c36"/></svg></div>
-          <canvas id="modelPlane" aria-label="Interactive 3D airplane. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Airplane</h3></div>
-      </article>
-      <article class="model-card card">
-        <div class="stage"><span class="model-tag">JET ENGINE</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><ellipse cx="160" cy="90" rx="118" ry="66" fill="#fff" stroke="#151c36" stroke-width="5"/><ellipse cx="196" cy="90" rx="52" ry="52" fill="#151c36"/><ellipse cx="196" cy="90" rx="52" ry="52" fill="none" stroke="#0891c9" stroke-width="10"/><circle cx="196" cy="90" r="14" fill="#ffd02e" stroke="#151c36" stroke-width="4"/><path d="M196 44v92M150 90h92M164 58l64 64M228 58l-64 64" stroke="#aab8d4" stroke-width="6"/></svg></div>
-          <canvas id="modelEngine" aria-label="Interactive 3D jet engine. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Turbofan</h3></div>
-      </article>
-      <article class="model-card card">
-        <div class="stage"><span class="model-tag">TAIL FIN</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><path d="M120 160 Q140 60 210 18 Q238 4 240 34 L236 160Z" fill="#0891c9" stroke="#151c36" stroke-width="5"/><path d="M150 128 Q196 84 232 58" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M60 160 L260 160 L300 138 L96 138Z" fill="#fff" stroke="#151c36" stroke-width="5"/></svg></div>
-          <canvas id="modelTail" aria-label="Interactive 3D aircraft tail. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Tail assembly</h3></div>
-      </article>
-      <article class="model-card card">
-        <div class="stage"><span class="model-tag">WINGLET</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><path d="M16 142 Q150 118 252 78 L286 14 Q296 0 300 18 L292 92 Q180 150 40 158Z" fill="#fff" stroke="#151c36" stroke-width="5"/><path d="M252 78 L286 14 Q296 0 300 18 L292 92 Q272 104 252 78Z" fill="#0891c9" stroke="#151c36" stroke-width="5"/><path d="M60 140 Q170 116 252 84" stroke="#aab8d4" stroke-width="5" fill="none"/></svg></div>
-          <canvas id="modelWinglet" aria-label="Interactive 3D winglet close-up. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Blended winglet</h3></div>
-      </article>
-      <article class="model-card card">
-        <div class="stage"><span class="model-tag">PROPELLER</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><g stroke="#151c36" stroke-width="5"><path d="M160 90 L150 14 Q160 2 170 14 L166 90Z" fill="#151c36"/><path d="M160 90 L232 128 Q244 140 228 142 L164 98Z" fill="#151c36"/><path d="M160 90 L92 130 Q78 140 92 146 L156 98Z" fill="#151c36"/></g><circle cx="160" cy="90" r="24" fill="#0891c9" stroke="#151c36" stroke-width="5"/><circle cx="160" cy="90" r="8" fill="#ffd02e"/></svg></div>
-          <canvas id="modelProp" aria-label="Interactive 3D propeller. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Propeller</h3></div>
-      </article>
-      <article class="model-card card">
-        <div class="stage"><span class="model-tag">COCKPIT</span>
-          <div class="stage-fallback" aria-hidden="true"><svg viewBox="0 0 320 180"><path d="M20 128 Q30 62 130 44 L250 34 Q306 40 302 84 Q298 126 220 136 L70 142 Q26 142 20 128Z" fill="#fff" stroke="#151c36" stroke-width="5"/><path d="M196 44 Q252 38 282 58 Q252 78 204 76Z" fill="#151c36"/><circle cx="150" cy="76" r="8" fill="#151c36"/><circle cx="112" cy="80" r="8" fill="#151c36"/><circle cx="74" cy="84" r="8" fill="#151c36"/><path d="M20 118 Q150 104 300 92 L302 108 Q160 132 24 132Z" fill="#0891c9"/></svg></div>
-          <canvas id="modelNose" aria-label="Interactive 3D aircraft nose and cockpit. It rotates on its own."></canvas></div>
-        <div class="meta"><h3>Nose &amp; cockpit</h3></div>
-      </article>
-    </div>
-
-</div>
 <div class="view shell collection" id="view-library">
   <div id="papersHome">
     <h1>Past papers</h1>
     <div class="papers-results" id="papersSearchResults" aria-live="polite"></div>
-    <div id="boardSections" class="glass-float"></div>
+    <div id="boardSections"></div>
     <div class="era-note" id="eraNote"></div>
     <div class="era-grid" id="eraGrid"></div>
     <details class="code-section glass">
@@ -253,14 +194,60 @@
 
     <!-- step 3: papers for the chosen subject, by year / sitting / variant -->
     <div id="subjectPage" hidden>
-      <div class="lib-head"><div class="lib-head-in" id="libHead"></div></div>
-      <aside class="subject-filter-bar glass-float" id="subjectFilterBar" aria-label="Paper filters"></aside>
-      <div class="wrap">
-        <div class="lib-results" id="libResults"></div>
+      <header class="subject-head">
+        <div class="subject-top">
+          <button class="round frost" data-glass-host data-swell id="returnSubjects" aria-label="Back to subjects"><i data-icon="left"></i></button>
+          <button class="round frost" id="paperSearch" aria-label="Search"><i data-icon="search"></i></button>
+          <button class="round frost" data-favourite aria-label="Star subject"><i data-icon="star"></i></button>
+          <button class="round frost" id="paperMore" aria-label="Paper options" aria-haspopup="dialog"><i data-icon="more"></i></button>
+        </div>
+        <div id="libHead"></div>
+      </header>
+      <div class="paper-tools">
+        <nav id="paperTrack" class="liquid-track frost" data-glass-host data-swell aria-label="Paper number">
+          <span id="paperSelector"></span>
+        </nav>
+        <button class="round frost" id="paperFilters" aria-label="Filters" data-glass-host data-swell aria-haspopup="dialog"><i data-icon="sliders"></i><span>Filters</span></button>
       </div>
+      <div id="paperSummary">
+        <span id="paperCount" aria-live="polite"></span>
+        <button id="filterSelection" hidden></button>
+        <button data-filter-sort><i data-icon="sort"></i><span>Newest</span></button>
+      </div>
+      <div id="libResults"></div>
     </div>
-
 </div>
+</main>
+</div>
+
+<!-- The same sheets serve the keyboard, pointer and touch layouts. -->
+<dialog id="filterSheet" class="sheet" aria-labelledby="filterTitle">
+  <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
+  <h2 id="filterTitle">Filters</h2>
+  <div id="variantGroup">
+    <h3>Variant</h3>
+    <div id="variants" class="choice-row" role="group" aria-label="Variant"></div>
+  </div>
+  <label class="sheet-select">Session<select id="filterSession"></select></label>
+  <label class="sheet-select">Year<select id="filterYear"></select></label>
+  <div class="sheet-actions">
+    <button class="pill frost" id="resetFilters">Reset</button>
+    <button class="pill solid" id="applyFilters">Show papers</button>
+  </div>
+</dialog>
+<dialog id="paperSheet" class="sheet" aria-labelledby="optionsTitle">
+  <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
+  <h2 id="optionsTitle">Paper options</h2>
+  <button data-pick-one data-dismiss><i data-icon="shuffle"></i>Random paper</button>
+  <button data-download-these data-dismiss><i data-icon="download"></i>Download list</button>
+  <button data-subject-help data-dismiss><i data-icon="help"></i>Help</button>
+</dialog>
+<dialog id="sessionSheet" class="sheet" aria-labelledby="sessionTitle">
+  <button data-dismiss aria-label="Close" class="round frost"><i data-icon="close"></i></button>
+  <h2 id="sessionTitle"></h2>
+  <button id="openThresholds" data-dismiss><i data-icon="chart"></i>Grade thresholds</button>
+  <button id="openReport" data-dismiss><i data-icon="file"></i>Examiner report</button>
+</dialog>
 
 <!-- ============ THE DESK ============ -->
 <div class="view" id="view-workspace">
@@ -354,7 +341,7 @@
     <button id="menuLibrary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h13"/></svg><span>Back to all papers</span></button>
   </div>
 </div>
-</main>
+
 
 <!-- bottom dock: small Papermunch pill, always ONE horizontal line.
      Tapping a tool expands the same pill sideways with that tool's
@@ -414,14 +401,16 @@
     <div class="legal-body" id="legalBody" tabindex="0"></div>
   </div>
 </div>
-<button class="back-top" type="button" hidden aria-label="Scroll to top"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+<button data-glass-host data-swell class="back-top" type="button" hidden aria-label="Scroll to top"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
 <div class="toast" id="toast" role="status"></div>
 <script src="js/catalogue.js"></script>
+<script src="js/motion.js"></script>
 <script src="js/app.js"></script>
 <script src="js/solved.js"></script>
+<script src="js/papers.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/glass.js"></script>
-<script src="js/models.js"></script>
+
 </body>
 </html>

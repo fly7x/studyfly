@@ -4,8 +4,8 @@
   "description": "Cambridge and Edexcel past papers and mark schemes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#152231",
-  "theme_color": "#152231",
+  "background_color": "#161127",
+  "theme_color": "#161127",
   "icons": [
     {
       "src": "paperfly-icon-192.png",

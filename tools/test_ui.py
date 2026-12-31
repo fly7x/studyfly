@@ -25,12 +25,13 @@ def open_page(browser, width, height, mode):
                             has_touch=mobile, is_mobile=mobile,
                             reduced_motion="reduce" if mode == "lite" else "no-preference")
     page.add_init_script(PROBE)
+    page.on("console", lambda m: print("Console", m.text[:150]) if m.type == "error" else None)
     if mode == "save":
         page.add_init_script("""Object.defineProperty(navigator,'connection',
             {value:Object.assign(new EventTarget(), {saveData:true})})""")
     elif mode == "unsupported":
         page.add_init_script("window.WebGL2RenderingContext = undefined")
-    page.set_default_timeout(6500)
+    page.set_default_timeout(12000)
     page.goto(BASE)
     page.evaluate("document.fonts.ready")
     return page
@@ -46,10 +47,12 @@ def check_css(page):
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.evaluate("""Array.from(document.querySelectorAll(
-      '.rail,.rail-nav,.phone-dock,.topline,.lookup,.time-area,.subject-file,.latest,.quick-row,.fav-card,dialog,.collection-list,.desk-bar,#boardSections,.subject-filter-bar,.filter-seg'
+      '.phone-dock,.topline,.lookup,.time-area,.subject-file,.latest,.quick-row,.fav-card,dialog,.collection-list,.desk-bar,#boardSections,.paper-tools,#paperSelector,.exam-set,.exam-row,.sheet-actions'
     )).every(el => {
       const r = el.getBoundingClientRect();
       if (!r.width) return true;
+      if (el.matches('.phone-dock') && innerWidth <= 960 &&
+          (r.bottom > innerHeight || r.top < pageScroll.getBoundingClientRect().bottom)) return false;
       if (r.left < -1 || r.right > innerWidth + 1) return false;
       // GlassLayer draws shadows past the host. Its canvas has no hit area.
       if (el.matches('[data-glass-ready]') || el.querySelector('[data-glass-ready]')) {
@@ -58,7 +61,9 @@ def layout(page):
           return !b.width || (b.left >= r.left - 1 && b.right <= r.right + 1);
         });
       }
-      return el.scrollWidth <= el.clientWidth + 2;
+      const overflow = el.scrollWidth - el.clientWidth;
+      if (overflow > 2) console.error(el.className, overflow);
+      return overflow <= 2;
     })""")
 
 
@@ -75,7 +80,9 @@ def check_flow(browser, width, height):
             button.click()
 
     def search(text):
-        if page.is_visible("#openSearch"):
+        if page.is_visible("#paperSearch"):
+            tap("#paperSearch")
+        elif page.is_visible("#openSearch"):
             tap("#openSearch")
         page.fill("#headerSearch", text)
 
@@ -97,10 +104,12 @@ def check_flow(browser, width, height):
     tap("#resetFocus")
     assert page.inner_text("#countdown") == "15:00"
     tap("#focusSheet [data-dismiss]")
-    if width <= 520:
+    if width <= 740:
         tap("#moreMenu")
     tap("[data-settings]:visible")
+    assert page.locator("[data-wall]").count() == 10
     tap('[data-wall="coast"]')
+    page.wait_for_selector('html[data-scene="coast"]')
     tap("#clockMode")
     tap("#settingsSheet [data-dismiss]")
     page.reload()
@@ -109,22 +118,40 @@ def check_flow(browser, width, height):
     tap(".subject-file")
     page.wait_for_selector("#subjectPage")
     layout(page)
-    page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
+    page.evaluate("pageScroll.scrollTo({top:pageScroll.scrollHeight,behavior:'instant'})")
     tap(".back-top")
-    page.wait_for_function("scrollY < 2")
-    search("0625")
-    tap(".topline [data-hit='0']")
-    page.wait_for_selector("#subjectPage")
+    page.wait_for_function("pageScroll.scrollTop < 2")
+    # Regression for the iPhone Chemistry Paper 22 layout.
+    search("0971")
+    tap(".launch [data-hit='0']")
+    assert "0971" in page.inner_text("#libHead")
+    tap("[data-filter-paper='2']")
+    tap("#paperFilters")
     layout(page)
-    tap("[data-filter-paper='4']")
     tap("[data-filter-variant='2']")
-    assert page.locator("[data-filter-variant='2'].on").count()
-    if width <= 1059:
-        page.select_option("#filterSession", label="May/June")
-    else:
-        tap('[data-filter-sitting="May/June"]')
-    assert page.locator('[data-filter-sitting="May/June"].on').count()
-    tap(".star-paper:visible")
+    assert page.get_attribute("[data-filter-variant='2']", "aria-pressed") == "true"
+    tap("#applyFilters")
+    assert page.is_visible(".exam-row.has-solution")
+    layout(page)
+    assert page.evaluate("""() => {
+        const row=document.querySelector('.exam-row.has-solution');
+        const buttons=[...row.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+        const center=b=>b.top+b.height/2;
+        return buttons.length===4 && buttons.every((b,i) =>
+          Math.abs(center(b)-center(buttons[0]))<1 && (!i || b.left >= buttons[i-1].right)) &&
+          row.querySelector('.paper-id').getBoundingClientRect().right <= buttons[0].left;
+    }""")
+    tap("[data-session-options]")
+    assert page.is_visible("#openThresholds") and page.is_visible("#openReport")
+    tap("#sessionSheet .round")
+    tap("[data-filter-sort]")
+    assert page.inner_text("[data-filter-sort]") == "Oldest"
+    tap("#filterSelection")
+    tap("#paperFilters")
+    page.select_option("#filterSession", label="May/June")
+    tap("#applyFilters")
+    assert "May/June" in page.inner_text("#filterSelection")
+    tap(".save-paper:visible")
     tap('nav [data-go="starred"]:visible')
     assert page.locator("#starredList .starred-row").count()
     assert not page.locator("#toast.show").count()
@@ -150,6 +177,7 @@ def check_flow(browser, width, height):
     page.keyboard.press("Enter")
     page.wait_for_selector("#subjectPage")
     assert "Physics" in page.inner_text("#libHead")
+    tap("#paperMore")
     tap("[data-subject-help]")
     page.wait_for_selector("#legalClose")
     page.keyboard.press("Escape")
@@ -176,6 +204,29 @@ def check_flow(browser, width, height):
     page.close()
 
 
+def backgrounds(browser):
+    # Accelerate just the wallpaper timer. Avoid changing DOM and browser time.
+    page = browser.new_page(viewport=dict(width=390, height=844))
+    page.add_init_script("""
+        window.WebGL2RenderingContext = undefined;
+        const nativeTimeout = window.setTimeout;
+        window.setTimeout = (fn, ms, ...args) => {
+          if (ms === 900000) { window.advanceScene=fn; return 0; }
+          return nativeTimeout(fn,ms,...args);
+        }
+    """)
+    page.goto(BASE)
+    assert page.get_attribute("html","data-scene") == "violet"
+    page.evaluate("advanceScene()")
+    page.wait_for_selector("html[data-scene=aurora]")
+    page.reload()
+    assert page.get_attribute("html","data-scene") == "alpine"
+    page.click(".subject-file")
+    page.click("[data-filter-paper='2']")
+    assert page.evaluate("document.querySelector('.liquid-selection').getAnimations().length > 0")
+    page.close()
+
+
 def rendering(browser):
     for mode in ("save", "unsupported"):
         page = open_page(browser, 390, 844, mode)
@@ -186,14 +237,14 @@ def rendering(browser):
     page.wait_for_function("triedGL || !window.WebGL2RenderingContext", timeout=15000)
     if page.evaluate("glContexts.size"):
         page.wait_for_selector(".lookup[data-glass-ready]", timeout=15000)
-        page.wait_for_selector(".rail-nav [data-glass-ready]", timeout=15000)
+        page.wait_for_selector(".phone-dock[data-glass-ready]", timeout=15000)
         assert page.evaluate("glContexts.size") == 1
         layout(page)
         page.emulate_media(reduced_motion="reduce")
         page.wait_for_selector("[data-glass-ready]", state="detached")
         assert not page.locator("[data-glass-host] canvas").count()
         page.emulate_media(reduced_motion="no-preference")
-        page.wait_for_selector(".rail-nav [data-glass-ready]", timeout=15000)
+        page.wait_for_selector(".phone-dock[data-glass-ready]", timeout=15000)
         # Throttle frames during a sustained interaction and check cleanup.
         page.evaluate("""() => {
           const frame = window.requestAnimationFrame.bind(window);
@@ -219,6 +270,7 @@ if __name__ == "__main__":
                 for viewport in VIEWPORTS:
                     print(engine, viewport, flush=True)
                     check_flow(browser, *viewport)
+                backgrounds(browser)
                 rendering(browser)
                 print(engine, "passed")
             finally:

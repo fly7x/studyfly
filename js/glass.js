@@ -13,11 +13,11 @@
     function delay() {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        events.forEach(event => window.removeEventListener(event, delay));
+        events.forEach(event => window.removeEventListener(event, delay, true));
         fn();
       }, 180);
     }
-    events.forEach(event => window.addEventListener(event, delay, {passive:true}));
+    events.forEach(event => window.addEventListener(event, delay, {passive:true,capture:true}));
     delay();
   }
   const cheap = () => motion.matches || transparency.matches || data.matches || connection?.saveData;
@@ -53,7 +53,8 @@
   }
   function monitor(on) {
     for (const event of ["scroll", "pointerdown", "input", "pointerover"]) {
-      window[on ? "addEventListener" : "removeEventListener"](event, measure, {passive:true});
+      const source=event==="scroll"?pageScroll:window;
+      source[on ? "addEventListener" : "removeEventListener"](event, measure, {passive:true});
     }
   }
   const paused = () => cheap() || slow || document.hidden || document.body.classList.contains("desk-mode");
@@ -94,7 +95,7 @@
   // Changing the wallpaper or the view can leave every host the same size.
   // Refresh the scene once after its CSS has settled, without a React render.
   let snapTimer;
-  const sceneChanges = new MutationObserver(() => {
+  function refreshScene(){
     if (!unmount || paused()) return;
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => {
@@ -103,21 +104,19 @@
         host.dispatchEvent(new Event("glass-measure"));
       }
     }, 150);
-  });
+  }
+  const sceneChanges = new MutationObserver(refreshScene);
+  document.addEventListener("wallpaper-ready",refreshScene);
   sceneChanges.observe(root, {attributes:true,attributeFilter:["data-scene"]});
   sceneChanges.observe(document.body, {attributes:true,attributeFilter:["data-view"]});
 
   // Travel between persistent tabs. Transient filter rows use CSS selection
   // so a new list or a keystroke never needs a document-wide mutation scan.
-  const bars = document.querySelectorAll(".rail-nav, .phone-dock, .desk-tabs");
+  const bars = document.querySelectorAll(".phone-dock, .desk-tabs");
   for (const bar of bars) {
     const lens = document.createElement("span");
     lens.className = "lg-lens";
     lens.ariaHidden = "true";
-    if(bar.matches(".rail-nav")){
-      lens.dataset.glassHost="fixed";
-      lens.dataset.swell="";
-    }
     bar.prepend(lens);
     let queued = false;
     function place() {
@@ -125,7 +124,7 @@
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
-        const active = bar.querySelector("button.on");
+        const active = [...bar.querySelectorAll("button.on")].find(b=>b.offsetWidth);
         lens.hidden = !active?.offsetWidth;
         if (lens.hidden) return;
         lens.style.width = active.offsetWidth + "px";
@@ -144,12 +143,12 @@
   }
   const top = document.querySelector(".back-top");
   function scrollState() {
-    root.classList.toggle("scrolled",scrollY > 32);
-    const hide = scrollY < innerHeight * 0.8;
+    root.classList.toggle("scrolled",pageScroll.scrollTop > 32);
+    const hide = pageScroll.scrollTop < pageScroll.clientHeight * 0.8;
     if (top.hidden !== hide) top.hidden = hide;
   }
-  addEventListener("scroll",scrollState,{passive:true});
+  pageScroll.addEventListener("scroll",scrollState,{passive:true});
   addEventListener("resize",scrollState);
   scrollState();
-  top.onclick = () => scrollTo({top:0,behavior:cheap() ? "instant" : "smooth"});
+  top.onclick = () => pageScroll.scrollTo({top:0,behavior:cheap() ? "instant" : "smooth"});
 })();

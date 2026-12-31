@@ -33,37 +33,40 @@ function saveState(){
 let returnFocus;
 function dialogState(open){
   if(open)returnFocus=document.activeElement;
-  $$(".topline,.rail,.phone-dock,main,.back-top").forEach(el=>el.inert=open);
+  $$(".topline,.launch,main,.back-top").forEach(el=>el.inert=open);
   if(!open)returnFocus?.focus({preventScroll:true});
 }
 
 /* ================= routing ================= */
+const pageScroll=$("#pageScroll");
 let currentView="home", previousView="home", previousScroll=0;
 function go(view,opts){
   opts=opts||{};
   const was=currentView;
   if(view==="workspace" && was!==view){
     previousView=was;
-    previousScroll=scrollY;
+    previousScroll=pageScroll.scrollTop;
   }
   document.body.dataset.view=currentView=view;
+  document.body.classList.toggle("browsing-papers",view==="library" && lib.page==="subject");
   if(was!==view)$("#toast:not(.notes-undo)")?.classList.remove("show");
   closeLookup();
   $$(".search-results.show").forEach(box=>box.classList.remove("show"));
   if(view==="library")renderPapersPage();
   $$(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+view));
-  $$(".rail-nav button,.phone-dock button,.rail-end [data-go]").forEach(b=>{
-    const active=b.dataset.go===view || (b.id==="moreMenu" && ["models","uploads"].includes(view));
+  $$(".phone-dock button").forEach(b=>{
+    const active=b.dataset.go===view || (b.id==="moreMenu" && view==="uploads");
     b.classList.toggle("on",active);
     if(active)b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
   });
   document.body.classList.toggle("desk-mode",view==="workspace");
-  if(!opts.keepScroll&&was!==view)window.scrollTo({top:0,left:0,behavior:"instant"});
+  if(!opts.keepScroll&&was!==view)pageScroll.scrollTo({top:0,left:0,behavior:"instant"});
   if(view==="workspace")requestAnimationFrame(()=>{sizeInk("paper");sizeInk("ms");updatePageVal()});
   if(view==="starred")renderStarred();
   if(view==="recent")renderRecent();
   if(view==="home")window.refreshHome?.();
+  motion.page(view,view==="library"?lib.page:"",was);
 }
 function scrollToEl(el){
   if(!el)return;
@@ -75,15 +78,13 @@ document.addEventListener("click",e=>{
     if(g.dataset.go==="library"){
       openPapersHome();
     }else if(g.dataset.go===currentView){
-      window.scrollTo({top:0,behavior:"auto"});
+      pageScroll.scrollTo({top:0,behavior:"auto"});
     }else go(g.dataset.go);
   }
-  const sl=e.target.closest("[data-shelf-link]");
-  if(sl)openQual(+sl.dataset.shelfLink);
 });
 $("#deskBack").onclick=()=>{
   go(previousView);
-  window.scrollTo({top:previousScroll,behavior:"instant"});
+  pageScroll.scrollTo({top:previousScroll,behavior:"instant"});
 };
 
 /* ================= home shelves ================= */
@@ -135,7 +136,7 @@ privacy:{title:"Privacy Policy",body:`
 dmca:{title:"DMCA & Copyright",body:`
  <p class="updated">Last updated 12 December 2026 · Digital Millennium Copyright Act (17 U.S.C. § 512) and equivalent notice-and-takedown</p>
  <h3>Ownership</h3>
- <p>Past papers, mark schemes, examiner reports and grade thresholds belong to Cambridge University Press &amp; Assessment or Pearson Education Limited. paperfly embeds official documents from the boards' own sites for private study and claims no ownership of them. The paperfly name, wing artwork, interface and original 3D models are flyx's.</p>
+ <p>Past papers, mark schemes, examiner reports and grade thresholds belong to Cambridge University Press &amp; Assessment or Pearson Education Limited. paperfly embeds official documents from the boards' own sites for private study and claims no ownership of them. The paperfly name, wing artwork and interface are flyx's.</p>
  <h3>Sending a takedown notice</h3>
  <p>If you are a copyright owner (or authorised to act for one) and believe material on paperfly infringes your rights, send a notice to the site owner, flyx, identifying:</p>
  <ul>
@@ -176,14 +177,14 @@ acceptable:{title:"Acceptable Use & Academic Integrity",body:`
   <li>Only use past papers released by the exam boards after the exam.</li>
   <li>Never seek, upload, share or store leaked, stolen, embargoed or “predicted” live exam material. Anyone offering it is scamming you and risking your exam results.</li>
   <li>Only upload PDFs and notes you have the right to use.</li>
-  <li>Do not copy, scrape or redistribute the boards' papers or paperfly's catalogue, artwork or 3D models for commercial use.</li>
+  <li>Do not copy, scrape or redistribute the boards' papers or paperfly's catalogue or artwork for commercial use.</li>
   <li>Do not attempt to break, overload or gain unauthorised access to paperfly or the boards' sites.</li>
  </ul>
  <h3>Consequences</h3>
  <p>Breaches may lead to access being blocked and, for leaked-material offences, a report to the relevant exam board and your school or centre where known. Exam boards can disqualify candidates involved with leaked papers · it is never worth it.</p>`},
 accessibility:{title:"Accessibility",body:`
  <p class="updated">Last updated 12 December 2026</p>
- <p>paperfly aims to be usable with keyboard, touch and Apple Pencil: search works from the top bar, subject cards and papers are reachable by keyboard, the desk toolbar has labelled controls, and page arrows move through a paper without dragging. The 3D wing and subject models are decorative study aids · every subject, code (including (9-1) codes) and paper is also available as text.</p>
+ <p>paperfly aims to be usable with keyboard, touch and Apple Pencil: search works from the top bar, subject cards and papers are reachable by keyboard, the desk toolbar has labelled controls, and page arrows move through a paper without dragging.</p>
  <p>Embedded board PDFs keep whatever accessibility features the board published them with. If something in paperfly blocks your studying · contrast, focus order, a control you cannot reach · tell flyx what you were trying to do and it will be treated as a bug, not a preference.</p>`},
 faq:{title:"Help",body:""}
 };
@@ -201,6 +202,7 @@ function openLegal(key){
   if(opening)dialogState(true);
   $("#legalOverlay").hidden=false;
   document.body.style.overflow="hidden";
+  if(!opening)motion.enter($("#legalBody"),0,9,0);
   if(opening)$("#legalClose").focus();
   else $("#legalTabs .on").focus();
 }
@@ -314,7 +316,7 @@ function openPapersHome(query=""){
   if(papersHomeRendered)renderPapersSearchResults();
   lib.page="home";lib.qualOpen=false;lib.subjectOpen=false;
   go("library",{keepScroll:true});
-  window.scrollTo({top:0,left:0,behavior:"instant"});
+  pageScroll.scrollTo({top:0,left:0,behavior:"instant"});
 }
 function openQual(i,category,opts){
   const fresh=lib.page==="home"||lib.shelf!==i;
@@ -323,7 +325,7 @@ function openQual(i,category,opts){
   lib.category=category||null;
   lib.qualRenderedFor=-1;
   go("library",{keepScroll:true});
-  window.scrollTo({top:0,left:0,behavior:"instant"});
+  pageScroll.scrollTo({top:0,left:0,behavior:"instant"});
 }
 function openSubject(i,j,opts){
   opts=opts||{};
@@ -335,7 +337,7 @@ function openSubject(i,j,opts){
     lib.fYear="all";lib.fSort="newest"}
   lib.subjectRenderedFor="";
   go("library",{keepScroll:true});
-  window.scrollTo({top:0,left:0,behavior:"instant"});
+  pageScroll.scrollTo({top:0,left:0,behavior:"instant"});
 }
 /* ---- Papers home ---- */
 const CODE_TABS={
@@ -369,11 +371,11 @@ function renderPapersHome(){
   $("#eraNote").innerHTML=era?'<button data-clear-era="1">Show all years</button>':"";
   $("#eraNote").classList.toggle("show",!!era);
   $("#boardSections").innerHTML=SHELVES.map((sh,i)=>`
-    <button data-qual="${i}">
-      <span class="board-orb"></span>
-      <b>${esc(qualTitle(sh))}</b>
-      <span>${sh.subjects.length} subjects</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+    <button data-qual="${i}" class="exam-board hue-${i}" aria-label="${esc(qualTitle(sh))}">
+      <span class="board-symbol">${paperflyUI.icon(["books","book","file","folder"][i])}</span>
+      <span class="exam-info"><span>${esc(sh.board)}</span><b>${esc(qualShort(sh))}${i===2?" (9-1)":""}</b>
+      <small>${sh.subjects.length} subjects</small></span>
+      ${paperflyUI.icon("right")}
     </button>`).join("");
   $("#eraGrid").innerHTML=ERAS.filter(e=>e.years.length).map(e=>`
     <button class="pill frost" data-era="${e.id}" aria-pressed="${lib.era===e.id}">${e.yrs.replace("–"," to ")}</button>`).join("")+
@@ -402,8 +404,10 @@ function subjectRowHTML(i,sub,j){
   return `<div class="subject-row-wrap">
     <button class="subject-row" data-subject-card="${i}|${j}"
       aria-label="Open ${esc(sub[0])} ${esc(sub[1])} past papers">
-      <span class="sline"><span class="sname">${esc(sub[0])}</span><span class="leader" aria-hidden="true"></span><span class="scode">${esc(displayCode(i,sub))}</span></span>
+      <span class="subject-code hue-${i}">${esc(displayCode(i,sub))}</span>
+      <span class="sname">${esc(sub[0])}</span>
       <span class="smeta">${yearRange(sub)} · ${real?fmtN(real)+" papers":fmtN(catalogueEntries(sh,sub))+" catalogue papers"}</span>
+      ${paperflyUI.icon("right")}
     </button>
   </div>`;
 }
@@ -436,7 +440,6 @@ function renderQualList(){
         <div class="rule"></div><div class="subject-rows">${group.map(({sub,j})=>subjectRowHTML(i,sub,j)).join("")}</div></section>`;
     }).join("");
   }
-  if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
 }
 function renderQualPage(){
   lib.qualRenderedFor=lib.shelf;
@@ -491,178 +494,18 @@ function filteredEntries(sh,sub){
     (lib.fSitting==="all"||e.sess===lib.fSitting)&&
     (lib.fYear==="all"||e.year===+lib.fYear));
 }
-function sessionOrder(sh){
-  const chrono=sh.board==="Cambridge"?["Feb/March","May/June","Oct/Nov"]:["January","May/June","November","October"];
-  /* Feb/March first within every year, then May/June, then Oct/Nov
-     (years themselves still follow the newest/oldest sort). */
-  return sh.sessions.slice().sort((a,b)=>chrono.indexOf(a[0])-chrono.indexOf(b[0]));
-}
-
-/* filter in place: re-rendering must never move the page or the
-   horizontal filter rows (no jump back / to top) */
-function keepPlace(fn){
-  const y=window.scrollY,x=window.scrollX;
-  const rows=$$(".paper-pills,.variant-sitting-row,.seg-control,.qual-cat-chips,.most-pills")
-    .map(el=>[el.className,el.scrollLeft]);
-  fn();
-  const restore=()=>{
-    $$(".paper-pills,.variant-sitting-row,.seg-control,.qual-cat-chips,.most-pills")
-      .forEach((el,i)=>{if(rows[i])el.scrollLeft=rows[i][1]});
-    if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,left:x,behavior:"instant"});
-  };
-  restore();requestAnimationFrame(restore);
-}
-function renderSubjectFilterBar(){
-  const sh=shelf(),sub=sh.subjects[lib.subject];
-  const sessShort={"May/June":"May/Jun","Oct/Nov":"Oct/Nov","Feb/March":"Feb/Mar","October":"Oct","November":"Nov","January":"Jan"};
-  const ico={
-    sort:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V7m0 0 3.5 3.5M17 7l-3.5 3.5"/></svg>',
-    shuffle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l10 12h2m0 0-3-3m3 3-3 3M20 6h-2l-2.5 3M4 18h4l2.5-3"/></svg>',
-    download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>',
-    x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'};
-  const sessOrder=sh.board==="Cambridge"
-    ?["Feb/March","May/June","Oct/Nov"]:["January","May/June","October","November"];
-  const sessList=sessOrder.filter(n=>sh.sessions.some(x=>x[0]===n));
-  const variants=variantOptions(sh,sub);
-  $("#subjectFilterBar").innerHTML=`<div class="subject-filter-in" role="group" aria-label="Filter papers">
-    <div class="paper-pills" aria-label="Paper">
-      <button data-filter-paper="all" class="${lib.fPaper==="all"?"on":""}">All<span> papers</span></button>
-      ${sub[2].map(p=>`<button data-filter-paper="${p}" class="${lib.fPaper===String(p)?"on":""}" aria-label="Paper ${p}"><span>Paper </span>${p}</button>`).join("")}
-    </div>
-    <div class="variant-sitting-row">
-      ${variants.length>1?`<span class="filter-seg small" aria-label="Variant"><span class="seg-label">Variant</span>
-        ${["all",...variants].map(v=>`<button data-filter-variant="${v}" class="${lib.fVariant===v?"on":""}">${v==="all"?"All":v===""?"Main":v}</button>`).join("")}</span>`:""}
-      <span class="filter-seg small sitting-seg" aria-label="Sitting">
-        <button data-filter-sitting="all" class="${lib.fSitting==="all"?"on":""}">Any sitting</button>
-        ${sessList.map(name=>`<button data-filter-sitting="${esc(name)}" class="${lib.fSitting===name?"on":""}">${sessShort[name]||name}</button>`).join("")}
-      </span>
-      <select class="filter-select" id="filterSession" aria-label="Filter by sitting">
-        <option value="all">Any sitting</option>
-        ${sessList.map(name=>`<option value="${esc(name)}" ${lib.fSitting===name?"selected":""}>${esc(name)}</option>`).join("")}
-      </select>
-      <select class="filter-select" id="filterYear" aria-label="Filter by year">
-        <option value="all" ${lib.fYear==="all"?"selected":""}>All years</option>
-        ${YEARS.slice().sort((a,b)=>b-a).map(y=>`<option value="${y}" ${lib.fYear===String(y)?"selected":""}>${y}</option>`).join("")}
-      </select>
-      <button class="filter-pill" data-filter-sort="1" aria-label="Toggle sort order">${ico.sort}${lib.fSort==="newest"?"Newest":"Oldest"}</button>
-      ${lib.era?`<button class="filter-pill on" data-clear-era="1">${ERAS.find(e=>e.id===lib.era).name} only ${ico.x}</button>`:""}
-      <button class="pick-btn" data-pick-one="1">${ico.shuffle}Pick one</button>
-      <button class="filter-pill" data-download-these="1" aria-label="Download list">${ico.download}<span>Download list</span></button>
-    </div>
-  </div>`;
-}
-function renderSubjectResults(){
-  const sh=shelf(),sub=sh.subjects[lib.subject];
-  const entries=filteredEntries(sh,sub);
-  const res=$("#libResults");
-  if(!entries.length){
-    res.innerHTML=`<div class="no-match card"><h3>No papers match those filters</h3>
-      <p>Try All papers, Any sitting, or clear the ${lib.era?ERAS.find(e=>e.id===lib.era).name+" layer":"year filter"}.</p>
-      <button class="btn btn-yellow" data-clear-filters="1">Clear filters</button></div>`;
-    return;
-  }
-  const years=[...new Set(entries.map(e=>e.year))]
-    .sort((a,b)=>lib.fSort==="newest"?b-a:a-b);
-  const erasToShow=ERAS.filter(era=>era.years.some(y=>years.includes(y)));
-  let firstSitting=true;
-  res.innerHTML=erasToShow.map(era=>{
-    const eraYears=years.filter(y=>era.years.includes(y));
-    if(!eraYears.length)return"";
-    return `<section class="era-subject-card">
-      <div class="era-subject-head ${era.id}">
-        <h2>${era.name} <span class="yrs">${era.yrs}</span></h2>
-        <p>${era.blurb}</p>
-      </div>
-      <div class="era-subject-body">
-      ${eraYears.map(year=>`
-        <div class="year-label">${year}</div>
-        ${sessionOrder(sh).map(([sessName,sessCode])=>{
-          const rows=entries.filter(e=>e.year===year&&e.sess===sessName);
-          if(!rows.length)return"";
-          const open=true;firstSitting=false; /* every sitting open by default */
-          const papers=[...new Set(rows.map(e=>e.paper))].sort((a,b)=>a-b);
-          const r0=rows.find(e=>e.real);
-          const chosen=lib.fPaper!=="all";
-          const docIco='<svg class="doc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>';
-          const line=e=>`<div class="paper-line">
-                    ${chosen?`<span class="pline-sess">${sessName}</span>`:""}${docIco}<span class="vnum">${e.paper}${e.variant}</span>
-                    <button class="doc-btn qp${e.real?"":" missing"}" title="${e.real?"Question paper · opens in the workspace":"Unavailable in paperfly · see options"}" data-open="${year}|${sessName}|${e.paper}|${e.variant}|qp">QP</button>
-                    <button class="doc-btn ms${e.real?"":" missing"}" title="${e.real?"Mark scheme · opens in the workspace":"Unavailable in paperfly · see options"}" data-open="${year}|${sessName}|${e.paper}|${e.variant}|ms">MS</button>
-                    ${typeof hasSolved==="function"&&hasSolved(sub[1],year,sessName,e.paper,e.variant)?`<button class="doc-btn solved" title="Worked answers" data-solved-code="${sub[1]}" data-open="${year}|${sessName}|${e.paper}|${e.variant}|solved">Solved</button>`:""}
-                    <button class="star-paper${isStarredPaper(year,sessName,e.paper,e.variant)?" on":""}" data-star-paper="${year}|${sessName}|${e.paper}|${e.variant}" aria-label="Star Paper ${e.paper}${e.variant} ${sessName} ${year} for starred" aria-pressed="${isStarredPaper(year,sessName,e.paper,e.variant)}">${STAR_SVG}</button>
-                    ${e.real?"":`<span class="unavail">Unavailable</span>`}
-                  </div>`;
-          return `<div class="sitting${open?" open":""}">
-            ${chosen?"":`<button class="sitting-head" data-sitting-toggle="1" aria-expanded="${open}">
-              <b>${sessName}</b><span class="scode">${sessCode}${String(year).slice(2)}</span>
-              <span class="n">${rows.length} paper${rows.length===1?"":"s"}${r0?"":" · unavailable"}</span>
-              <svg class="chev ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-            </button>`}
-            <div class="sitting-body">
-              ${r0&&(r0.real.gt||r0.real.er)?`<div class="sitting-docs">
-                ${r0.real.gt?`<button class="doc-link" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|gt">Grade thresholds</button>`:""}
-                ${r0.real.er?`<button class="doc-link" data-open="${year}|${sessName}|${r0.paper}|${r0.variant}|er">Examiner report</button>`:""}
-              </div>`:""}
-              ${papers.map(paper=>`
-                ${chosen?"":`<div class="plabel">Paper ${paper}</div>`}
-                ${rows.filter(e=>e.paper===paper).map(line).join("")}`).join("")}
-            </div>
-          </div>`;
-        }).join("")}`).join("")}
-      </div>
-    </section>`;
-  }).join("")+(lib.era?"":
-    `<section class="era-subject-card">
-      <div class="era-subject-head ancient">
-        <h2>Before 2016</h2>
-        <p>The catalogue starts in 2016. Upload an older paper to annotate it in the workspace.</p>
-      </div>
-      <div class="era-subject-body" style="padding-top:22px">
-        <button class="btn btn-yellow" data-upload-pdf="1">Upload an old paper</button>
-      </div>
-    </section>`);
-}
-// One listener survives every change of year, variant or sitting.
-$("#libResults").addEventListener("click",event=>{
-  const btn=event.target.closest("[data-open]");
-  if(!btn)return;
-  const sh=shelf(),sub=sh.subjects[lib.subject];
-  const [year,sess,paper,variant,type]=btn.dataset.open.split("|");
-  openDocument({shelf:lib.shelf,board:sh.board,qual:sh.full,qualShort:sh.qual,
-    subject:sub[0],code:sub[1],code91:"",year,sess,paper:+paper,variant,type});
-});
-function renderLibrary(){
-  lib.subjectRenderedFor=lib.shelf+"|"+lib.subject;
-  const sh=shelf(),sub=sh.subjects[lib.subject];
-  const real=realCountFor(sub[1]);
-  const total=catalogueEntries(sh,sub);
-  const sittings=new Set(subjectEntries(sh,sub).map(e=>e.year+"|"+e.sess)).size;
-  const favKey=lib.shelf+"|"+lib.subject;
-  const starred=lib.favourites.has(favKey);
-  const star='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/></svg>';
-  const help='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.6V14m0 3.2v.1"/></svg>';
-  $("#libHead").innerHTML=`
-    <button class="back-step" data-qual="${lib.shelf}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
-      All ${esc(qualShort(sh))} subjects</button>
-    <h2>${esc(sub[0])} <span class="code-pill-y">${esc(displayCode(lib.shelf,sub))}</span></h2>
-
-    <div class="counts">${esc(qualShort(sh))} · ${fmtN(real||total)} papers · ${sittings} sittings</div>
-    <div class="subject-actions">
-      <button class="circle-btn star-circle${starred?" on":""}" data-favourite="1"
-        aria-label="${starred?"Remove":"Star"} ${esc(sub[0])}${starred?" from":" for"} starred" aria-pressed="${starred}">${star}</button>
-      <button class="circle-btn" data-subject-help="1" aria-label="Help with these papers">${help}</button>
-    </div>`;
-  renderSubjectFilterBar();
-  renderSubjectResults();
-  if(window.paperflySubject3D)window.paperflySubject3D.observeAll();
+function keepPlace(render){
+  const top=pageScroll.scrollTop;
+  render();
+  pageScroll.scrollTop=top;
 }
 function pickRandomPaper(){
   const sh=shelf(),sub=sh.subjects[lib.subject];
   let pool=filteredEntries(sh,sub);
   if(!pool.length)pool=subjectEntries(sh,sub);
   const realPool=pool.filter(e=>e.real);
-  const usePool=realPool.length&&Math.random()<.75?realPool:pool;
+  const usePool=realPool.length?realPool:pool;
+  if(!usePool.length){toast("No papers found");return}
   const e=usePool[Math.floor(Math.random()*usePool.length)]||pool[0];
   openDocument({shelf:lib.shelf,board:sh.board,
     qual:sh.full,qualShort:sh.qual,
@@ -696,8 +539,12 @@ document.addEventListener("click",e=>{
     openSubject(i,j);return;
   }
   const gt=e.target.closest("[data-group-toggle]");
-  if(gt){const sec=gt.closest(".subject-group"),collapsed=sec.classList.toggle("collapsed");
-    gt.setAttribute("aria-expanded",String(!collapsed));return}
+  if(gt){
+    const open=gt.getAttribute("aria-expanded")!=="true";
+    gt.setAttribute("aria-expanded",String(open));
+    motion.expand(gt.closest(".subject-group").querySelector(".subject-rows"),open);
+    return;
+  }
   const qual=e.target.closest("[data-qual]");
   if(qual){openQual(+qual.dataset.qual);return}
   const catChip=e.target.closest("[data-cat-chip]");
@@ -723,31 +570,15 @@ document.addEventListener("click",e=>{
   const sortBtn=e.target.closest("[data-qual-sort]");
   if(sortBtn){lib.sort=sortBtn.dataset.qualSort;
     $$("[data-qual-sort]").forEach(b=>b.classList.toggle("on",b===sortBtn));
-    keepPlace(renderQualList);return}
+    keepPlace(renderQualList);motion.enter($("#qualList .subject-group h2"));return}
   const qualCat=e.target.closest("[data-qual-cat]");
   if(qualCat){
     lib.category=lib.category===qualCat.dataset.qualCat?null:qualCat.dataset.qualCat;
     $$("[data-qual-cat]").forEach(b=>{
       const on=b.dataset.qualCat===lib.category;
       b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-    renderQualList();return;
+    renderQualList();motion.enter($("#qualList .subject-group h2"));return;
   }
-  const fp=e.target.closest("[data-filter-paper]");
-  if(fp){lib.fPaper=fp.dataset.filterPaper;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
-  const fv=e.target.closest("[data-filter-variant]");
-  if(fv){lib.fVariant=fv.dataset.filterVariant;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
-  const fs=e.target.closest("[data-filter-sitting]");
-  if(fs){lib.fSitting=fs.dataset.filterSitting;keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
-  if(e.target.closest("[data-filter-sort]")){
-    lib.fSort=lib.fSort==="newest"?"oldest":"newest";
-    keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
-  if(e.target.closest("[data-clear-filters]")){
-    lib.fPaper="all";lib.fVariant="all";lib.fSitting="all";lib.fYear="all";lib.era=null;
-    keepPlace(()=>{renderSubjectFilterBar();renderSubjectResults()});return}
-  const sitting=e.target.closest("[data-sitting-toggle]");
-  if(sitting){
-    const wrap=sitting.parentElement;wrap.classList.toggle("open");
-    sitting.setAttribute("aria-expanded",wrap.classList.contains("open"));return}
   if(e.target.closest("[data-pick-one]")){pickRandomPaper();return}
   if(e.target.closest("[data-download-these]")){downloadThese();return}
   if(e.target.closest("[data-favourite]")){
@@ -756,7 +587,8 @@ document.addEventListener("click",e=>{
       toast(`${sub[0]} removed from starred`)}
     else{lib.favourites.add(key);
       toast(`${sub[0]} starred`)}
-    saveState();renderLibrary();renderStarred();return}
+    motion.pop($("[data-favourite] svg"));
+    saveState();syncSubjectStar();renderStarred();return}
   const sp=e.target.closest("[data-star-paper]");
   if(sp){const[year,sess,paper,variant]=sp.dataset.starPaper.split("|");
     toggleStarPaper(year,sess,+paper,variant,sp);return}
@@ -778,14 +610,6 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="qualFilter"){lib.qualQuery=e.target.value;renderQualList()}
-});
-document.addEventListener("change",e=>{
-  if(e.target.id==="filterSession"){
-    lib.fSitting=e.target.value;
-    $$("[data-filter-sitting]").forEach(b=>b.classList.toggle("on",b.dataset.filterSitting===lib.fSitting));
-    keepPlace(renderSubjectResults);
-  }
-  if(e.target.id==="filterYear"){lib.fYear=e.target.value;keepPlace(renderSubjectResults)}
 });
 document.addEventListener("submit",e=>{
   if(e.target.id==="qualFilterForm")e.preventDefault();
@@ -966,18 +790,19 @@ screenArea?.addEventListener("resize",()=>{
     const rect=field.closest("form").getBoundingClientRect();
     const room=screenArea.offsetTop+screenArea.height-rect.bottom;
     const shift=Math.min(rect.top-screenArea.offsetTop-92,190-room);
-    if(shift>0)window.scrollBy({top:shift,behavior:"instant"});
+    if(shift>0)pageScroll.scrollBy({top:shift,behavior:"instant"});
   },110);
 });
 function closeLookup(){
-  $(".topline").classList.remove("searching");
+  $(".launch").classList.remove("searching");
   $(".search-results").classList.remove("show");
   $("#headerSearch").value="";
   $("#headerSearch").blur();
 }
 function focusLookup(){
-  $(".topline").classList.add("searching");
-  $("#headerSearch").focus();
+  pageScroll.scrollTo({top:0,behavior:"instant"});
+  $(".launch").classList.add("searching");
+  $("#headerSearch").focus({preventScroll:true});
 }
 $("#headerSearchForm").onsubmit=e=>{
   e.preventDefault();
@@ -986,12 +811,14 @@ $("#headerSearchForm").onsubmit=e=>{
 };
 $("#openSearch").onclick=focusLookup;
 $("#closeSearch").onclick=closeLookup;
-document.addEventListener("pointerdown",e=>{
-  if(!e.target.closest(".search-wrap,#openSearch") && ($(".topline").classList.contains("searching")||$("#headerSearch").value))closeLookup();
+// Closing the inline lookup changes the page height. Let a touch activate
+// the intended result or control before collapsing that space.
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".search-wrap,#openSearch,#paperSearch") && ($(".launch").classList.contains("searching")||$("#headerSearch").value))closeLookup();
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")closeLookup();
-  if(e.key==="/"&&!document.body.matches(".desk-mode,.fav-open")&&$("#legalOverlay").hidden&&
+  if((e.key==="/" || (e.key==="k" && (e.ctrlKey||e.metaKey)))&&!document.body.matches(".desk-mode,.fav-open")&&$("#legalOverlay").hidden&&
      !$("dialog[open]")&&!/input|textarea|select/i.test(document.activeElement.tagName)){
     e.preventDefault();
     focusLookup();
@@ -1024,6 +851,7 @@ function toggleStarPaper(year,sess,paper,variant,btn,i=lib.shelf,j=lib.subject){
       paper:+paper,variant});
     toast(`Paper ${paper}${variant} ${sess} ${year} starred`)}
   if(btn){const on=at<0;btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",on)}
+  if(btn)motion.pop(btn.querySelector("svg"));
   saveState();renderStarred();
 }
 function renderStarred(){
@@ -1135,6 +963,7 @@ $("#favPicks").addEventListener("click",e=>{
     ?favSubjects.filter(k=>k!==key):[...favSubjects,key];
   const on=favSubjects.includes(key);
   b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+  motion.pop(b.querySelector("svg"));
   saveState();renderFavCount();
 });
 $("#favSearch").addEventListener("input",renderFavPicker);

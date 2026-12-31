@@ -29,7 +29,6 @@ nav.main button{color:#fff}
 .sec-head p,.page-head p{color:#aab2d0}
 .kicker{color:#9aa3c4}
 .shelf .kicker,.how-card .kicker,.trio .kicker,.banner .kicker{color:var(--muted)}
-.model-card .stage{background-color:#0b0d16;background-image:radial-gradient(#2a3050 1.1px,transparent 1.25px)}
 .lib-head{background-color:#000;border-top:2px solid #f4f5ff;border-bottom:2px solid #f4f5ff;
   background-image:linear-gradient(90deg,transparent 54px,rgba(180,142,255,.55) 54px,rgba(180,142,255,.55) 56px,transparent 56px),
     repeating-linear-gradient(transparent 0 31px,rgba(120,140,255,.20) 31px 32px)}
@@ -117,12 +116,10 @@ footer.site{background:#000;border-top:2px solid #262b45}
 }
 /* ===== hero wing flies OVER the paper card ===== */
 .hero-visual{padding-bottom:6px}
-#wingCanvas{height:452px;z-index:5;margin-bottom:-162px}
 .exam-stack{margin-top:0;z-index:2}
 .drag-hint{z-index:6}
 @media (max-width:860px){
-  #wingCanvas{height:372px;margin-bottom:-142px}
-  .exam-stack{margin-top:0}
+.exam-stack{margin-top:0}
 }
 /* ===== continue finishing your past paper ===== */
 .continue-wrap{padding-top:44px}
@@ -137,7 +134,7 @@ footer.site{background:#000;border-top:2px solid #262b45}
 .continue-banner .page-chip{display:inline-flex;align-items:center;gap:7px;background:var(--yellow);
   border:2px solid var(--ink);border-radius:999px;padding:5px 14px;font-family:"IBM Plex Mono",monospace;
   font-weight:700;font-size:.85rem;box-shadow:var(--shadow-sm);margin-top:12px;transform:rotate(-1deg)}
-/* ===== library: qualification sections + 3D subject cards ===== */
+/* ===== library: qualification sections ===== */
 .lib-title{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:900;line-height:1.03;color:#fff;margin-top:14px}
 .lib-sub{color:#aab2d0;font-size:1.05rem;line-height:1.65;max-width:74ch;margin:14px 0 0}
 .qual-section{margin-top:52px;scroll-margin-top:96px}
@@ -154,8 +151,6 @@ footer.site{background:#000;border-top:2px solid #262b45}
 .subject-card .subj-stage{position:relative;background-color:#0b0d16;
   background-image:radial-gradient(#2a3050 1.1px,transparent 1.25px);background-size:18px 18px;
   border-bottom:2px solid #000}
-.subject-card canvas.subj-3d{display:block;width:100%;height:118px;touch-action:pan-y;cursor:grab}
-.subject-card canvas.subj-3d:active{cursor:grabbing}
 .subject-card .real-dot{position:absolute;top:9px;left:9px;background:#16a34a;color:#fff;border:1.5px solid #000;
   border-radius:999px;padding:2px 9px;font-family:"IBM Plex Mono",monospace;font-size:.64rem;font-weight:700;letter-spacing:.05em}
 .subject-card .drag-dot{position:absolute;top:9px;right:9px;color:#9aa3c4;font-family:"IBM Plex Mono",monospace;
@@ -170,7 +165,6 @@ footer.site{background:#000;border-top:2px solid #262b45}
 .qual-empty{color:#aab2d0;font-weight:600;padding:22px 2px}
 @media (max-width:1020px){.subject-grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:700px){.subject-grid{grid-template-columns:repeat(2,1fr);gap:12px}
-  .subject-card canvas.subj-3d{height:96px}
   .qual-head .qmeta{margin-left:0;text-align:left;width:100%}}
 /* lib head (9-1) pill */
 .lib-head h1 .code-pill.c91{background:var(--cyan);color:#fff;font-size:.95rem;transform:rotate(-1.5deg)}
@@ -351,7 +345,6 @@ footer.site .cols{grid-template-columns:1.3fr 1fr .9fr 1.1fr}
   padding:18px 4px;border-bottom:1px solid #262b45;color:#fff}
 .subject-row:hover .sname{color:var(--yellow)}
 .subject-row .subj-stage{position:relative;background:#0b0d16;border:1.5px solid #262b45;border-radius:14px;overflow:hidden}
-.subject-row canvas.subj-3d{display:block;width:100%;height:76px;touch-action:pan-y;cursor:grab}
 .subject-row .sline{display:flex;align-items:baseline;gap:14px}
 .subject-row .sname{font-size:1.28rem;font-weight:900;line-height:1.2}
 .subject-row .leader{flex:1;border-bottom:3px dotted #3a4166;transform:translateY(-4px);min-width:24px}
@@ -385,7 +378,6 @@ nav.main button.on::after{display:none}
   .back-grid{grid-template-columns:1fr}
   .qual-card-head{padding:26px 24px 22px}.qual-rows{padding:6px 24px 4px}.cat-chips{padding:18px 24px 24px}
   .subject-row{grid-template-columns:76px 1fr;gap:14px;padding:16px 0}
-  .subject-row canvas.subj-3d{height:60px}
   .subject-row .sname{font-size:1.12rem}
   .seg-control{display:flex}.seg-control button{flex:1;padding:12px 8px;font-size:.92rem}
   .code-card{padding:30px 18px}
@@ -399,10 +391,6 @@ nav.main button.on::after{display:none}
 .subject-row{grid-template-columns:1fr}
 .also-chip{cursor:pointer}
 .subject-head-grid{display:grid;grid-template-columns:1fr 264px;gap:34px;align-items:start}
-.subject-model{background:#0b0d16;border:2px solid #262b45;border-radius:20px;overflow:hidden;box-shadow:5px 6px 0 var(--cyan)}
-.subject-model canvas.subj-3d{display:block;width:100%;height:auto;aspect-ratio:720/440;touch-action:pan-y;cursor:grab}
-.subject-model .cap{padding:10px 16px 13px;color:#9aa3c4;font-family:"IBM Plex Mono",monospace;
-  font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .subject-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:30px}
 .revise-btn{display:inline-flex;align-items:center;gap:11px;background:var(--yellow);color:var(--ink);
   border:2px solid #000;border-radius:999px;padding:15px 30px;font-weight:900;font-size:1.08rem;
@@ -464,8 +452,6 @@ nav.main button.on::after{display:none}
 @media (max-width:860px){.subject-filter-bar{top:60px}}
 @media (max-width:760px){
   .subject-head-grid{grid-template-columns:1fr}
-  .subject-model{max-width:340px}
-  .subject-model{max-width:100%}
   .era-subject-head{padding:26px 24px 22px}.era-subject-body{padding:6px 20px 20px}
   .subject-filter-in{width:calc(100% - 28px)}
   .filter-pill{padding:11px 18px}

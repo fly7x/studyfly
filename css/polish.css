@@ -587,8 +587,7 @@ body:not(.desk-mode) .revision-pop,body:not(.desk-mode) .ink-cursor{display:none
   transform:none!important;margin:0;font-size:.92rem;padding:5px 15px;
   line-height:1.25}
 
-/* 5) section headings (3D models / Aircraft models) align with the
-   page padding, never clipped flush to the edge */
+
 html,body{overflow-x:clip}
 .wrap{box-sizing:border-box}
 section.block.wrap{width:min(1180px,calc(100% - 40px));margin-left:auto;
@@ -599,9 +598,6 @@ section.block.wrap{width:min(1180px,calc(100% - 40px));margin-left:auto;
   .sec-head{padding-left:2px}
 }
 
-/* 6) model cards: stage clips cleanly, canvas centred */
-.model-card .stage{overflow:hidden}
-.model-card canvas{display:block;margin:0 auto;max-width:100%}
 
 /* 7) desk title fits a phone */
 .desk-title{flex:1 1 0;min-width:0}
